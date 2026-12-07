@@ -9,6 +9,10 @@ use App\Models\SaleItem;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Support\CsvSafe;
+use App\Support\DateRange;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,34 +26,12 @@ class SalesController extends Controller
 {
     public function index(Request $request): Response
     {
-        $from = $request->string('from')->toString() ?: Carbon::now()->subDays(29)->toDateString();
-        $to = $request->string('to')->toString() ?: Carbon::now()->toDateString();
-        $branchId = $request->string('branch')->toString() ?: 'all';
-        $cashierId = $request->string('cashier')->toString() ?: 'all';
-        $method = $request->string('method')->toString() ?: 'all';
-        $search = $request->string('search')->trim()->toString();
+        [$query, $filters] = $this->filteredQuery($request);
 
-        $query = Sale::query()
+        $sales = $query
             ->with(['branch:id,name', 'cashier:id,name', 'customer', 'payments', 'items.product', 'items.variant'])
-            ->whereBetween('sold_at', [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()]);
-
-        if ($branchId !== 'all') {
-            $query->where('branch_id', $branchId);
-        }
-        if ($cashierId !== 'all') {
-            $query->where('cashier_id', $cashierId);
-        }
-        if ($method !== 'all') {
-            $query->whereHas('payments', fn ($q) => $q->where('method', $method));
-        }
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('sale_number', 'like', "%{$search}%")
-                    ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%"));
-            });
-        }
-
-        $sales = $query->orderByDesc('sold_at')->get();
+            ->orderByDesc('sold_at')
+            ->get();
 
         $summary = [
             'total_sales' => (float) $sales->whereIn('status', ['completed'])->sum('total'),
@@ -63,7 +45,7 @@ class SalesController extends Controller
         $rows = $sales->map(fn (Sale $sale) => $this->transform($sale));
 
         return Inertia::render('Admin/Sales/Index', [
-            'filters' => ['from' => $from, 'to' => $to, 'branch' => $branchId, 'cashier' => $cashierId, 'method' => $method, 'search' => $search],
+            'filters' => $filters,
             'branches' => Branch::orderBy('name')->get(['id', 'name']),
             'cashiers' => User::orderBy('name')->get(['id', 'name']),
             'summary' => $summary,
@@ -119,20 +101,16 @@ class SalesController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        $from = $request->string('from')->toString() ?: Carbon::now()->subDays(29)->toDateString();
-        $to = $request->string('to')->toString() ?: Carbon::now()->toDateString();
+        [$query] = $this->filteredQuery($request);
 
-        $sales = Sale::with(['branch', 'cashier', 'customer'])
-            ->whereBetween('sold_at', [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()])
-            ->orderByDesc('sold_at')
-            ->get();
+        $sales = $query->with(['branch', 'cashier', 'customer'])->orderByDesc('sold_at')->get();
 
         return response()->streamDownload(function () use ($sales) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, ['Sale #', 'Date', 'Branch', 'Cashier', 'Customer', 'Total', 'Status']);
 
             foreach ($sales as $sale) {
-                fputcsv($handle, [
+                fputcsv($handle, CsvSafe::row([
                     $sale->sale_number,
                     $sale->sold_at->format('Y-m-d H:i'),
                     $sale->branch?->name,
@@ -140,11 +118,43 @@ class SalesController extends Controller
                     $sale->customer?->name,
                     $sale->total,
                     $sale->status,
-                ]);
+                ]));
             }
 
             fclose($handle);
         }, 'sales-export.csv');
+    }
+
+    /**
+     * One filter definition shared by the list and the CSV export, so the
+     * export always contains exactly the rows on screen.
+     */
+    private function filteredQuery(Request $request): array
+    {
+        $range = DateRange::fromRequest($request, CarbonImmutable::today()->subDays(29));
+        $branchId = $request->string('branch')->toString() ?: 'all';
+        $cashierId = $request->string('cashier')->toString() ?: 'all';
+        $method = $request->string('method')->toString() ?: 'all';
+        $search = $request->string('search')->trim()->toString();
+
+        $query = Sale::query()
+            ->whereBetween('sold_at', $range->bounds())
+            ->when($branchId !== 'all', fn (Builder $q) => $q->where('branch_id', $branchId))
+            ->when($cashierId !== 'all', fn (Builder $q) => $q->where('cashier_id', $cashierId))
+            ->when($method !== 'all', fn (Builder $q) => $q->whereHas('payments', fn ($p) => $p->where('method', $method)))
+            ->when($search, fn (Builder $q) => $q->where(function ($q) use ($search) {
+                $q->where('sale_number', 'like', "%{$search}%")
+                    ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%"));
+            }));
+
+        return [$query, [
+            'from' => $range->fromString(),
+            'to' => $range->toString(),
+            'branch' => $branchId,
+            'cashier' => $cashierId,
+            'method' => $method,
+            'search' => $search,
+        ]];
     }
 
     private function restoreStock(Sale $sale, string $movementType, string $reason): void

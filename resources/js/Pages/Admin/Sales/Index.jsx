@@ -44,7 +44,7 @@ export default function Index({ filters, branches, cashiers, summary, sales }) {
     };
 
     const exportCsv = () => {
-        const params = new URLSearchParams({ from: filters.from, to: filters.to }).toString();
+        const params = new URLSearchParams(filters).toString();
         window.location.href = `${route("admin.sales.export")}?${params}`;
     };
 

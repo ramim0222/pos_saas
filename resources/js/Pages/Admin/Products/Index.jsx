@@ -9,7 +9,7 @@ import EmptyState from "@/Components/Admin/EmptyState";
 import ProductFormPanel from "@/Components/Admin/ProductFormPanel";
 import ImportExportModal from "@/Components/Admin/ImportExportModal";
 
-export default function Index({ products, pagination, categories, brands, filters }) {
+export default function Index({ products, pagination, categories, brands, branches, filters }) {
     const [selectedIds, setSelectedIds] = useState(new Set());
     const [panelOpen, setPanelOpen] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null);
@@ -147,11 +147,13 @@ export default function Index({ products, pagination, categories, brands, filter
                 open={panelOpen}
                 product={editingProduct}
                 categories={categories}
+                branches={branches}
                 onClose={() => setPanelOpen(false)}
             />
 
             <ImportExportModal
                 open={importExportOpen}
+                branches={branches}
                 onClose={() => setImportExportOpen(false)}
             />
         </AdminLayout>

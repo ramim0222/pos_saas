@@ -50,8 +50,8 @@ test('email verification status is unchanged when the email address is unchanged
     $this->assertNotNull($user->refresh()->email_verified_at);
 });
 
-test('user can delete their account', function () {
-    $user = User::factory()->create();
+test('staff can delete their own account', function () {
+    $user = User::factory()->create(['role' => 'cashier']);
 
     $response = $this
         ->actingAs($user)
@@ -82,4 +82,16 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect('/profile');
 
     $this->assertNotNull($user->fresh());
+});
+
+test('the store owner cannot delete their account from the profile page', function () {
+    $owner = User::factory()->create(['role' => 'owner']);
+
+    $this->actingAs($owner)
+        ->from('/profile')
+        ->delete('/profile', ['password' => 'password'])
+        ->assertSessionHasErrors('password')
+        ->assertRedirect('/profile');
+
+    $this->assertNotNull($owner->fresh());
 });

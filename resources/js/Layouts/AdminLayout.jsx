@@ -16,6 +16,7 @@ import {
 
 import Sidebar from "@/Components/Admin/Sidebar";
 import Topbar from "@/Components/Admin/Topbar";
+import Toaster from "@/Components/Admin/Toaster";
 
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -63,6 +64,8 @@ export default function AdminLayout({
                 />
                 <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
             </div>
+
+            <Toaster />
         </div>
     );
 }

@@ -1,5 +1,5 @@
 import { Link } from "@inertiajs/react";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 
 const PRODUCT_LINKS = [
     { label: "Features", href: "/features", page: true },
@@ -51,13 +51,6 @@ export default function Footer() {
                                 className="text-front-muted transition-colors hover:text-front-accent"
                             >
                                 <Phone size={18} />
-                            </a>
-                            <a
-                                href="#"
-                                aria-label="Chat with Dokan support"
-                                className="text-front-muted transition-colors hover:text-front-accent"
-                            >
-                                <MessageCircle size={18} />
                             </a>
                         </div>
                     </div>

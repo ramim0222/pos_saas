@@ -1,0 +1,254 @@
+# Dokan POS SaaS: audit and completion plan
+
+Audited 2 Dec 2026 at commit `ce535e8` (21 Jul 2026; `kimi` and `main` are identical).
+Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
+
+**How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
+
+> **Update 8 Dec 2026: Phase 0 is done (uncommitted, on `kimi`).** Bugs marked **[Fixed]** below are covered by regression tests in `tests/Feature/PhaseZeroRegressionTest.php`. Tests: 42 pass. `composer audit` and `npm audit`: 0 advisories (Laravel is now 12.75). The build passes, and a GitHub Actions workflow runs tests and build. The completion percentages in section 2 are still the 2 Dec figures. See the Phase 0 notes in section 4.
+
+---
+
+## 1. Verdict
+
+**Roughly 40% of a launchable product.** Percentages here are my judgement, not a measurement.
+
+The store back office looks good and covers a lot of ground. The three things that make it a *POS SaaS* do not exist yet:
+
+1. **No POS.** Nothing in the app can create a sale. All sales come from the seeder.
+2. **No tenancy.** Every signup shares one database of products, sales, customers and staff.
+3. **No permissions.** Roles are labels only; every logged-in user can do everything.
+
+**Do not put this online or give it to a real shop yet.** A stranger who registers can read and delete another store's data (✔ B1).
+
+## 2. Completion by area
+
+| Area | Done | What works | What is missing |
+|---|---|---|---|
+| Marketing site | 85% | Home, Features, Pricing, About, Contact | `/terms` and `/privacy` (404); claims for features that don't exist |
+| Auth | 60% | Register, login, reset, profile | Email verification off, store setup on signup, staff status check, 2FA |
+| Products | 55% | List, filter, create, delete, variants UI, images | **Editing is broken**, category/brand management, cost price, barcode labels |
+| Inventory | 60% | Stock view, adjust, transfer, history | Locking, batch entry, stock counts, transfer requests |
+| Purchases and suppliers | 70% | PO lifecycle, partial receiving, payments | Batches on receiving, returns, PO print/email |
+| Sales (back office) | 45% | List, filters, full refund, void | Partial refunds, exchanges, real receipt |
+| **POS till** | **0%** | None | Everything, including shifts and cash drawer |
+| Customers and loyalty | 50% | CRUD, groups, manual points | Automatic earn/redeem, group discounts, dues (baki) |
+| Reports | 50% | 5 reports with charts, CSV | Correct profit, cost valuation, tax report, refunds |
+| Staff | 35% | Invite form, role/branch edit, log view | Invite email, permissions, real activity logging |
+| Branches | 60% | CRUD, limits, transfer approval | Branch scoping; deactivation has no effect |
+| Settings | 40% | Every form saves | Almost nothing saved is used by the app |
+| Billing | 20% | Screens, plan switch | Real bKash, expiry, enforcement, invoices |
+| **Super admin** | **5%** | One dashboard with invented numbers | Tenants, plans, approvals, support, team |
+| **Tenancy** | **0%** | None | Store model, scoping, isolation tests |
+| Store dashboard | 0% | None | Owners land on the platform admin mock instead |
+| Notifications, jobs, email | 0% | Toggles only | Queue jobs, scheduler, mail, SMS |
+| Offline mode, Bangla UI | 0% | Advertised only | PWA, sync, translations |
+| Tests and CI | 5% | Breeze auth tests | All business logic; no CI |
+
+**Health checks**
+
+| Check | Result |
+|---|---|
+| Fresh migrate and seed | Passes |
+| Production build | Passes |
+| Tests | 24 pass, 1 fails (registration test not updated for phone/store/terms). Without a build, 9 fail. |
+| Admin, profile and home pages | Load with no console errors; no sideways scroll at 375px |
+| `composer audit` | 15 packages with advisories, including a critical in `laravel/framework` |
+| `npm audit` | 33 vulnerabilities (4 critical, 19 high) |
+
+---
+
+## 3. Bugs
+
+### Critical: security, data loss or money
+
+| # | Bug | Evidence | Where |
+|---|---|---|---|
+| B1 ✔ | **No data isolation.** | A new signup saw 5 customers, 42 sales and 5 staff accounts of another store, and deleted its product | No `store_id` on any table |
+| B2 ✔ | **No authorization.** | A cashier opened all 11 admin pages, promoted themselves to manager and suspended the manager | [routes/web.php](routes/web.php) |
+| B3 ✔ | **[Fixed]** **Suspended and invited staff can log in.** | Both authenticated | [LoginRequest.php:44](app/Http/Requests/Auth/LoginRequest.php) |
+| B4 ✔ | **[Fixed]** **"Pay via bKash" is fake.** It marks the subscription paid with a random transaction ID and no money moves. | Enterprise active until Dec 2027 for nothing | [BillingController.php:67](app/Http/Controllers/Admin/BillingController.php) |
+| B5 ✔ | **[Fixed]** **Plan upgrade is free and instant.** | Pro became Enterprise with no payment | [BillingController.php:98](app/Http/Controllers/Admin/BillingController.php) |
+| B6 ✔ | **[Fixed]** **Yearly price is wrong.** The discounted *monthly* figure is charged for a whole year: Starter ৳833 instead of ৳9,990, Pro ৳2,083 instead of ৳24,990. | Billed ৳5,583 for a year of Enterprise | [BillingController.php:19](app/Http/Controllers/Admin/BillingController.php) |
+| B7 ✔ | **Expired or suspended stores keep full access.** | Products page returned 200 | No middleware or scheduler |
+| B8 ✔ | **[Fixed]** **Deleting a product deletes its sales history.** | 104 sale lines became 87; reported revenue fell ৳81,435 to ৳71,303 | Cascade in `create_sale_items_table` |
+| B9 ✔ | **[Fixed]** **Owner deleting their profile wipes billing.** | Subscription, payments and settings all gone; the store data stays, ownerless | `ProfileController::destroy` |
+| B10 ✔ | **Plan limits use the first subscription in the database**, so one customer's plan controls everyone's. | Changing store 1 to Starter limited a different store | [StaffController.php:44](app/Http/Controllers/Admin/StaffController.php), [BranchController.php:35](app/Http/Controllers/Admin/BranchController.php) |
+
+### High: core feature broken
+
+| # | Bug | Where |
+|---|---|---|
+| B11 ✔ | **[Fixed]** **No product can be edited.** The form sends a multipart PUT, which PHP 8.2 does not parse, so every save fails with "name is required". Use POST with `_method: "put"`. | [ProductFormPanel.jsx:162](resources/js/Components/Admin/ProductFormPanel.jsx) |
+| B12 ✔ | **[Fixed]** **Once B11 is fixed, editing wipes stock in other branches.** Four demo branch names are hardcoded; a fifth branch went from 50 to 0 with no stock movement. **Fix together with B11.** | [ProductFormPanel.jsx:16](resources/js/Components/Admin/ProductFormPanel.jsx), [ProductController.php:342](app/Http/Controllers/Admin/ProductController.php) |
+| B13 ✔ | **[Fixed]** Duplicating a product that has a barcode returns a 500 (barcode is unique). | [ProductController.php:129](app/Http/Controllers/Admin/ProductController.php) |
+| B14 ✔ | **[Fixed]** A repeated variant SKU returns a 500 (no validation). | [ProductController.php:249](app/Http/Controllers/Admin/ProductController.php) |
+| B15 ✔ | **[Fixed]** Imported stock is not real: Products shows 40, Inventory shows 0. | [ProductController.php:215](app/Http/Controllers/Admin/ProductController.php) |
+| B16 ✔ | **[Fixed]** The app's own import template fails to import: "Chinigura Rice, 5kg" contains a comma the parser splits on. | [ImportExportModal.jsx](resources/js/Components/Admin/ImportExportModal.jsx) |
+| B17 ✔ | **[Fixed]** Product export shows 0 stock for variant products. | [ProductController.php:190](app/Http/Controllers/Admin/ProductController.php) |
+| B18 ✔ | **[Fixed]** Adding variants to a simple product keeps its old stock (20 + 4 = 24). | [ProductController.php:342](app/Http/Controllers/Admin/ProductController.php) |
+| B19 ✔ | **[Fixed]** Editing an existing variant's stock is silently ignored. | [ProductController.php:303](app/Http/Controllers/Admin/ProductController.php) |
+| B20 ✔ | **[Fixed]** After login, owners see a fake **platform** dashboard whose Tenants, Subscriptions, Plans, Support and Team links are 404s. | [Dashboard.jsx](resources/js/Pages/Admin/Dashboard.jsx), `DashboardController` |
+| B21 ✔ | Short transfers fail silently: asking for 500 moved 5; approving a request for 30 with 0 stock is marked "approved". | [InventoryController.php:162](app/Http/Controllers/Admin/InventoryController.php), [BranchController.php:107](app/Http/Controllers/Admin/BranchController.php) |
+| B22 | Stock updates take no row locks, so concurrent sales, refunds or receipts can double-apply. Transfer approval has no transaction. | All stock code |
+| B23 ✔ | Duplicate stock rows are allowed for products without variants (a NULL bypasses the unique key). | `create_stock_levels_table` |
+| B24 | Staff invites send no email. The only way in is a "Simulate accepted invite" button, and the password is random and never shown. | [StaffController.php:157](app/Http/Controllers/Admin/StaffController.php) |
+| B25 | Transfer requests can be approved but never created; batches can be viewed but never added. Both exist only in the seeder. | None |
+| B26 ✔ | A fresh seed creates no platform admin: the seeder looks up `admin@dokan.app`, which nothing creates. | `StaffSeeder` |
+
+### Medium: wrong numbers or weak validation
+
+| # | Bug |
+|---|---|
+| B27 ✔ | Profit & Loss contradicts itself: the headline excludes tax (৳81,435), its chart includes it (৳85,507), so charted and exported profit is overstated. |
+| B28 | Cost falls back to a guessed 65% of price. Stock is valued at selling price, not cost. |
+| B29 ✔ | "Average service minutes" per cashier is invented from the user ID. |
+| B30 ✔ | Receipt lines don't add up on discounted sales (11 of 11): subtotal is already net, then discount is shown as subtracted again. |
+| B31 ✔ | The sales tile counts voided and refunded sales (42 vs 36 completed). |
+| B32 ✔ | **[Fixed]** Sales export ignores the branch filter; the code also ignores cashier, method and search. |
+| B33 ✔ | **[Fixed]** An invalid date in the URL (`?from=abc`) returns a 500. |
+| B34 | Customer "total spend" includes refunds. Refunds don't reverse points or record money returned. |
+| B35 ✔ | Loyalty balance and ledger drift: redeeming 50 from 10 gives balance 0, ledger −40. |
+| B36 ✔ | Stock can be adjusted using a variant from a different product. |
+| B37 ✔ | Supplier payments accept another supplier's PO and any overpayment; the balance is clamped so credit disappears. |
+| B38 ✔ | POs can be raised on inactive suppliers. Deactivated branches stay selectable and lose nothing. |
+| B39 ✔ | Settings and trials belong to a *user*, so a manager sees a different store from the owner. |
+| B40 ✔ | **[Fixed]** Trial shows "13.257432950601851 days left". |
+| B41 | Tax, currency, date format, timezone, receipt text and notifications are saved but unused; ৳ is hardcoded on 61 lines. The app runs in UTC, so "today" is 6 hours off for Dhaka. |
+| B42 ✔ | Any text is accepted as a timezone. Duplicate customer phone numbers are allowed. |
+| B43 ✔ | "Export data" contains only counts. The "daily backup" date comes from the seeder. |
+| B44 | Paying early discards remaining days. Downgrades apply at once, although the screen says at renewal. |
+| B45 ✔ | **[Partly fixed]** Last login is never updated; the activity log only records staff changes. |
+| B46 | **[Partly fixed]** Success messages are never shared with the frontend, and many failures (PO send/cancel, transfers, branch toggles) show nothing. |
+| B47 ✔ | **[Fixed]** CSV exports allow formula injection. |
+| B48 ✔ | The contact form has no rate limit (30 posts accepted) and nobody can read the messages. |
+| B49 | **[Partly fixed]** Manual payment screenshots are stored publicly. |
+| B50 ✔ | Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
+
+### Low: cleanup
+
+- The page title and meta description say "Student Management System"; `.env.example` points at the `student_management` database; an empty `student_management/` folder remains.
+- Profile still uses the default light Breeze theme.
+- Dead code: `Welcome`, `Pages/Dashboard`, the notification bell, the footer chat link.
+- Old SSR build files are committed in `bootstrap/ssr`.
+- `FIELD()` is MySQL-only, so the Staff page cannot be tested on the SQLite test database.
+- The README is Laravel's default.
+- `pos saas admin.txt` is untracked and not ignored. I did not open it. If it holds credentials, move it out of the project before someone runs `git add .`.
+- Seeded accounts use the password `password`; never seed production.
+- The site shows invented testimonials and statistics ("500+ stores", "৳12 Cr monthly"). Remove these before launch; they are a legal and trust risk.
+
+---
+
+## 4. Completion plan
+
+Estimates are working days for one developer, and are rough. Order matters: tenancy comes before the POS because adding it later means touching every query twice.
+
+### Phase 0: Stabilise (3–4 days) ✅ done 8 Dec 2026
+- [x] Fix B11 and B12 together, then B13–B19 and B33
+- [x] Soft-delete products; change history foreign keys to `restrict` (B8)
+- [x] Disable the fake payment and free upgrade until Phase 4 (B4, B5); correct yearly prices (B6)
+- [x] Block suspended/invited login (B3)
+- [x] Shared success/error toasts (B46)
+- [x] Update vulnerable packages; fix the failing test; add GitHub Actions (tests and build)
+- [x] Low-priority cleanup list above (except the invented testimonials and stats, which need your copy)
+
+**Done when:** every existing screen works, CI is green, and nothing deletes history.
+
+**What changed**
+- **Products:** editing saves again, and editing never touches stock. Stock is entered once as *opening stock* on create or import (per branch, with a stock movement); after that it changes only through Inventory. Variants have the same rule. Duplicate, variant SKU, CSV import/export and variant conversion bugs are fixed. Removing a variant that has stock or sales history is refused.
+- **History:** products are soft-deleted. Sale, purchase and stock movement rows now `restrict` deletes instead of cascading. The migration is `2026_12_07_090001_protect_product_history`; it was tested up and down on MariaDB 10.4.
+- **Billing:** "Pay via bKash" is off. The page points to manual bKash payment, and screenshots now go to private storage. Plans can be chosen only during the trial. Enterprise is "Contact sales". Yearly prices are ৳9,990 and ৳24,990.
+- **Accounts:** invited and suspended staff can't log in, and an existing session is signed out. Last login is recorded. The owner can't delete their own account.
+- **Store dashboard:** owners now land on real figures: today's and this month's revenue, transactions, low stock, pending POs, the 7/30-day trend and recent sales. The platform mock components are kept for Phase 5.
+- **UI:** shared toasts for success flashes and for `status`/`role`/`billing` errors. Profile uses the admin theme. Dead Breeze pages, the bell and the footer chat link are removed.
+- **Hygiene:** branding fixed, `.env.example` fixed, README rewritten, `bootstrap/ssr` untracked, `pos saas admin.txt` git-ignored, the seeder refuses production, and CSV exports are escaped (B47).
+
+**Still open from the bug list:** B1, B2, B7, B10 (Phase 1/4), B21–B25, B28, B34, B41, B44 and the rest without a [Fixed] tag.
+
+### Phase 1: Tenancy and permissions (7–9 days)
+- [ ] `stores` table; `store_id` on every business table; per-store unique SKU, barcode and document numbers
+- [ ] `BelongsToStore` trait with a global scope, plus store-scoped `exists`/`unique` validation
+- [ ] Move subscription and settings from user to store (B10, B39)
+- [ ] Signup wizard: store, first branch, trial
+- [ ] Policies for owner, manager, cashier and inventory staff, with branch scoping (B2, B38)
+- [ ] Real email invites, email verification, activity log (B24, B45)
+- [ ] Migration to move current data into a default store
+- [ ] **Isolation tests for every route**
+
+**Done when:** store A cannot reach store B by any URL or ID, proven by tests (B1).
+
+### Phase 2: Stock foundation (5–6 days)
+- [ ] One `StockService` for all changes: locks, transactions, a movement every time (B21–B23)
+- [ ] Make `stock_levels` the only source; drop `branch_stocks` and `variants.stock`
+- [ ] Cost price and weighted average cost
+- [ ] Category, brand and unit management; barcode label printing
+- [ ] Batch and expiry entry on receiving; transfer request creation (B25); stock counts
+
+**Done when:** for any product, the sum of movements equals its stock level.
+
+### Phase 3: Sales engine and POS (10–13 days)
+- [ ] `SaleService`: pricing, group discount, inclusive/exclusive tax, split payment, loyalty, cost snapshot per line, safe against double submit
+- [ ] POS screen: barcode scan, search, cart, hold/resume, customer lookup, keyboard and touch
+- [ ] Shifts: opening float, cash in/out, closing count
+- [ ] 58/80mm receipt using store settings; reprint
+- [ ] Partial refund, exchange, customer dues
+- [ ] Cashiers land directly on the POS
+
+**Done when:** a cashier can run a full day, open to close, and the drawer reconciles.
+
+### Phase 4: Billing (6–8 days)
+- [ ] `plans` table as the single source for price and limits
+- [ ] bKash Tokenized Checkout: create, execute, server-side query, safe against replay
+- [ ] Scheduler: trial → active → grace → suspended, with reminders
+- [ ] Access middleware (B7), correct renewal and proration (B44), invoices
+- [ ] Private screenshot storage and approval flow (B49)
+
+**Done when:** a sandbox payment activates a plan, and an expired store is restricted.
+
+### Phase 5: Super admin (5–7 days)
+- [ ] Separate `/platform` area with its own guard and 2FA
+- [ ] Tenants, subscriptions, plans, manual payment approval, contact/support inbox, team
+- [ ] Real platform numbers replace the mock (B20); audited impersonation
+
+### Phase 6: Dashboard, reports, settings (6–7 days)
+- [ ] Store dashboard: today's sales, profit, low stock, expiring items
+- [ ] Rebuild reports on real cost, net of refunds, plus a VAT report (B27–B32)
+- [ ] Apply currency, date, timezone and tax everywhere (B41)
+- [ ] Low-stock alerts, daily email, notification bell, real data export and backup (B43)
+- [ ] Pagination and N+1 fixes (B50)
+
+### Phase 7: Promised extras (7–10 days)
+- [ ] PWA with offline sales queue and conflict handling
+- [ ] Bangla/English switch per user
+
+### Phase 8: Launch (5–6 days)
+- [ ] Rate limits, security headers, CSV escaping, penetration pass
+- [ ] Load test, error monitoring, backups with a tested restore
+- [ ] Terms, privacy, honest marketing copy, deployment guide
+- [ ] Pilot with 1–2 shops
+
+### Timeline
+
+| Milestone | Phases | Days |
+|---|---|---|
+| Safe internal demo | 0–1 | 10–13 |
+| Usable in one pilot shop | 0–3 | 25–32 |
+| Sellable online | 0–6 | 42–54 |
+| Everything advertised, launched | 0–8 | 54–70 |
+
+## 5. Decisions needed from you
+
+| Decision | Recommendation |
+|---|---|
+| Tenancy model | One database with `store_id`. Cheaper and enough for this market. |
+| Offline POS in version 1? | No. Launch online first and remove the claim until Phase 7. |
+| bKash merchant account | Apply now; approval is outside your control and blocks Phase 4. |
+| Yearly prices | Use the marketing page figures: ৳9,990 and ৳24,990. |
+| Enterprise price | The site says "custom", the code says ৳6,200. Make it custom, sales-only. |
+| Grace period length | 7 days, then read-only rather than locked out. |
+
+## 6. Start here
+
+1. ~~Fix B11 and B12 together.~~ Done.
+2. ~~Finish Phase 0.~~ Done 8 Dec 2026.
+3. Build the `stores` table and isolation tests before any new feature (Phase 1).

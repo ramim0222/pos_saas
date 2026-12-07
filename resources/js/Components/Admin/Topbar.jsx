@@ -1,5 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { Bell, ChevronDown, LogOut, Menu, User } from "lucide-react";
+import { ChevronDown, LogOut, Menu, User } from "lucide-react";
 
 import Dropdown from "@/Components/Dropdown";
 
@@ -39,18 +39,6 @@ export default function Topbar({
             </div>
 
             <div className="flex items-center gap-4">
-                <button
-                    type="button"
-                    className="relative text-front-muted transition-colors hover:text-front-ink"
-                    aria-label="Notifications"
-                >
-                    <Bell size={19} />
-                    <span
-                        className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-front-accent"
-                        aria-hidden="true"
-                    />
-                </button>
-
                 <Dropdown>
                     <Dropdown.Trigger>
                         <button

@@ -60,10 +60,10 @@ export default function ManualPaymentSection({ manualSubmissions }) {
         "mt-2 w-full rounded-lg border border-front-line bg-front-bg px-3 py-2.5 text-sm text-front-ink outline-none focus:border-front-accent";
 
     return (
-        <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
-            <p className="font-display text-lg font-medium text-front-ink">Manual payment fallback</p>
+        <div ref={rootRef} id="manual-payment" className="scroll-mt-20 rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
+            <p className="font-display text-lg font-medium text-front-ink">Manual bKash payment</p>
             <p className="mt-1 text-sm text-front-muted">
-                If the bKash checkout above doesn't go through, send payment manually and we'll verify it within one business day.
+                Send the renewal amount with bKash Send Money, then submit the transaction ID. We verify payments within one business day.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-front-line bg-front-bg px-5 py-4">

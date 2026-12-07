@@ -26,7 +26,7 @@ function CustomTooltip({ active, payload, label }) {
     );
 }
 
-export default function RevenueChart({ series }) {
+export default function RevenueChart({ series, title = "Revenue trend", subtitle = "Completed sales across all branches" }) {
     const rootRef = useRef(null);
     const [range, setRange] = useState("7d");
 
@@ -53,10 +53,10 @@ export default function RevenueChart({ series }) {
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <p className="font-display text-lg font-medium text-front-ink">
-                        Revenue trend
+                        {title}
                     </p>
                     <p className="text-xs text-front-muted">
-                        Subscription revenue collected via bKash
+                        {subtitle}
                     </p>
                 </div>
                 <div className="inline-flex rounded-full border border-front-line p-1">

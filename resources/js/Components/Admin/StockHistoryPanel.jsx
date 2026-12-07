@@ -10,6 +10,11 @@ const TYPE_META = {
     adjustment: { icon: ArrowUpRight, label: "Adjustment" },
     transfer_in: { icon: ArrowDownLeft, label: "Transfer in" },
     transfer_out: { icon: ArrowRightLeft, label: "Transfer out" },
+    opening_stock: { icon: ArrowDownLeft, label: "Opening stock" },
+    purchase_receipt: { icon: ArrowDownLeft, label: "Purchase received" },
+    sale: { icon: ArrowUpRight, label: "Sale" },
+    sale_refund: { icon: ArrowDownLeft, label: "Refund" },
+    sale_void: { icon: ArrowDownLeft, label: "Void" },
 };
 
 const TYPE_FILTERS = [

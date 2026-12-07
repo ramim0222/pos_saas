@@ -7,12 +7,20 @@ use App\Models\Branch;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductImage;
+use App\Models\ProductVariant;
+use App\Models\PurchaseOrderItem;
+use App\Models\SaleItem;
 use App\Models\StockLevel;
+use App\Models\StockMovement;
+use App\Support\CsvSafe;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -45,42 +53,37 @@ class ProductController extends Controller
             $query->orderBy($sort, $direction);
         }
 
-        // Stock status depends on computed accessors (variant sums / branch_stocks
-        // JSON), so it can't be filtered in SQL. Filter the full result set first,
-        // then paginate the filtered collection, to keep page counts accurate.
+        // Stock status depends on summed stock levels, so it is filtered after
+        // loading; the filtered collection is then paginated so counts stay right.
         $stockStatus = $request->string('stock_status')->toString();
         $all = $query->get()->map(fn (Product $product) => $this->transform($product));
 
         if ($stockStatus) {
             $all = $all->filter(function ($product) use ($stockStatus) {
-                if ($stockStatus === 'out') {
-                    return $product['total_stock'] <= 0;
-                }
-                if ($stockStatus === 'low') {
-                    return $product['total_stock'] > 0 && $product['is_low_stock'];
-                }
-                if ($stockStatus === 'in_stock') {
-                    return $product['total_stock'] > 0 && ! $product['is_low_stock'];
-                }
-
-                return true;
+                return match ($stockStatus) {
+                    'out' => $product['total_stock'] <= 0,
+                    'low' => $product['total_stock'] > 0 && $product['is_low_stock'],
+                    'in_stock' => $product['total_stock'] > 0 && ! $product['is_low_stock'],
+                    default => true,
+                };
             })->values();
         }
 
         $perPage = 12;
-        $page = $request->integer('page', 1);
-        $productsData = $all->slice(($page - 1) * $perPage, $perPage)->values();
+        $lastPage = max(1, (int) ceil($all->count() / $perPage));
+        $page = min(max(1, $request->integer('page', 1)), $lastPage);
 
         return Inertia::render('Admin/Products/Index', [
-            'products' => $productsData,
+            'products' => $all->slice(($page - 1) * $perPage, $perPage)->values(),
             'pagination' => [
                 'current_page' => $page,
-                'last_page' => max(1, (int) ceil($all->count() / $perPage)),
+                'last_page' => $lastPage,
                 'total' => $all->count(),
                 'per_page' => $perPage,
             ],
             'categories' => ProductCategory::orderBy('name')->get(['id', 'name']),
             'brands' => Product::query()->whereNotNull('brand')->distinct()->orderBy('brand')->pluck('brand'),
+            'branches' => Branch::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'filters' => $request->only(['search', 'category', 'brand', 'stock_status', 'sort', 'direction']),
         ]);
     }
@@ -92,66 +95,75 @@ class ProductController extends Controller
         DB::transaction(function () use ($validated, $request) {
             $product = Product::create($this->productAttributes($validated));
 
-            $newVariantIds = $this->syncVariants($product, $validated['variants'] ?? []);
+            $newVariants = $this->syncVariants($product, $validated['variants'] ?? []);
             $this->storeNewImages($product, $request->file('images', []));
-            $this->syncStockLevels($product, $validated, $newVariantIds);
+
+            if ($newVariants->isEmpty()) {
+                foreach ($this->activeBranchIds() as $branchId) {
+                    $qty = (int) ($validated['branch_stocks'][$branchId] ?? 0);
+                    $this->recordOpeningStock($product, null, $branchId, $qty, $request);
+                }
+            } else {
+                $this->recordVariantOpeningStock($product, $newVariants, $validated, $request);
+            }
         });
 
         return back()->with('status', 'product-created');
     }
 
+    /**
+     * Editing a product never changes stock that already exists: stock only
+     * moves through the Inventory, Purchases and Sales flows, each of which
+     * writes a stock movement. The only stock this form can add is the opening
+     * quantity of a brand-new variant.
+     */
     public function update(Request $request, Product $product): RedirectResponse
     {
-        $validated = $this->validateProduct($request, $product->id);
+        $validated = $this->validateProduct($request, $product);
 
         DB::transaction(function () use ($validated, $request, $product) {
             $product->update($this->productAttributes($validated));
 
-            $newVariantIds = $this->syncVariants($product, $validated['variants'] ?? []);
+            $newVariants = $this->syncVariants($product, $validated['variants'] ?? []);
             $this->syncExistingImages($product, $validated['existing_images'] ?? []);
             $this->storeNewImages($product, $request->file('images', []));
-            $this->syncStockLevels($product, $validated, $newVariantIds);
+            $this->recordVariantOpeningStock($product, $newVariants, $validated, $request);
         });
 
         return back()->with('status', 'product-updated');
     }
 
+    /**
+     * Products are soft-deleted so sales, purchase and stock history that
+     * reference them stay intact. Images are kept for the same reason.
+     */
     public function destroy(Product $product): RedirectResponse
     {
-        foreach ($product->images as $image) {
-            Storage::disk('public')->delete($image->path);
-        }
         $product->delete();
 
         return back()->with('status', 'product-deleted');
     }
 
+    /**
+     * A copy starts with no barcode, fresh SKUs and zero stock: copying stock
+     * levels would invent inventory that was never received.
+     */
     public function duplicate(Product $product): RedirectResponse
     {
         DB::transaction(function () use ($product) {
-            $copy = $product->replicate();
+            $copy = $product->replicate(['barcode', 'branch_stocks']);
             $copy->name = $product->name.' (Copy)';
-            $copy->sku = $product->sku.'-COPY-'.Str::upper(Str::random(4));
+            $copy->sku = $this->uniqueSku(Product::class, $product->sku.'-COPY');
+            $copy->barcode = null;
             $copy->save();
 
-            $variantMap = [];
             foreach ($product->variants as $variant) {
-                $newVariant = $copy->variants()->create([
+                $copy->variants()->create([
                     'name' => $variant->name,
-                    'sku' => $variant->sku.'-COPY-'.Str::upper(Str::random(4)),
+                    'sku' => $this->uniqueSku(ProductVariant::class, $variant->sku.'-COPY'),
                     'price' => $variant->price,
-                    'stock' => $variant->stock,
+                    'stock' => 0,
                     'attributes' => $variant->attributes,
-                ]);
-                $variantMap[$variant->id] = $newVariant->id;
-            }
-
-            foreach ($product->stockLevels as $level) {
-                StockLevel::create([
-                    'product_id' => $copy->id,
-                    'variant_id' => $level->variant_id ? ($variantMap[$level->variant_id] ?? null) : null,
-                    'branch_id' => $level->branch_id,
-                    'quantity' => $level->quantity,
                 ]);
             }
         });
@@ -161,15 +173,12 @@ class ProductController extends Controller
 
     public function bulkDestroy(Request $request): RedirectResponse
     {
-        $ids = $request->input('ids', []);
-        $products = Product::whereIn('id', $ids)->with('images')->get();
+        $validated = $request->validate([
+            'ids' => ['required', 'array'],
+            'ids.*' => ['integer'],
+        ]);
 
-        foreach ($products as $product) {
-            foreach ($product->images as $image) {
-                Storage::disk('public')->delete($image->path);
-            }
-            $product->delete();
-        }
+        Product::whereIn('id', $validated['ids'])->get()->each->delete();
 
         return back()->with('status', 'products-deleted');
     }
@@ -189,14 +198,14 @@ class ProductController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        $products = Product::query()->with('category')->orderBy('name')->get();
+        $products = Product::query()->with(['category', 'stockLevels'])->orderBy('name')->get();
 
         return response()->streamDownload(function () use ($products) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, ['Name', 'SKU', 'Barcode', 'Category', 'Brand', 'Price', 'Stock', 'Status']);
 
             foreach ($products as $product) {
-                fputcsv($handle, [
+                fputcsv($handle, CsvSafe::row([
                     $product->name,
                     $product->sku,
                     $product->barcode,
@@ -205,7 +214,7 @@ class ProductController extends Controller
                     $product->price,
                     $product->total_stock,
                     $product->status,
-                ]);
+                ]));
             }
 
             fclose($handle);
@@ -215,43 +224,55 @@ class ProductController extends Controller
     public function import(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'rows' => ['required', 'array', 'min:1'],
+            'branch_id' => ['required', Rule::exists('branches', 'id')->where('is_active', true)],
+            'rows' => ['required', 'array', 'min:1', 'max:2000'],
             'rows.*.name' => ['required', 'string', 'max:255'],
-            'rows.*.sku' => ['required', 'string', 'max:255'],
-            'rows.*.price' => ['nullable', 'numeric'],
-            'rows.*.brand' => ['nullable', 'string'],
-            'rows.*.stock' => ['nullable', 'integer'],
+            'rows.*.sku' => ['required', 'string', 'max:255', 'distinct'],
+            'rows.*.price' => ['nullable', 'numeric', 'min:0'],
+            'rows.*.brand' => ['nullable', 'string', 'max:255'],
+            'rows.*.stock' => ['nullable', 'integer', 'min:0'],
+        ], [
+            'rows.*.sku.distinct' => 'Row :position repeats a SKU that appears earlier in the file.',
         ]);
 
         $created = 0;
-        foreach ($validated['rows'] as $row) {
-            if (Product::where('sku', $row['sku'])->exists()) {
-                continue;
+        $skipped = 0;
+
+        DB::transaction(function () use ($validated, $request, &$created, &$skipped) {
+            foreach ($validated['rows'] as $row) {
+                if (Product::withTrashed()->where('sku', $row['sku'])->exists()) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $product = Product::create([
+                    'name' => $row['name'],
+                    'sku' => $row['sku'],
+                    'brand' => $row['brand'] ?? null,
+                    'price' => $row['price'] ?? 0,
+                    'unit_type' => 'pcs',
+                    'tax_class' => 'standard',
+                    'status' => 'active',
+                    'reorder_point' => 10,
+                ]);
+
+                $this->recordOpeningStock($product, null, (int) $validated['branch_id'], (int) ($row['stock'] ?? 0), $request);
+                $created++;
             }
+        });
 
-            Product::create([
-                'name' => $row['name'],
-                'sku' => $row['sku'],
-                'brand' => $row['brand'] ?? null,
-                'price' => $row['price'] ?? 0,
-                'unit_type' => 'pcs',
-                'tax_class' => 'standard',
-                'status' => 'active',
-                'branch_stocks' => isset($row['stock']) ? ['Gulshan' => (int) $row['stock']] : null,
-                'reorder_point' => 10,
-            ]);
-            $created++;
-        }
-
-        return back()->with('status', "imported-{$created}");
+        return back()->with('status', $skipped > 0
+            ? "Imported {$created} products. Skipped {$skipped} whose SKU already exists."
+            : "Imported {$created} products.");
     }
 
-    private function validateProduct(Request $request, ?int $productId = null): array
+    private function validateProduct(Request $request, ?Product $product = null): array
     {
-        return $request->validate([
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['required', 'string', 'max:255', 'unique:products,sku,'.($productId ?? 'NULL').',id'],
-            'barcode' => ['nullable', 'string', 'max:255', 'unique:products,barcode,'.($productId ?? 'NULL').',id'],
+            'sku' => ['required', 'string', 'max:255', Rule::unique('products', 'sku')->ignore($product?->id)],
+            'barcode' => ['nullable', 'string', 'max:255', Rule::unique('products', 'barcode')->ignore($product?->id)],
             'category_id' => ['nullable', 'exists:product_categories,id'],
             'brand' => ['nullable', 'string', 'max:255'],
             'unit_type' => ['required', 'string', 'max:50'],
@@ -261,19 +282,76 @@ class ProductController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'reorder_point' => ['nullable', 'integer', 'min:0'],
             'branch_stocks' => ['nullable', 'array'],
+            'branch_stocks.*' => ['nullable', 'integer', 'min:0'],
+            'opening_branch_id' => ['nullable', Rule::exists('branches', 'id')->where('is_active', true)],
             'variants' => ['nullable', 'array'],
             'variants.*.id' => ['nullable', 'integer'],
-            'variants.*.name' => ['required_with:variants', 'string', 'max:255'],
-            'variants.*.sku' => ['required_with:variants', 'string', 'max:255'],
-            'variants.*.price' => ['nullable', 'numeric'],
-            'variants.*.stock' => ['nullable', 'integer'],
+            'variants.*.name' => ['required', 'string', 'max:255'],
+            'variants.*.sku' => ['required', 'string', 'max:255', 'distinct'],
+            'variants.*.price' => ['nullable', 'numeric', 'min:0'],
+            'variants.*.stock' => ['nullable', 'integer', 'min:0'],
             'variants.*.attributes' => ['nullable', 'array'],
             'existing_images' => ['nullable', 'array'],
             'existing_images.*.id' => ['required', 'integer'],
             'existing_images.*.sort_order' => ['required', 'integer'],
             'images' => ['nullable', 'array'],
             'images.*' => ['image', 'max:4096'],
+        ];
+
+        $ownVariantIds = $product ? $product->variants()->pluck('id')->all() : [];
+        foreach ((array) $request->input('variants', []) as $index => $variant) {
+            $id = $variant['id'] ?? null;
+            $rules["variants.$index.sku"][] = Rule::unique('product_variants', 'sku')
+                ->ignore(in_array((int) $id, $ownVariantIds, true) ? $id : null);
+        }
+
+        $validated = $request->validate($rules, [
+            'variants.*.sku.distinct' => 'Each variant needs its own SKU.',
+            'variants.*.sku.unique' => 'This variant SKU is already used by another product.',
         ]);
+
+        if ($product) {
+            $this->guardStockStructureChange($product, $validated['variants'] ?? []);
+        }
+
+        return $validated;
+    }
+
+    /**
+     * Refuse edits that would silently orphan or destroy stock: removing a
+     * variant that still holds stock or appears in history, or turning a
+     * product that has plain (non-variant) stock into a variant product.
+     */
+    private function guardStockStructureChange(Product $product, array $submittedVariants): void
+    {
+        $keptIds = collect($submittedVariants)->pluck('id')->filter()->map(fn ($id) => (int) $id);
+        $removed = $product->variants()->whereNotIn('id', $keptIds)->get();
+
+        foreach ($removed as $variant) {
+            $stock = (int) StockLevel::where('variant_id', $variant->id)->sum('quantity');
+            if ($stock > 0) {
+                throw ValidationException::withMessages([
+                    'variants' => "Variant \"{$variant->name}\" still has {$stock} units in stock. Move its stock to 0 in Inventory before removing it.",
+                ]);
+            }
+
+            $hasHistory = SaleItem::where('variant_id', $variant->id)->exists()
+                || PurchaseOrderItem::where('variant_id', $variant->id)->exists();
+            if ($hasHistory) {
+                throw ValidationException::withMessages([
+                    'variants' => "Variant \"{$variant->name}\" appears in past sales or purchase orders, so it can't be removed.",
+                ]);
+            }
+        }
+
+        if (! empty($submittedVariants) && $product->variants()->doesntExist()) {
+            $plainStock = (int) StockLevel::where('product_id', $product->id)->whereNull('variant_id')->sum('quantity');
+            if ($plainStock > 0) {
+                throw ValidationException::withMessages([
+                    'variants' => "This product has {$plainStock} units of stock without a variant. Move that stock to 0 in Inventory before adding variants.",
+                ]);
+            }
+        }
     }
 
     private function productAttributes(array $validated): array
@@ -290,93 +368,93 @@ class ProductController extends Controller
             'status' => $validated['status'],
             'price' => $validated['price'],
             'reorder_point' => $validated['reorder_point'] ?? 10,
-            'branch_stocks' => empty($validated['variants']) ? ($validated['branch_stocks'] ?? null) : null,
         ];
     }
 
     /**
-     * Create/update/remove variants to match the submitted list.
-     * Returns the IDs of variants that were newly created (as opposed to
-     * updated), so stock_levels initialization knows which ones need a
-     * fresh even distribution vs. which already have branch-level history.
+     * Create/update/remove variants to match the submitted list and return the
+     * newly created ones, keyed by variant id, with their requested opening stock.
      */
-    private function syncVariants(Product $product, array $variants): array
+    private function syncVariants(Product $product, array $variants): Collection
     {
+        $existing = $product->variants()->get()->keyBy('id');
         $keepIds = [];
-        $newIds = [];
+        $created = collect();
 
         foreach ($variants as $variantData) {
-            $wasExisting = ! empty($variantData['id']);
+            $attributes = [
+                'name' => $variantData['name'],
+                'sku' => $variantData['sku'],
+                'price' => $variantData['price'] ?? null,
+                'attributes' => $variantData['attributes'] ?? null,
+            ];
 
-            $variant = $product->variants()->updateOrCreate(
-                ['id' => $variantData['id'] ?? null],
-                [
-                    'name' => $variantData['name'],
-                    'sku' => $variantData['sku'],
-                    'price' => $variantData['price'] ?? null,
-                    'stock' => $variantData['stock'] ?? 0,
-                    'attributes' => $variantData['attributes'] ?? null,
-                ],
-            );
-            $keepIds[] = $variant->id;
-            if (! $wasExisting) {
-                $newIds[] = $variant->id;
+            $variant = $existing->get((int) ($variantData['id'] ?? 0));
+
+            if ($variant) {
+                $variant->update($attributes);
+            } else {
+                $variant = $product->variants()->create($attributes + ['stock' => 0]);
+                $created->put($variant->id, (int) ($variantData['stock'] ?? 0));
             }
+
+            $keepIds[] = $variant->id;
         }
 
         $product->variants()->whereNotIn('id', $keepIds)->delete();
 
-        return $newIds;
+        return $created;
     }
 
-    /**
-     * Keep stock_levels (the source of truth Inventory reads/writes) aligned
-     * with what was submitted on the Products form.
-     *
-     * For non-variant products, the form has one input per branch, so we can
-     * upsert those exact values without guessing. For variants, the form only
-     * has a single total, so a brand new variant gets that total distributed
-     * evenly across branches; an existing variant's per-branch split (set via
-     * the Inventory page) is left alone so it isn't silently overwritten.
-     */
-    private function syncStockLevels(Product $product, array $validated, array $newVariantIds = []): void
+    private function recordVariantOpeningStock(Product $product, Collection $newVariants, array $validated, Request $request): void
     {
-        $branches = Branch::pluck('id', 'name');
-        if ($branches->isEmpty()) {
+        if ($newVariants->filter()->isEmpty()) {
             return;
         }
 
-        $hasVariants = ! empty($validated['variants']);
+        $branchId = (int) ($validated['opening_branch_id'] ?? $this->activeBranchIds()->first());
 
-        if (! $hasVariants) {
-            foreach ($branches as $name => $branchId) {
-                $qty = (int) ($validated['branch_stocks'][$name] ?? 0);
-                StockLevel::updateOrCreate(
-                    ['product_id' => $product->id, 'variant_id' => null, 'branch_id' => $branchId],
-                    ['quantity' => $qty],
-                );
-            }
+        foreach ($newVariants as $variantId => $qty) {
+            $this->recordOpeningStock($product, $variantId, $branchId, $qty, $request);
+        }
+    }
 
+    private function recordOpeningStock(Product $product, ?int $variantId, int $branchId, int $qty, Request $request): void
+    {
+        if (! $branchId || $qty <= 0) {
             return;
         }
 
-        if (empty($newVariantIds)) {
-            return;
-        }
+        $level = StockLevel::firstOrCreate(
+            ['product_id' => $product->id, 'variant_id' => $variantId, 'branch_id' => $branchId],
+            ['quantity' => 0],
+        );
+        $level->increment('quantity', $qty);
 
-        foreach ($product->variants()->whereIn('id', $newVariantIds)->get() as $variant) {
-            $names = $branches->keys();
-            $base = intdiv($variant->stock, $names->count());
-            $remainder = $variant->stock % $names->count();
+        StockMovement::create([
+            'product_id' => $product->id,
+            'variant_id' => $variantId,
+            'branch_id' => $branchId,
+            'type' => 'opening_stock',
+            'quantity_delta' => $qty,
+            'reason' => 'opening_stock',
+            'notes' => 'Opening stock',
+            'user_id' => $request->user()?->id,
+        ]);
+    }
 
-            foreach ($names->values() as $index => $name) {
-                $qty = $base + ($index < $remainder ? 1 : 0);
-                StockLevel::updateOrCreate(
-                    ['product_id' => $product->id, 'variant_id' => $variant->id, 'branch_id' => $branches[$name]],
-                    ['quantity' => $qty],
-                );
-            }
-        }
+    private function activeBranchIds(): Collection
+    {
+        return Branch::where('is_active', true)->orderBy('name')->pluck('id');
+    }
+
+    private function uniqueSku(string $model, string $base): string
+    {
+        do {
+            $candidate = $base.'-'.Str::upper(Str::random(4));
+        } while ($model::query()->when(method_exists($model, 'withTrashed'), fn ($q) => $q->withTrashed())->where('sku', $candidate)->exists());
+
+        return $candidate;
     }
 
     private function syncExistingImages(Product $product, array $existingImages): void
@@ -398,9 +476,8 @@ class ProductController extends Controller
         $nextOrder = $product->images()->max('sort_order') + 1;
 
         foreach ($files as $file) {
-            $path = $file->store('products', 'public');
             $product->images()->create([
-                'path' => $path,
+                'path' => $file->store('products', 'public'),
                 'sort_order' => $nextOrder++,
             ]);
         }
@@ -408,22 +485,17 @@ class ProductController extends Controller
 
     private function transform(Product $product): array
     {
-        $stockLevels = $product->relationLoaded('stockLevels') ? $product->stockLevels : collect();
+        $levels = $product->stockLevels;
 
-        $branchStocks = $product->branch_stocks;
-        if ($stockLevels->isNotEmpty()) {
-            $branchStocks = $stockLevels
-                ->whereNull('variant_id')
-                ->filter(fn ($level) => $level->branch)
-                ->groupBy(fn ($level) => $level->branch->name)
-                ->map(fn ($levels) => (int) $levels->sum('quantity'))
-                ->toArray();
-        }
+        $branchStocks = $levels
+            ->whereNull('variant_id')
+            ->groupBy('branch_id')
+            ->map(fn ($rows) => (int) $rows->sum('quantity'));
 
-        $variantStockByVariantId = $stockLevels
+        $variantStock = $levels
             ->whereNotNull('variant_id')
             ->groupBy('variant_id')
-            ->map(fn ($levels) => (int) $levels->sum('quantity'));
+            ->map(fn ($rows) => (int) $rows->sum('quantity'));
 
         return [
             'id' => $product->id,
@@ -447,7 +519,7 @@ class ProductController extends Controller
                 'name' => $v->name,
                 'sku' => $v->sku,
                 'price' => $v->price !== null ? (float) $v->price : null,
-                'stock' => $variantStockByVariantId->get($v->id, $v->stock),
+                'stock' => $variantStock->get($v->id, 0),
                 'attributes' => $v->attributes,
             ]),
             'images' => $product->images->map(fn ($img) => [

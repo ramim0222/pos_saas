@@ -9,9 +9,12 @@ test('registration screen can be rendered', function () {
 test('new users can register', function () {
     $response = $this->post('/register', [
         'name' => 'Test User',
+        'store_name' => 'Test Store',
         'email' => 'test@example.com',
+        'phone' => '01700000000',
         'password' => 'password',
         'password_confirmation' => 'password',
+        'terms' => '1',
     ]);
 
     $this->assertAuthenticated();

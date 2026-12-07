@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'name',
         'sku',
@@ -58,15 +61,13 @@ class Product extends Model
 
     public function getTotalStockAttribute(): int
     {
-        if ($this->relationLoaded('stockLevels') && $this->stockLevels->isNotEmpty()) {
+        // stock_levels is the only source of truth. The legacy
+        // products.branch_stocks and product_variants.stock columns are not read.
+        if ($this->relationLoaded('stockLevels')) {
             return (int) $this->stockLevels->sum('quantity');
         }
 
-        if ($this->relationLoaded('variants') && $this->variants->isNotEmpty()) {
-            return (int) $this->variants->sum('stock');
-        }
-
-        return (int) collect($this->branch_stocks ?? [])->sum();
+        return (int) $this->stockLevels()->sum('quantity');
     }
 
     public function getIsLowStockAttribute(): bool

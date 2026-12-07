@@ -50,6 +50,19 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $user = Auth::user();
+        if (in_array($user->staff_status, ['invited', 'suspended'], true)) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => $user->staff_status === 'invited'
+                    ? 'Your invitation has not been accepted yet. Use the link in your invitation email.'
+                    : 'This account has been suspended. Contact your store owner.',
+            ]);
+        }
+
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
     }
 
     /**

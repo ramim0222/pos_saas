@@ -13,8 +13,6 @@ import { FrontButton } from "@/Components/Front/Button";
 import VariantBuilder, { emptyVariant } from "@/Components/Admin/VariantBuilder";
 import ImageUploader from "@/Components/Admin/ImageUploader";
 
-const BRANCHES = ["Gulshan", "Uttara", "Mirpur", "Chattogram"];
-
 function generateBarcode() {
     const digits = Array.from({ length: 12 }, () => Math.floor(Math.random() * 10));
     const sum = digits.reduce((acc, d, i) => acc + (i % 2 === 0 ? d : d * 3), 0);
@@ -22,7 +20,7 @@ function generateBarcode() {
     return [...digits, check].join("");
 }
 
-function blankForm(product) {
+function blankForm(product, branches) {
     if (!product) {
         return {
             name: "",
@@ -36,7 +34,8 @@ function blankForm(product) {
             status: "active",
             price: "",
             reorder_point: 10,
-            branch_stocks: Object.fromEntries(BRANCHES.map((b) => [b, ""])),
+            branch_stocks: Object.fromEntries(branches.map((b) => [b.id, ""])),
+            opening_branch_id: branches[0]?.id ?? "",
         };
     }
 
@@ -52,9 +51,8 @@ function blankForm(product) {
         status: product.status,
         price: product.price,
         reorder_point: product.reorder_point,
-        branch_stocks: Object.fromEntries(
-            BRANCHES.map((b) => [b, product.branch_stocks?.[b] ?? ""]),
-        ),
+        branch_stocks: {},
+        opening_branch_id: branches[0]?.id ?? "",
     };
 }
 
@@ -83,10 +81,10 @@ function imagesFromProduct(product) {
     }));
 }
 
-export default function ProductFormPanel({ open, product, categories, onClose }) {
+export default function ProductFormPanel({ open, product, categories, branches = [], onClose }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
-    const [fields, setFields] = useState(() => blankForm(product));
+    const [fields, setFields] = useState(() => blankForm(product, branches));
     const [variants, setVariants] = useState(() => variantsFromProduct(product));
     const [images, setImages] = useState(() => imagesFromProduct(product));
     const [processing, setProcessing] = useState(false);
@@ -94,7 +92,7 @@ export default function ProductFormPanel({ open, product, categories, onClose })
 
     useEffect(() => {
         if (open) {
-            setFields(blankForm(product));
+            setFields(blankForm(product, branches));
             setVariants(variantsFromProduct(product));
             setImages(imagesFromProduct(product));
             setErrors({});
@@ -131,13 +129,13 @@ export default function ProductFormPanel({ open, product, categories, onClose })
 
         const payload = {
             ...fields,
-            branch_stocks: hasVariants ? null : fields.branch_stocks,
+            branch_stocks: hasVariants || product ? {} : fields.branch_stocks,
             variants: variants.map((v) => ({
                 id: v.id,
                 name: v.name || [v.size, v.color].filter(Boolean).join(" / ") || "Variant",
                 sku: v.sku,
                 price: v.price === "" ? null : v.price,
-                stock: v.stock === "" ? 0 : v.stock,
+                stock: v.id || v.stock === "" ? 0 : v.stock,
                 attributes: {
                     ...(v.size ? { Size: v.size } : {}),
                     ...(v.color ? { Color: v.color } : {}),
@@ -158,8 +156,10 @@ export default function ProductFormPanel({ open, product, categories, onClose })
             onError: (err) => setErrors(err),
         };
 
+        // Multipart PUT bodies are not parsed by PHP, so updates are sent as
+        // POST with Laravel's method override.
         if (product) {
-            router.put(route("admin.products.update", product.id), payload, options);
+            router.post(route("admin.products.update", product.id), { ...payload, _method: "put" }, options);
         } else {
             router.post(route("admin.products.store"), payload, options);
         }
@@ -343,27 +343,44 @@ export default function ProductFormPanel({ open, product, categories, onClose })
 
                     {variants.length === 0 && (
                         <div>
-                            <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">
-                                Stock by branch
+                            <p className="mb-1 text-xs font-medium tracking-wide text-front-muted uppercase">
+                                {product ? "Stock by branch" : "Opening stock by branch"}
                             </p>
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                {BRANCHES.map((branch) => (
-                                    <div key={branch}>
-                                        <label className="text-xs text-front-muted">{branch}</label>
-                                        <input
-                                            type="number"
-                                            value={fields.branch_stocks[branch]}
-                                            onChange={(e) =>
-                                                setField("branch_stocks", {
-                                                    ...fields.branch_stocks,
-                                                    [branch]: e.target.value,
-                                                })
-                                            }
-                                            className="mt-1 w-full rounded-lg border border-front-line bg-front-bg px-2.5 py-2 text-sm text-front-ink outline-none focus:border-front-accent"
-                                        />
-                                    </div>
-                                ))}
-                            </div>
+                            <p className="mb-3 text-xs text-front-muted">
+                                {product
+                                    ? "Stock changes go through Inventory so every change is recorded."
+                                    : "Recorded as opening stock. Later changes go through Inventory."}
+                            </p>
+                            {branches.length === 0 ? (
+                                <p className="text-xs text-front-muted">Add a branch first to record stock.</p>
+                            ) : (
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                    {branches.map((branch) => (
+                                        <div key={branch.id}>
+                                            <label className="text-xs text-front-muted">{branch.name}</label>
+                                            {product ? (
+                                                <p className="mt-1 rounded-lg border border-front-line px-2.5 py-2 text-sm tabular-figures text-front-ink/85">
+                                                    {product.branch_stocks?.[branch.id] ?? 0}
+                                                </p>
+                                            ) : (
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    value={fields.branch_stocks[branch.id] ?? ""}
+                                                    onChange={(e) =>
+                                                        setField("branch_stocks", {
+                                                            ...fields.branch_stocks,
+                                                            [branch.id]: e.target.value,
+                                                        })
+                                                    }
+                                                    className="mt-1 w-full rounded-lg border border-front-line bg-front-bg px-2.5 py-2 text-sm text-front-ink outline-none focus:border-front-accent"
+                                                />
+                                            )}
+                                            <InputError message={errors[`branch_stocks.${branch.id}`]} className="mt-1 !text-red-400" />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -371,7 +388,25 @@ export default function ProductFormPanel({ open, product, categories, onClose })
                         variants={variants}
                         onChange={setVariants}
                         basePrice={fields.price}
+                        errors={errors}
                     />
+
+                    {variants.some((v) => !v.id) && branches.length > 0 && (
+                        <div>
+                            <InputLabel value="Opening stock for new variants goes to" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
+                            <FrontSelect
+                                value={fields.opening_branch_id}
+                                onChange={(e) => setField("opening_branch_id", e.target.value)}
+                                className="mt-2"
+                            >
+                                {branches.map((b) => (
+                                    <option key={b.id} value={b.id}>
+                                        {b.name}
+                                    </option>
+                                ))}
+                            </FrontSelect>
+                        </div>
+                    )}
 
                     <ImageUploader images={images} onChange={setImages} />
                 </form>

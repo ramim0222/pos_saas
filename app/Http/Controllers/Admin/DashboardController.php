@@ -3,106 +3,176 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Carbon\Carbon;
+use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\Sale;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Store owner's dashboard. Every figure is read from real sales, stock and
+ * purchase order records — nothing here is sample data.
+ */
 class DashboardController extends Controller
 {
     public function index(Request $request): Response
     {
+        $today = CarbonImmutable::today();
+        $yesterday = $today->subDay();
+        $monthStart = $today->startOfMonth();
+        $lastMonthStart = $monthStart->subMonth();
+        // Same number of elapsed days in the previous month, so the comparison is fair.
+        $lastMonthSameDay = $lastMonthStart->addDays(min($today->day, $lastMonthStart->daysInMonth) - 1)->endOfDay();
+
+        $todayTotals = $this->totals($today, $today->endOfDay());
+        $yesterdayTotals = $this->totals($yesterday, $yesterday->endOfDay());
+        $monthTotals = $this->totals($monthStart, $today->endOfDay());
+        $lastMonthTotals = $this->totals($lastMonthStart, $lastMonthSameDay);
+
+        $lowStock = $this->lowStockProducts();
+
+        $pendingPurchaseOrders = PurchaseOrder::whereIn('status', ['sent', 'partially_received'])->count();
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 [
-                    'id' => 'active_stores',
-                    'label' => 'Active stores',
-                    'value' => 214,
-                    'change' => 6,
+                    'id' => 'revenue_today',
+                    'label' => "Today's revenue",
+                    'value' => $todayTotals['revenue'],
+                    'change' => $this->percentChange($todayTotals['revenue'], $yesterdayTotals['revenue']),
                     'changeLabel' => 'vs yesterday',
-                    'format' => 'number',
-                ],
-                [
-                    'id' => 'mrr',
-                    'label' => 'Monthly recurring revenue',
-                    'value' => 428600,
-                    'change' => 3.2,
-                    'changeLabel' => 'vs last month',
                     'format' => 'currency',
                 ],
                 [
-                    'id' => 'signups_today',
-                    'label' => 'New signups today',
-                    'value' => 5,
-                    'change' => -2,
+                    'id' => 'transactions_today',
+                    'label' => 'Transactions today',
+                    'value' => $todayTotals['count'],
+                    'change' => $todayTotals['count'] - $yesterdayTotals['count'],
                     'changeLabel' => 'vs yesterday',
                     'format' => 'number',
                 ],
                 [
-                    'id' => 'grace_period',
-                    'label' => 'Stores in grace period',
-                    'value' => 9,
-                    'change' => 2,
-                    'changeLabel' => 'vs last week',
+                    'id' => 'revenue_month',
+                    'label' => 'Revenue this month',
+                    'value' => $monthTotals['revenue'],
+                    'change' => $this->percentChange($monthTotals['revenue'], $lastMonthTotals['revenue']),
+                    'changeLabel' => 'vs same days last month',
+                    'format' => 'currency',
+                ],
+                [
+                    'id' => 'low_stock',
+                    'label' => 'Low or out of stock',
+                    'value' => $lowStock->count(),
+                    'changeLabel' => null,
                     'format' => 'number',
                     'tone' => 'warning',
                 ],
             ],
             'revenueTrend' => [
-                '7d' => $this->buildRevenueSeries(7),
-                '30d' => $this->buildRevenueSeries(30),
+                '7d' => $this->revenueSeries(7, $today),
+                '30d' => $this->revenueSeries(30, $today),
             ],
-            'topStores' => [
-                ['id' => 1, 'name' => 'Uddin General Store', 'plan' => 'Pro', 'monthlyValue' => 2499, 'branches' => 3, 'trend' => 12],
-                ['id' => 2, 'name' => 'Akter Grocery — Mirpur', 'plan' => 'Pro', 'monthlyValue' => 2499, 'branches' => 2, 'trend' => 4],
-                ['id' => 3, 'name' => 'Hasan Electronics', 'plan' => 'Enterprise', 'monthlyValue' => 6200, 'branches' => 6, 'trend' => 8],
-                ['id' => 4, 'name' => 'Sultana Fashion House', 'plan' => 'Pro', 'monthlyValue' => 2499, 'branches' => 1, 'trend' => -3],
-                ['id' => 5, 'name' => 'Karim Pharmacy', 'plan' => 'Starter', 'monthlyValue' => 999, 'branches' => 1, 'trend' => 1],
-            ],
-            'attentionStores' => [
-                ['id' => 11, 'name' => 'Nabila Cosmetics', 'plan' => 'Pro', 'status' => 'grace', 'daysLeft' => 3, 'dueAmount' => 2499],
-                ['id' => 12, 'name' => 'Chowdhury Hardware', 'plan' => 'Starter', 'status' => 'overdue', 'daysLeft' => 0, 'dueAmount' => 999],
-                ['id' => 13, 'name' => 'Islam Mobile Care', 'plan' => 'Pro', 'status' => 'grace', 'daysLeft' => 5, 'dueAmount' => 2499],
-                ['id' => 14, 'name' => 'Rahman Bakery', 'plan' => 'Starter', 'status' => 'overdue', 'daysLeft' => 0, 'dueAmount' => 999],
-            ],
-            'recentPayments' => [
-                ['id' => 101, 'store' => 'Uddin General Store', 'plan' => 'Pro', 'amount' => 2499, 'method' => 'bKash', 'time' => '10 minutes ago', 'status' => 'paid'],
-                ['id' => 102, 'store' => 'Karim Pharmacy', 'plan' => 'Starter', 'amount' => 999, 'method' => 'bKash', 'time' => '42 minutes ago', 'status' => 'paid'],
-                ['id' => 103, 'store' => 'Nabila Cosmetics', 'plan' => 'Pro', 'amount' => 2499, 'method' => 'bKash', 'time' => '1 hour ago', 'status' => 'pending'],
-                ['id' => 104, 'store' => 'Hasan Electronics', 'plan' => 'Enterprise', 'amount' => 6200, 'method' => 'bKash', 'time' => '3 hours ago', 'status' => 'paid'],
-                ['id' => 105, 'store' => 'Chowdhury Hardware', 'plan' => 'Starter', 'amount' => 999, 'method' => 'bKash', 'time' => '5 hours ago', 'status' => 'failed'],
-                ['id' => 106, 'store' => 'Sultana Fashion House', 'plan' => 'Pro', 'amount' => 2499, 'method' => 'bKash', 'time' => 'Yesterday', 'status' => 'paid'],
-            ],
-            'planDistribution' => [
-                ['plan' => 'Starter', 'stores' => 96, 'revenueShare' => 0.22],
-                ['plan' => 'Pro', 'stores' => 102, 'revenueShare' => 0.55],
-                ['plan' => 'Enterprise', 'stores' => 16, 'revenueShare' => 0.23],
-            ],
-            'billingPipeline' => [
-                'dueThisWeek' => 34,
-                'inGracePeriod' => 9,
-                'overdue' => 3,
-                'failedPayments' => 2,
-            ],
+            'recentSales' => Sale::with(['branch:id,name', 'cashier:id,name', 'customer:id,name'])
+                ->latest('sold_at')
+                ->limit(8)
+                ->get()
+                ->map(fn (Sale $sale) => [
+                    'id' => $sale->id,
+                    'sale_number' => $sale->sale_number,
+                    'total' => (float) $sale->total,
+                    'status' => $sale->status,
+                    'branch' => $sale->branch?->name,
+                    'cashier' => $sale->cashier?->name,
+                    'customer' => $sale->customer?->name,
+                    'time' => $sale->sold_at?->diffForHumans(),
+                ]),
+            'lowStock' => $lowStock->take(8)->values(),
+            'pendingPurchaseOrders' => $pendingPurchaseOrders,
         ]);
     }
 
-    private function buildRevenueSeries(int $days): array
+    /**
+     * Revenue and sale count for completed sales between two moments.
+     *
+     * @return array{revenue: float, count: int}
+     */
+    private function totals(CarbonImmutable $from, CarbonImmutable $to): array
     {
+        $row = Sale::query()
+            ->where('status', 'completed')
+            ->whereBetween('sold_at', [$from, $to])
+            ->selectRaw('coalesce(sum(total), 0) as revenue, count(*) as sales_count')
+            ->first();
+
+        return [
+            'revenue' => round((float) $row->revenue, 2),
+            'count' => (int) $row->sales_count,
+        ];
+    }
+
+    private function percentChange(float $current, float $previous): float
+    {
+        if ($previous <= 0) {
+            return 0;
+        }
+
+        return round((($current - $previous) / $previous) * 100, 1);
+    }
+
+    /**
+     * One point per day, including days with no sales.
+     */
+    private function revenueSeries(int $days, CarbonImmutable $today): array
+    {
+        $from = $today->subDays($days - 1);
+
+        $byDay = Sale::query()
+            ->where('status', 'completed')
+            ->whereBetween('sold_at', [$from, $today->endOfDay()])
+            ->get(['sold_at', 'total'])
+            ->groupBy(fn (Sale $sale) => $sale->sold_at->toDateString())
+            ->map(fn ($sales) => (float) $sales->sum('total'));
+
         $series = [];
-        $base = 12500;
-
-        for ($i = $days - 1; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
-            $wobble = sin($i / 3) * 1400 + (($i * 37) % 900);
-            $weekendDip = $date->isWeekend() ? -1800 : 0;
-
+        for ($date = $from; $date->lte($today); $date = $date->addDay()) {
             $series[] = [
                 'date' => $date->format('M j'),
-                'revenue' => max(4000, (int) round($base + $wobble + $weekendDip + ($days - $i) * 60)),
+                'revenue' => round($byDay->get($date->toDateString(), 0), 2),
             ];
         }
 
         return $series;
+    }
+
+    /**
+     * Products whose total stock across all branches is at or below their reorder point.
+     */
+    private function lowStockProducts()
+    {
+        $stockByProduct = DB::table('stock_levels')
+            ->select('product_id', DB::raw('sum(quantity) as stock'))
+            ->groupBy('product_id')
+            ->pluck('stock', 'product_id');
+
+        return Product::query()
+            ->get(['id', 'name', 'sku', 'reorder_point'])
+            ->map(function (Product $product) use ($stockByProduct) {
+                $stock = (int) ($stockByProduct[$product->id] ?? 0);
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'sku' => $product->sku,
+                    'stock' => $stock,
+                    'reorder_point' => (int) $product->reorder_point,
+                    'status' => $stock <= 0 ? 'out' : 'low',
+                ];
+            })
+            ->filter(fn (array $row) => $row['stock'] <= $row['reorder_point'])
+            ->sortBy('stock')
+            ->values();
     }
 }

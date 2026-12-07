@@ -196,6 +196,7 @@ class BranchController extends Controller
 
         $stockValue = StockLevel::where('branch_id', $b->id)
             ->join('products', 'products.id', '=', 'stock_levels.product_id')
+            ->whereNull('products.deleted_at')
             ->sum(\Illuminate\Support\Facades\DB::raw('stock_levels.quantity * products.price'));
 
         $trend = [];
@@ -212,6 +213,7 @@ class BranchController extends Controller
 
         $topStock = StockLevel::where('branch_id', $b->id)
             ->where('quantity', '>', 0)
+            ->whereHas('product')
             ->with('product:id,name,sku')
             ->orderByDesc('quantity')
             ->limit(5)

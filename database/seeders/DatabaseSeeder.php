@@ -13,7 +13,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Demo data only: sample products, sales and known logins must never reach a live store.
+        if (app()->environment('production')) {
+            $this->command?->error('DatabaseSeeder adds demo data and known logins. It will not run in production.');
+
+            return;
+        }
 
         User::firstOrCreate(
             ['email' => 'test@example.com'],

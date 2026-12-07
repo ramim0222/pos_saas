@@ -8,6 +8,9 @@ use App\Models\Product;
 use App\Models\PurchaseOrderItem;
 use App\Models\Sale;
 use App\Models\StockLevel;
+use App\Support\CsvSafe;
+use App\Support\DateRange;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -18,14 +21,15 @@ class ReportsController extends Controller
 {
     public function index(Request $request): Response
     {
-        $from = $request->string('from')->toString() ?: Carbon::now()->startOfMonth()->toDateString();
-        $to = $request->string('to')->toString() ?: Carbon::now()->toDateString();
+        $range = DateRange::fromRequest($request, CarbonImmutable::now()->startOfMonth());
+        $from = $range->fromString();
+        $to = $range->toString();
         $branchId = $request->string('branch')->toString() ?: 'all';
 
         $branches = Branch::orderBy('name')->get(['id', 'name']);
 
         $sales = Sale::query()
-            ->whereBetween('sold_at', [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()])
+            ->whereBetween('sold_at', $range->bounds())
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->with(['items.product.category', 'cashier', 'branch'])
             ->get();
@@ -50,12 +54,13 @@ class ReportsController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        $from = $request->string('from')->toString() ?: Carbon::now()->startOfMonth()->toDateString();
-        $to = $request->string('to')->toString() ?: Carbon::now()->toDateString();
+        $range = DateRange::fromRequest($request, CarbonImmutable::now()->startOfMonth());
+        $from = $range->fromString();
+        $to = $range->toString();
         $branchId = $request->string('branch')->toString() ?: 'all';
 
         $sales = Sale::query()
-            ->whereBetween('sold_at', [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()])
+            ->whereBetween('sold_at', $range->bounds())
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->with(['items', 'cashier', 'branch'])
             ->where('status', 'completed')
@@ -70,7 +75,7 @@ class ReportsController extends Controller
 
             foreach ($sales as $sale) {
                 $cogs = $sale->items->sum(fn ($item) => ($avgCosts->get($item->product_id) ?? (float) $item->unit_price * 0.65) * $item->quantity);
-                fputcsv($handle, [
+                fputcsv($handle, CsvSafe::row([
                     $sale->sale_number,
                     $sale->sold_at->format('Y-m-d H:i'),
                     $sale->branch?->name,
@@ -78,7 +83,7 @@ class ReportsController extends Controller
                     $sale->total,
                     round($cogs, 2),
                     round((float) $sale->total - $cogs, 2),
-                ]);
+                ]));
             }
 
             fclose($handle);
@@ -252,6 +257,7 @@ class ReportsController extends Controller
     private function buildStockValuation(string $branchId): array
     {
         $levels = StockLevel::with(['product.category', 'branch'])
+            ->whereHas('product')
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->get();
 

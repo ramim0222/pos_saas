@@ -21,7 +21,7 @@ export function emptyVariant() {
     };
 }
 
-export default function VariantBuilder({ variants, onChange, basePrice }) {
+export default function VariantBuilder({ variants, onChange, basePrice, errors = {} }) {
     const rowRefs = useRef({});
 
     const updateVariant = (clientId, patch) => {
@@ -97,6 +97,8 @@ export default function VariantBuilder({ variants, onChange, basePrice }) {
                 </button>
             </div>
 
+            {errors.variants && <p className="mb-3 text-xs text-red-400">{errors.variants}</p>}
+
             {variants.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
                     No variants yet. Add one for size, color, or other combinations
@@ -143,12 +145,16 @@ export default function VariantBuilder({ variants, onChange, basePrice }) {
                                     className={fieldClass}
                                 />
                                 <div className="flex items-center gap-1.5">
+                                    {/* Existing variants show live stock read-only: it changes through Inventory. */}
                                     <input
                                         type="number"
+                                        min="0"
                                         value={variant.stock}
                                         onChange={(e) => updateVariant(variant.clientId, { stock: e.target.value })}
-                                        placeholder="Stock"
-                                        className={fieldClass}
+                                        placeholder="Opening stock"
+                                        disabled={Boolean(variant.id)}
+                                        title={variant.id ? "Change stock in Inventory" : "Opening stock"}
+                                        className={`${fieldClass} disabled:opacity-60`}
                                     />
                                     <button
                                         type="button"
@@ -169,6 +175,11 @@ export default function VariantBuilder({ variants, onChange, basePrice }) {
                                 placeholder="Variant name (auto-filled from size/color)"
                                 className={`${fieldClass} mt-2`}
                             />
+                            {(() => {
+                                const index = variants.indexOf(variant);
+                                const message = errors[`variants.${index}.sku`] ?? errors[`variants.${index}.name`];
+                                return message ? <p className="mt-1.5 text-xs text-red-400">{message}</p> : null;
+                            })()}
                         </div>
                     ))}
                 </div>

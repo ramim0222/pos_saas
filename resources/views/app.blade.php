@@ -4,8 +4,8 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>Student Management System</title>
-        <meta name="description" content="Student Management System">
+        <title inertia>{{ config('app.name', 'Dokan') }}</title>
+        <meta name="description" content="Dokan: point of sale and inventory for shops in Bangladesh, with bKash billing.">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">

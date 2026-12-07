@@ -1,74 +1,144 @@
 import { useRef } from "react";
+import { Link } from "@inertiajs/react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { AlertTriangle, ArrowRight, ClipboardList, Receipt } from "lucide-react";
 
-import SuperAdminLayout from "@/Layouts/SuperAdminLayout";
+import AdminLayout from "@/Layouts/AdminLayout";
 import StatCard from "@/Components/Admin/StatCard";
 import RevenueChart from "@/Components/Admin/RevenueChart";
-import TopStoresTable from "@/Components/Admin/TopStoresTable";
-import AttentionPanel from "@/Components/Admin/AttentionPanel";
-import RecentPaymentsFeed from "@/Components/Admin/RecentPaymentsFeed";
-import PlanDistribution from "@/Components/Admin/PlanDistribution";
-import BillingPipelineWidget from "@/Components/Admin/BillingPipelineWidget";
 
-if (typeof window !== "undefined") {
-    gsap.registerPlugin(ScrollTrigger);
+const STATUS_STYLES = {
+    completed: "bg-front-green/15 text-front-green",
+    refunded: "bg-amber-400/15 text-amber-400",
+    voided: "bg-red-400/15 text-red-400",
+};
+
+const money = (value) => `৳ ${Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+
+function Panel({ title, href, linkLabel, children }) {
+    return (
+        <div className="rounded-2xl border border-front-line bg-front-surface p-6">
+            <div className="flex items-center justify-between gap-3">
+                <p className="font-display text-lg font-medium text-front-ink">{title}</p>
+                {href && (
+                    <Link href={href} className="flex items-center gap-1 text-sm text-front-accent hover:underline">
+                        {linkLabel}
+                        <ArrowRight size={14} />
+                    </Link>
+                )}
+            </div>
+            <div className="mt-4">{children}</div>
+        </div>
+    );
 }
 
-export default function Dashboard({
-    stats,
-    revenueTrend,
-    topStores,
-    attentionStores,
-    recentPayments,
-    planDistribution,
-    billingPipeline,
-}) {
+function Empty({ children }) {
+    return <p className="rounded-xl border border-dashed border-front-line px-4 py-8 text-center text-sm text-front-muted">{children}</p>;
+}
+
+export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, pendingPurchaseOrders }) {
     const rootRef = useRef(null);
 
     useGSAP(
         () => {
-            gsap.from("[data-dash-section]", {
-                opacity: 0,
-                y: 18,
-                duration: 0.55,
-                stagger: 0.14,
-                ease: "power2.out",
-            });
+            gsap.from("[data-dash-section]", { opacity: 0, y: 18, duration: 0.55, stagger: 0.12, ease: "power2.out" });
         },
         { scope: rootRef },
     );
 
     return (
-        <SuperAdminLayout title="Dashboard">
+        <AdminLayout title="Dashboard" topbarTitle="Dashboard" topbarSubtitle="How your store is doing today">
             <div ref={rootRef} className="space-y-6">
-                <div
-                    data-dash-section
-                    className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-                >
+                <div data-dash-section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {stats.map((stat) => (
                         <StatCard key={stat.id} {...stat} />
                     ))}
                 </div>
 
+                {pendingPurchaseOrders > 0 && (
+                    <Link
+                        data-dash-section
+                        href={route("admin.purchases.index")}
+                        className="flex items-center gap-3 rounded-2xl border border-front-line bg-front-surface px-5 py-4 text-sm text-front-ink hover:border-front-accent"
+                    >
+                        <ClipboardList size={18} className="text-front-accent" />
+                        <span className="flex-1">
+                            {pendingPurchaseOrders} purchase {pendingPurchaseOrders === 1 ? "order is" : "orders are"} waiting to be received.
+                        </span>
+                        <ArrowRight size={16} className="text-front-muted" />
+                    </Link>
+                )}
+
                 <div data-dash-section>
                     <RevenueChart series={revenueTrend} />
                 </div>
 
-                <div data-dash-section className="grid gap-6 xl:grid-cols-2">
-                    <TopStoresTable stores={topStores} />
-                    <AttentionPanel stores={attentionStores} />
-                </div>
+                <div data-dash-section className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+                    <Panel title="Recent sales" href={route("admin.sales.index")} linkLabel="All sales">
+                        {recentSales.length === 0 ? (
+                            <Empty>No sales yet. Sales made at the POS show up here.</Empty>
+                        ) : (
+                            <ul className="divide-y divide-front-line">
+                                {recentSales.map((sale) => (
+                                    <li key={sale.id} className="flex items-center gap-3 py-3">
+                                        <Receipt size={16} className="shrink-0 text-front-muted" />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-medium text-front-ink">
+                                                {sale.sale_number}
+                                                {sale.customer && <span className="font-normal text-front-muted"> · {sale.customer}</span>}
+                                            </p>
+                                            <p className="truncate text-xs text-front-muted">
+                                                {[sale.branch, sale.cashier, sale.time].filter(Boolean).join(" · ")}
+                                            </p>
+                                        </div>
+                                        <span
+                                            className={`rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${
+                                                STATUS_STYLES[sale.status] ?? "bg-front-line text-front-muted"
+                                            }`}
+                                        >
+                                            {sale.status}
+                                        </span>
+                                        <span className="w-24 text-right font-display text-sm tabular-figures text-front-ink">
+                                            {money(sale.total)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
 
-                <div data-dash-section className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
-                    <RecentPaymentsFeed payments={recentPayments} />
-                    <div className="space-y-6">
-                        <PlanDistribution plans={planDistribution} />
-                        <BillingPipelineWidget pipeline={billingPipeline} />
-                    </div>
+                    <Panel title="Needs restocking" href={route("admin.inventory.index")} linkLabel="Inventory">
+                        {lowStock.length === 0 ? (
+                            <Empty>Every product is above its reorder point.</Empty>
+                        ) : (
+                            <ul className="divide-y divide-front-line">
+                                {lowStock.map((product) => (
+                                    <li key={product.id} className="flex items-center gap-3 py-3">
+                                        <AlertTriangle
+                                            size={16}
+                                            className={`shrink-0 ${product.status === "out" ? "text-red-400" : "text-amber-400"}`}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-medium text-front-ink">{product.name}</p>
+                                            <p className="truncate text-xs text-front-muted">
+                                                {product.sku} · reorder at {product.reorder_point}
+                                            </p>
+                                        </div>
+                                        <span
+                                            className={`font-display text-sm tabular-figures ${
+                                                product.status === "out" ? "text-red-400" : "text-front-ink"
+                                            }`}
+                                        >
+                                            {product.status === "out" ? "Out" : `${product.stock} left`}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
                 </div>
             </div>
-        </SuperAdminLayout>
+        </AdminLayout>
     );
 }

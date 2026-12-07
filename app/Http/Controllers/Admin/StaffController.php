@@ -36,7 +36,7 @@ class StaffController extends Controller
 
         $staff = User::where('role', '!=', 'platform_admin')
             ->with('branches')
-            ->orderByRaw("field(role, 'owner', 'manager', 'cashier', 'inventory_staff')")
+            ->orderByRaw("case role when 'owner' then 0 when 'manager' then 1 when 'cashier' then 2 when 'inventory_staff' then 3 else 4 end")
             ->orderBy('name')
             ->get()
             ->map(fn (User $u) => $this->transform($u));

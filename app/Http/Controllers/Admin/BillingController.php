@@ -10,17 +10,24 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class BillingController extends Controller
 {
+    /**
+     * Price charged per billing cycle: 'yearly' is the full price for twelve
+     * months, matching the public pricing page. Enterprise is quoted by sales
+     * and cannot be self-selected.
+     */
     private const PLANS = [
-        'Starter' => ['monthly' => 999, 'yearly' => 833],
-        'Pro' => ['monthly' => 2499, 'yearly' => 2083],
-        'Enterprise' => ['monthly' => 6200, 'yearly' => 5583],
+        'Starter' => ['monthly' => 999, 'yearly' => 9990],
+        'Pro' => ['monthly' => 2499, 'yearly' => 24990],
+        'Enterprise' => null,
     ];
+
+    private const SELF_SERVE_PLANS = ['Starter', 'Pro'];
 
     public function index(Request $request): Response
     {
@@ -56,53 +63,46 @@ class BillingController extends Controller
             'subscription' => $this->transformSubscription($subscription),
             'plans' => collect(self::PLANS)->map(fn ($prices, $name) => [
                 'name' => $name,
-                'monthly' => $prices['monthly'],
-                'yearly' => $prices['yearly'],
+                'monthly' => $prices['monthly'] ?? null,
+                'yearly' => $prices['yearly'] ?? null,
+                'custom' => $prices === null,
             ])->values(),
             'payments' => $payments,
             'manualSubmissions' => $manualSubmissions,
         ]);
     }
 
+    /**
+     * Online bKash checkout is not integrated yet (Phase 4). Until it is, this
+     * endpoint must not mark anything as paid: renewals go through the manual
+     * payment form and are confirmed by the platform team.
+     */
     public function payNow(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        $subscription = $this->currentSubscription($user);
-
-        $start = Carbon::now();
-        $end = $subscription->billing_cycle === 'yearly' ? $start->copy()->addYear() : $start->copy()->addDays(30);
-
-        BillingPayment::create([
-            'user_id' => $user->id,
-            'plan' => $subscription->plan,
-            'amount' => $subscription->amount,
-            'period_start' => $start,
-            'period_end' => $end,
-            'method' => 'bkash',
-            'transaction_id' => 'BK'.strtoupper(Str::random(10)),
-            'status' => 'paid',
-            'paid_at' => now(),
+        throw ValidationException::withMessages([
+            'billing' => 'Online bKash checkout is not live yet. Send the payment manually and submit the transaction ID below.',
         ]);
-
-        $subscription->update([
-            'status' => 'active',
-            'current_period_start' => $start,
-            'current_period_end' => $end,
-            'trial_ends_at' => null,
-            'grace_ends_at' => null,
-        ]);
-
-        return back()->with('status', 'payment-successful');
     }
 
     public function changePlan(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'plan' => ['required', 'in:Starter,Pro,Enterprise'],
+            'plan' => ['required', 'in:'.implode(',', array_keys(self::PLANS))],
             'billing_cycle' => ['required', 'in:monthly,yearly'],
         ]);
 
+        if (! in_array($validated['plan'], self::SELF_SERVE_PLANS, true)) {
+            throw ValidationException::withMessages(['billing' => 'Enterprise is priced per store. Contact sales to switch.']);
+        }
+
         $subscription = $this->currentSubscription($request->user());
+
+        // Without real payments, a paid plan change would be a free upgrade.
+        // Until online billing launches, plans can only be chosen during the trial.
+        if ($subscription->status !== 'trial') {
+            throw ValidationException::withMessages(['billing' => 'Plan changes for paid subscriptions open with online billing. Contact support to change your plan.']);
+        }
+
         $amount = self::PLANS[$validated['plan']][$validated['billing_cycle']];
 
         $subscription->update([
@@ -125,7 +125,8 @@ class BillingController extends Controller
 
         $path = null;
         if ($request->hasFile('screenshot')) {
-            $path = $request->file('screenshot')->store('manual-payments', 'public');
+            // Private disk: payment proofs must not be reachable by URL.
+            $path = $request->file('screenshot')->store('manual-payments', 'local');
         }
 
         ManualPaymentSubmission::create([
@@ -171,13 +172,13 @@ class BillingController extends Controller
 
     private function transformSubscription(Subscription $s): array
     {
-        $now = Carbon::now();
+        $today = Carbon::today();
         $daysLeft = null;
 
         if ($s->status === 'trial' && $s->trial_ends_at) {
-            $daysLeft = max(0, $now->diffInDays($s->trial_ends_at, false));
+            $daysLeft = (int) max(0, $today->diffInDays($s->trial_ends_at, false));
         } elseif ($s->status === 'grace' && $s->grace_ends_at) {
-            $daysLeft = max(0, $now->diffInDays($s->grace_ends_at, false));
+            $daysLeft = (int) max(0, $today->diffInDays($s->grace_ends_at, false));
         }
 
         return [
@@ -186,6 +187,7 @@ class BillingController extends Controller
             'amount' => (float) $s->amount,
             'status' => $s->status,
             'days_left' => $daysLeft,
+            'can_change_plan' => $s->status === 'trial',
             'current_period_start' => $s->current_period_start->format('d M Y'),
             'current_period_end' => $s->current_period_end->format('d M Y'),
             'reminder_email' => $s->reminder_email,

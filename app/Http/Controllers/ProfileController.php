@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,6 +51,14 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        // Deleting the owner would cascade away the store's subscription,
+        // billing history and settings while leaving its data ownerless.
+        if ($user->role === 'owner') {
+            throw ValidationException::withMessages([
+                'password' => 'The store owner account cannot be deleted here. Contact support to close your store.',
+            ]);
+        }
 
         Auth::logout();
 

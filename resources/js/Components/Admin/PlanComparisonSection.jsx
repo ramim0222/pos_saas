@@ -22,8 +22,10 @@ export default function PlanComparisonSection({ subscription, plans }) {
         { scope: rootRef },
     );
 
+    const canChange = subscription.can_change_plan;
+
     const switchPlan = (planName) => {
-        if (planName === subscription.plan && cycle === subscription.billing_cycle) return;
+        if (!canChange || (planName === subscription.plan && cycle === subscription.billing_cycle)) return;
         setProcessingPlan(planName);
         router.post(
             route("admin.billing.change-plan"),
@@ -41,7 +43,9 @@ export default function PlanComparisonSection({ subscription, plans }) {
                 <div>
                     <p className="font-display text-lg font-medium text-front-ink">Change plan</p>
                     <p className="mt-1 text-sm text-front-muted">
-                        Upgrades apply immediately; the new price reflects on your next bKash payment. Downgrades take effect at your next renewal.
+                        {canChange
+                            ? "Pick the plan you'll continue on after your trial. Yearly is billed once for 12 months."
+                            : "Plan changes for paid subscriptions open with online billing. Contact support to change your plan."}
                     </p>
                 </div>
                 <div className="inline-flex shrink-0 rounded-full border border-front-line p-1">
@@ -82,8 +86,14 @@ export default function PlanComparisonSection({ subscription, plans }) {
                                 )}
                             </div>
                             <p className="mt-2 font-display text-2xl font-semibold tabular-figures text-front-ink">
-                                ৳ {price.toLocaleString("en-US")}
-                                <span className="text-sm font-normal text-front-muted"> /{cycle === "yearly" ? "yr" : "mo"}</span>
+                                {plan.custom ? (
+                                    "Custom"
+                                ) : (
+                                    <>
+                                        ৳ {price.toLocaleString("en-US")}
+                                        <span className="text-sm font-normal text-front-muted"> /{cycle === "yearly" ? "yr" : "mo"}</span>
+                                    </>
+                                )}
                             </p>
 
                             <ul className="mt-4 flex-1 space-y-2">
@@ -95,10 +105,18 @@ export default function PlanComparisonSection({ subscription, plans }) {
                                 ))}
                             </ul>
 
+                            {plan.custom ? (
+                                <a
+                                    href="mailto:hello@dokan.app?subject=Enterprise%20plan"
+                                    className="mt-5 flex items-center justify-center rounded-full border border-front-accent px-4 py-2 text-sm font-medium text-front-accent hover:bg-front-accent hover:text-front-accent-ink"
+                                >
+                                    Contact sales
+                                </a>
+                            ) : (
                             <button
                                 type="button"
                                 onClick={() => switchPlan(plan.name)}
-                                disabled={isCurrent || processingPlan === plan.name}
+                                disabled={isCurrent || !canChange || processingPlan === plan.name}
                                 className={`mt-5 flex items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
                                     isCurrent
                                         ? "border-front-line text-front-muted"
@@ -116,6 +134,7 @@ export default function PlanComparisonSection({ subscription, plans }) {
                                     "Switch to this plan"
                                 )}
                             </button>
+                            )}
                         </div>
                     );
                 })}

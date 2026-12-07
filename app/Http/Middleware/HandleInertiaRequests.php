@@ -35,6 +35,11 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // Controllers flash a short slug or a full sentence as 'status';
+            // the admin layout turns it into a toast.
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
+            ],
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),

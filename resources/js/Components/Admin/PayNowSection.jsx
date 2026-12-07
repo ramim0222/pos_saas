@@ -1,14 +1,12 @@
-import { useRef, useState } from "react";
-import { router } from "@inertiajs/react";
+import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Info } from "lucide-react";
 
-import { FrontButton } from "@/Components/Front/Button";
-
-export default function PayNowSection({ subscription, onPaid }) {
+// Online bKash checkout arrives with the billing integration. Until then this
+// card shows what is due and points to the manual payment form below it.
+export default function PayNowSection({ subscription }) {
     const rootRef = useRef(null);
-    const [processing, setProcessing] = useState(false);
 
     useGSAP(
         () => {
@@ -17,53 +15,34 @@ export default function PayNowSection({ subscription, onPaid }) {
         { scope: rootRef },
     );
 
-    const nextPeriodDays = subscription.billing_cycle === "yearly" ? 365 : 30;
-
-    const payNow = () => {
-        setProcessing(true);
-        router.post(
-            route("admin.billing.pay-now"),
-            {},
-            {
-                preserveScroll: true,
-                onFinish: () => setProcessing(false),
-                onSuccess: () => onPaid(),
-            },
-        );
-    };
+    const cycleLabel = subscription.billing_cycle === "yearly" ? "12 months" : "month";
 
     return (
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <p className="font-display text-lg font-medium text-front-ink">Renew your subscription</p>
-            <p className="mt-1 text-sm text-front-muted">
-                Manual renewal via bKash — nothing is charged automatically.
-            </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-front-line bg-front-bg px-5 py-4">
                 <div>
-                    <p className="text-xs text-front-muted uppercase">Amount due</p>
+                    <p className="text-xs text-front-muted uppercase">Amount per renewal</p>
                     <p className="mt-1 font-display text-2xl font-semibold tabular-figures text-front-ink">
                         ৳ {subscription.amount.toLocaleString("en-US")}
                     </p>
                     <p className="mt-0.5 text-xs text-front-muted">
-                        Covers the next {nextPeriodDays === 365 ? "12 months" : "30 days"} of your {subscription.plan} plan
+                        Covers one {cycleLabel} of your {subscription.plan} plan
                     </p>
                 </div>
-                <FrontButton onClick={payNow} disabled={processing}>
-                    {processing ? (
-                        <>
-                            <Loader2 size={15} className="animate-spin" />
-                            Connecting to bKash…
-                        </>
-                    ) : (
-                        "Pay via bKash"
-                    )}
-                </FrontButton>
+                <a
+                    href="#manual-payment"
+                    className="rounded-full border border-front-accent px-4 py-2 text-sm font-medium text-front-accent hover:bg-front-accent hover:text-front-accent-ink"
+                >
+                    Pay manually
+                </a>
             </div>
 
-            <p className="mt-4 flex items-center gap-1.5 text-xs text-front-muted">
-                <ShieldCheck size={13} />
-                You'll be guided through bKash's Create → Confirm → Verify checkout — your card or wallet details never touch our servers.
+            <p className="mt-4 flex items-start gap-1.5 text-xs text-front-muted">
+                <Info size={13} className="mt-0.5 shrink-0" />
+                Online bKash checkout isn't live yet. Send the amount with bKash Send Money and submit the
+                transaction ID below. Your renewal is applied once we confirm the payment.
             </p>
         </div>
     );
