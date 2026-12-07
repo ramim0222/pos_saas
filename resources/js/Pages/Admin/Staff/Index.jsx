@@ -9,7 +9,7 @@ import EditStaffModal from "@/Components/Admin/EditStaffModal";
 import RolePermissionsPanel from "@/Components/Admin/RolePermissionsPanel";
 import ActivityLogPanel from "@/Components/Admin/ActivityLogPanel";
 
-export default function Index({ staff, branches, usage, activityLogs, filterUser }) {
+export default function Index({ staff, branches, usage, activityLogs, filterUser, canManage }) {
     const [inviteOpen, setInviteOpen] = useState(false);
     const [editingStaff, setEditingStaff] = useState(null);
 
@@ -27,14 +27,14 @@ export default function Index({ staff, branches, usage, activityLogs, filterUser
         router.delete(route("admin.staff.remove", member.id), { preserveScroll: true });
     };
 
-    const accept = (member) => {
-        router.post(route("admin.staff.accept", member.id), {}, { preserveScroll: true });
+    const resendInvite = (member) => {
+        router.post(route("admin.staff.resend-invite", member.id), {}, { preserveScroll: true });
     };
 
     return (
         <AdminLayout title="Staff" topbarTitle="Staff" topbarSubtitle="Team access, roles, and activity">
             <div className="space-y-6">
-                <StaffPageHeader usage={usage} onInvite={() => setInviteOpen(true)} />
+                <StaffPageHeader usage={usage} canManage={canManage} onInvite={() => setInviteOpen(true)} />
 
                 <StaffTable
                     staff={staff}
@@ -43,7 +43,8 @@ export default function Index({ staff, branches, usage, activityLogs, filterUser
                     onSuspend={suspend}
                     onReactivate={reactivate}
                     onRemove={remove}
-                    onAccept={accept}
+                    onResendInvite={resendInvite}
+                    canManage={canManage}
                 />
 
                 <RolePermissionsPanel />

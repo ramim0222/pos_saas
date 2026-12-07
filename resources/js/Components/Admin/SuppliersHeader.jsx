@@ -22,14 +22,14 @@ export default function SuppliersHeader({ total, search, onSearchChange, onAddSu
                         {total} supplier{total === 1 ? "" : "s"} on record
                     </p>
                 </div>
-                <button
+                {onAddSupplier && <button
                     type="button"
                     onClick={onAddSupplier}
                     className="flex items-center gap-2 rounded-full bg-front-accent px-4 py-2 text-sm font-medium text-front-accent-ink transition-transform hover:scale-[1.03]"
                 >
                     <Plus size={15} />
                     Add supplier
-                </button>
+                </button>}
             </div>
 
             <div className="relative max-w-xs">

@@ -28,9 +28,9 @@ class SalesSeeder extends Seeder
             ['name' => 'Kamal Hossain', 'email' => 'kamal@dokan.app'],
         ])->map(fn ($c) => User::firstOrCreate(
             ['email' => $c['email']],
-            ['name' => $c['name'], 'password' => Hash::make('password')],
+            ['name' => $c['name'], 'password' => Hash::make('password'), 'email_verified_at' => now()],
         ));
-        $cashiers = $cashiers->concat(User::whereNotIn('email', ['rima@dokan.app', 'kamal@dokan.app'])->get());
+        $cashiers = $cashiers->concat(User::inCurrentStore()->whereNotIn('email', ['rima@dokan.app', 'kamal@dokan.app'])->get());
 
         $customers = collect([
             ['name' => 'Shahriar Kabir', 'phone' => '01711-990011', 'email' => 'shahriar@example.com'],

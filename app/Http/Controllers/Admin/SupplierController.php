@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Support\Activity;
+use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -15,6 +17,7 @@ class SupplierController extends Controller
         $validated = $this->validateSupplier($request);
 
         Supplier::create($validated + ['is_active' => true]);
+        Activity::log('supplier.create', "Added supplier {$validated['name']}");
 
         return back()->with('status', 'supplier-created');
     }
@@ -24,6 +27,7 @@ class SupplierController extends Controller
         $validated = $this->validateSupplier($request);
 
         $supplier->update($validated);
+        Activity::log('supplier.update', "Updated supplier {$supplier->name}");
 
         return back()->with('status', 'supplier-updated');
     }
@@ -38,7 +42,8 @@ class SupplierController extends Controller
     public function storePayment(Request $request, Supplier $supplier): RedirectResponse
     {
         $validated = $request->validate([
-            'purchase_order_id' => ['nullable', 'exists:purchase_orders,id'],
+            // A payment can only be linked to this supplier's own purchase order.
+            'purchase_order_id' => ['nullable', StoreRule::exists('purchase_orders')->where('supplier_id', $supplier->id)],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'method' => ['nullable', 'string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -46,6 +51,7 @@ class SupplierController extends Controller
         ]);
 
         SupplierPayment::create($validated + ['supplier_id' => $supplier->id]);
+        Activity::log('supplier.payment', 'Recorded a payment of '.number_format((float) $validated['amount'], 2)." to {$supplier->name}");
 
         return back()->with('status', 'payment-recorded');
     }

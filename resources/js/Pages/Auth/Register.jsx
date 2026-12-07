@@ -13,6 +13,7 @@ export default function Register() {
     const { data, setData, post, processing, errors, reset } = useForm({
         name: "",
         store_name: "",
+        branch_name: "",
         email: "",
         phone: "",
         password: "",
@@ -89,6 +90,23 @@ export default function Register() {
                     </div>
                 </div>
 
+                <div data-auth-item>
+                    <InputLabel
+                        htmlFor="branch_name"
+                        value="First branch (optional)"
+                        className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase"
+                    />
+                    <FrontTextInput
+                        id="branch_name"
+                        name="branch_name"
+                        value={data.branch_name}
+                        className="mt-2"
+                        placeholder="Main branch"
+                        onChange={(e) => setData("branch_name", e.target.value)}
+                    />
+                    <p className="mt-1.5 text-xs text-front-muted">You can add more branches later.</p>
+                    <InputError message={errors.branch_name} className="mt-2 !text-red-400" />
+                </div>
                 <div data-auth-item className="grid gap-5 sm:grid-cols-2">
                     <div>
                         <InputLabel

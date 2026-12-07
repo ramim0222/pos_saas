@@ -69,6 +69,7 @@ class StaffSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'cashier',
                 'staff_status' => 'suspended',
+                'email_verified_at' => Carbon::now()->subDays(40),
                 'last_login_at' => Carbon::now()->subDays(18),
             ]);
             $habib->branches()->sync([$branches['Chattogram']]);

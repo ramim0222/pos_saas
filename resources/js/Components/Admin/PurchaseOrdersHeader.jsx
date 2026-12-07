@@ -31,14 +31,14 @@ export default function PurchaseOrdersHeader({ total, search, onSearchChange, st
                         {total} order{total === 1 ? "" : "s"} across your branches
                     </p>
                 </div>
-                <button
+                {onNewOrder && <button
                     type="button"
                     onClick={onNewOrder}
                     className="flex items-center gap-2 rounded-full bg-front-accent px-4 py-2 text-sm font-medium text-front-accent-ink transition-transform hover:scale-[1.03]"
                 >
                     <Plus size={15} />
                     New purchase order
-                </button>
+                </button>}
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

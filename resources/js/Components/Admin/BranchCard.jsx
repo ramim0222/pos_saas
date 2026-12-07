@@ -90,22 +90,22 @@ export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
             </div>
 
             <div className="mt-4 flex items-center justify-end gap-1 border-t border-front-line pt-3">
-                <button
+                {onEdit && <button
                     type="button"
                     onClick={() => onEdit(branch)}
                     aria-label={`Edit ${branch.name}`}
                     className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                 >
                     <Pencil size={14} />
-                </button>
-                <button
+                </button>}
+                {onToggleActive && <button
                     type="button"
                     onClick={() => onToggleActive(branch)}
                     aria-label={branch.is_active ? `Deactivate ${branch.name}` : `Reactivate ${branch.name}`}
                     className={`rounded-lg p-1.5 text-front-muted ${branch.is_active ? "hover:bg-front-accent/10 hover:text-front-accent" : "hover:bg-front-green/10 hover:text-front-green"}`}
                 >
                     <Power size={14} />
-                </button>
+                </button>}
             </div>
         </div>
     );

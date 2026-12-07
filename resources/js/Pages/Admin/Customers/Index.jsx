@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
 
 import AdminLayout from "@/Layouts/AdminLayout";
+import useCan from "@/lib/useCan";
 import CustomersTabs from "@/Components/Admin/CustomersTabs";
 import CustomersHeader from "@/Components/Admin/CustomersHeader";
 import CustomerTable from "@/Components/Admin/CustomerTable";
@@ -12,6 +13,7 @@ import CustomerGroupsTab from "@/Components/Admin/CustomerGroupsTab";
 import GroupFormModal from "@/Components/Admin/GroupFormModal";
 
 export default function Index({ search: initialSearch, customers, groups }) {
+    const can = useCan();
     const [tab, setTab] = useState("customers");
     const [search, setSearch] = useState(initialSearch ?? "");
     const debounceRef = useRef(null);
@@ -76,7 +78,11 @@ export default function Index({ search: initialSearch, customers, groups }) {
                         <CustomerTable customers={customers} onView={openDetail} onEdit={openEdit} />
                     </div>
                 ) : (
-                    <CustomerGroupsTab groups={groups} onAdd={openAddGroup} onEdit={openEditGroup} />
+                    <CustomerGroupsTab
+                        groups={groups}
+                        onAdd={can("customers.groups") ? openAddGroup : undefined}
+                        onEdit={can("customers.groups") ? openEditGroup : undefined}
+                    />
                 )}
             </CustomersTabs>
 
@@ -88,7 +94,7 @@ export default function Index({ search: initialSearch, customers, groups }) {
                 customer={detailCustomer}
                 groups={groups}
                 onEdit={openEdit}
-                onAdjustPoints={(customer) => setPointsCustomer(customer)}
+                onAdjustPoints={can("customers.points") ? (customer) => setPointsCustomer(customer) : undefined}
             />
 
             <AdjustPointsModal open={Boolean(pointsCustomer)} onClose={() => setPointsCustomer(null)} customer={pointsCustomer} />

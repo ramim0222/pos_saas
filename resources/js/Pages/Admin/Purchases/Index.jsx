@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { router } from "@inertiajs/react";
 
 import AdminLayout from "@/Layouts/AdminLayout";
+import useCan from "@/lib/useCan";
 import PurchasesTabs from "@/Components/Admin/PurchasesTabs";
 import PurchaseOrdersHeader from "@/Components/Admin/PurchaseOrdersHeader";
 import PurchaseOrderTable from "@/Components/Admin/PurchaseOrderTable";
@@ -14,6 +15,8 @@ import SupplierFormPanel from "@/Components/Admin/SupplierFormPanel";
 import SupplierDetailPanel from "@/Components/Admin/SupplierDetailPanel";
 
 export default function Index({ branches, suppliers, products, purchaseOrders, payments }) {
+    const can = useCan();
+    const canManage = can("purchases.manage");
     const [tab, setTab] = useState("orders");
 
     const [orderSearch, setOrderSearch] = useState("");
@@ -105,15 +108,15 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
                             onSearchChange={setOrderSearch}
                             status={orderStatus}
                             onStatusChange={setOrderStatus}
-                            onNewOrder={openNewOrder}
+                            onNewOrder={canManage ? openNewOrder : undefined}
                         />
                         <PurchaseOrderTable
                             orders={filteredOrders}
                             onView={setDetailOrder}
-                            onSend={sendOrder}
+                            onSend={canManage ? sendOrder : undefined}
                             onReceive={openReceive}
-                            onCancel={cancelOrder}
-                            onDelete={deleteOrder}
+                            onCancel={canManage ? cancelOrder : undefined}
+                            onDelete={canManage ? deleteOrder : undefined}
                         />
                     </div>
                 ) : (
@@ -122,13 +125,13 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
                             total={filteredSuppliers.length}
                             search={supplierSearch}
                             onSearchChange={setSupplierSearch}
-                            onAddSupplier={openNewSupplier}
+                            onAddSupplier={canManage ? openNewSupplier : undefined}
                         />
                         <SupplierTable
                             suppliers={filteredSuppliers}
                             onView={setDetailSupplier}
-                            onEdit={openEditSupplier}
-                            onToggleActive={toggleSupplierActive}
+                            onEdit={canManage ? openEditSupplier : undefined}
+                            onToggleActive={canManage ? toggleSupplierActive : undefined}
                         />
                     </div>
                 )}
@@ -147,10 +150,10 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
                 open={Boolean(detailOrder)}
                 onClose={() => setDetailOrder(null)}
                 order={detailOrder}
-                onEdit={openEditOrder}
-                onSend={sendOrder}
+                onEdit={canManage ? openEditOrder : undefined}
+                onSend={canManage ? sendOrder : undefined}
                 onReceive={openReceive}
-                onCancel={cancelOrder}
+                onCancel={canManage ? cancelOrder : undefined}
             />
 
             <ReceiveStockModal open={Boolean(receivingOrder)} onClose={() => setReceivingOrder(null)} order={receivingOrder} />
@@ -163,6 +166,7 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
                 supplier={detailSupplier}
                 purchaseOrders={purchaseOrders}
                 payments={payments}
+                canRecordPayment={canManage}
             />
         </AdminLayout>
     );

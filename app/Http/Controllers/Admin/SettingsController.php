@@ -9,6 +9,8 @@ use App\Models\PurchaseOrder;
 use App\Models\Sale;
 use App\Models\StoreSetting;
 use App\Models\Subscription;
+use App\Support\Activity;
+use App\Support\CurrentStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +23,7 @@ class SettingsController extends Controller
     public function index(Request $request): Response
     {
         $settings = $this->currentSettings($request);
-        $subscription = Subscription::where('user_id', $request->user()->id)->first();
+        $subscription = Subscription::current();
 
         return Inertia::render('Admin/Settings/Index', [
             'settings' => $this->transform($settings),
@@ -67,6 +69,9 @@ class SettingsController extends Controller
             ->all();
 
         $settings->update($validated);
+        // The store's name shows across the app, so keep it in step with the profile.
+        CurrentStore::store()?->update(['name' => $validated['store_name']]);
+        Activity::log('settings.update', 'Updated the store profile');
 
         return back()->with('status', 'profile-updated');
     }
@@ -80,6 +85,8 @@ class SettingsController extends Controller
         ]);
 
         $this->currentSettings($request)->update($validated);
+
+        Activity::log('settings.update', 'Updated receipt settings');
 
         return back()->with('status', 'receipt-updated');
     }
@@ -96,6 +103,8 @@ class SettingsController extends Controller
 
         $this->currentSettings($request)->update($validated);
 
+        Activity::log('settings.update', 'Updated tax settings');
+
         return back()->with('status', 'tax-updated');
     }
 
@@ -109,6 +118,8 @@ class SettingsController extends Controller
         ]);
 
         $this->currentSettings($request)->update($validated);
+
+        Activity::log('settings.update', 'Updated currency and localization');
 
         return back()->with('status', 'localization-updated');
     }
@@ -127,7 +138,7 @@ class SettingsController extends Controller
             'notify_daily_sales_email' => $validated['notify_daily_sales_email'],
         ]);
 
-        Subscription::where('user_id', $request->user()->id)->first()?->update([
+        Subscription::current()->update([
             'reminder_email' => $validated['reminder_email'],
             'reminder_sms' => $validated['reminder_sms'],
         ]);
@@ -156,9 +167,9 @@ class SettingsController extends Controller
     private function currentSettings(Request $request): StoreSetting
     {
         return StoreSetting::firstOrCreate(
-            ['user_id' => $request->user()->id],
+            [],
             [
-                'store_name' => $request->user()->store_name ?? $request->user()->name."'s Store",
+                'store_name' => CurrentStore::store()?->name ?? $request->user()->name."'s Store",
                 'business_hours' => $this->defaultBusinessHours(),
                 'tax_classes' => $this->defaultTaxClasses(),
             ],

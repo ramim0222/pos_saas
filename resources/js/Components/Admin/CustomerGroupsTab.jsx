@@ -24,14 +24,14 @@ export default function CustomerGroupsTab({ groups, onAdd, onEdit }) {
                     <h1 className="font-display text-2xl font-semibold text-front-ink">Customer groups</h1>
                     <p className="mt-1 text-sm text-front-muted">Pricing tiers applied at checkout</p>
                 </div>
-                <button
+                {onAdd && <button
                     type="button"
                     onClick={onAdd}
                     className="flex items-center gap-2 rounded-full bg-front-accent px-4 py-2 text-sm font-medium text-front-accent-ink transition-transform hover:scale-[1.03]"
                 >
                     <Plus size={15} />
                     Add group
-                </button>
+                </button>}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -45,14 +45,14 @@ export default function CustomerGroupsTab({ groups, onAdd, onEdit }) {
                                 </p>
                                 <p className="text-xs text-front-muted">discount at checkout</p>
                             </div>
-                            <button
+                            {onEdit && <button
                                 type="button"
                                 onClick={() => onEdit(group)}
                                 aria-label={`Edit ${group.name}`}
                                 className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                             >
                                 <Pencil size={14} />
-                            </button>
+                            </button>}
                         </div>
 
                         {group.description && <p className="mt-4 text-sm text-front-ink/70">{group.description}</p>}

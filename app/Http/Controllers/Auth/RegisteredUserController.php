@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\StoreProvisioner;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,15 +34,18 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'store_name' => 'required|string|max:255',
+            'branch_name' => 'nullable|string|max:150',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'phone' => 'required|string|max:30',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'terms' => 'accepted',
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
+        // Creates the store, its first branch, a 14-day trial and default settings.
+        $user = StoreProvisioner::create([
             'store_name' => $request->store_name,
+            'branch_name' => $request->branch_name,
+            'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
             'password' => Hash::make($request->password),

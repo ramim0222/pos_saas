@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\PurchaseOrderItem;
 use App\Models\Sale;
 use App\Models\StockLevel;
+use App\Support\BranchAccess;
 use App\Support\CsvSafe;
 use App\Support\DateRange;
 use Carbon\CarbonImmutable;
@@ -26,9 +27,12 @@ class ReportsController extends Controller
         $to = $range->toString();
         $branchId = $request->string('branch')->toString() ?: 'all';
 
-        $branches = Branch::orderBy('name')->get(['id', 'name']);
+        $branches = BranchAccess::branches();
+        if ($branchId !== 'all' && ! $branches->contains('id', (int) $branchId)) {
+            $branchId = 'all';
+        }
 
-        $sales = Sale::query()
+        $sales = BranchAccess::apply(Sale::query())
             ->whereBetween('sold_at', $range->bounds())
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->with(['items.product.category', 'cashier', 'branch'])
@@ -59,7 +63,7 @@ class ReportsController extends Controller
         $to = $range->toString();
         $branchId = $request->string('branch')->toString() ?: 'all';
 
-        $sales = Sale::query()
+        $sales = BranchAccess::apply(Sale::query())
             ->whereBetween('sold_at', $range->bounds())
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->with(['items', 'cashier', 'branch'])
@@ -256,7 +260,7 @@ class ReportsController extends Controller
 
     private function buildStockValuation(string $branchId): array
     {
-        $levels = StockLevel::with(['product.category', 'branch'])
+        $levels = BranchAccess::apply(StockLevel::query())->with(['product.category', 'branch'])
             ->whereHas('product')
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->get();

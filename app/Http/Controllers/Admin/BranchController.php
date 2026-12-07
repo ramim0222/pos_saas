@@ -9,6 +9,10 @@ use App\Models\StockLevel;
 use App\Models\Subscription;
 use App\Models\TransferRequest;
 use App\Models\User;
+use App\Support\Activity;
+use App\Support\BranchAccess;
+use App\Support\Plans;
+use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -18,30 +22,23 @@ use Inertia\Response;
 
 class BranchController extends Controller
 {
-    private const PLAN_LIMITS = [
-        'Starter' => 1,
-        'Pro' => 5,
-        'Enterprise' => null,
-    ];
-
     public function index(Request $request): Response
     {
-        $branches = Branch::with(['manager', 'staff'])
+        $branches = BranchAccess::apply(Branch::query(), 'id')->with(['manager', 'staff'])
             ->withCount('staff')
             ->orderBy('name')
             ->get()
             ->map(fn (Branch $b) => $this->transform($b));
 
-        $subscription = Subscription::first();
-        $plan = $subscription?->plan ?? 'Starter';
-        $limit = self::PLAN_LIMITS[$plan] ?? null;
+        $plan = Subscription::first()?->plan ?? Plans::TRIAL_PLAN;
+        $limit = Plans::limit($plan, 'branches');
 
-        $managers = User::whereIn('role', ['owner', 'manager'])
+        $managers = User::inCurrentStore()->whereIn('role', ['owner', 'manager'])
             ->where('staff_status', 'active')
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $transferRequests = TransferRequest::with(['product:id,name,sku', 'fromBranch:id,name', 'toBranch:id,name', 'requester:id,name'])
+        $transferRequests = BranchAccess::apply(TransferRequest::query(), 'from_branch_id')->with(['product:id,name,sku', 'fromBranch:id,name', 'toBranch:id,name', 'requester:id,name'])
             ->where('status', 'pending')
             ->latest()
             ->get()
@@ -59,7 +56,7 @@ class BranchController extends Controller
 
         return Inertia::render('Admin/Branches/Index', [
             'branches' => $branches,
-            'usage' => ['used' => $branches->count(), 'limit' => $limit, 'plan' => $plan],
+            'usage' => ['used' => Branch::count(), 'limit' => $limit, 'plan' => $plan],
             'managers' => $managers,
             'transferRequests' => $transferRequests,
         ]);
@@ -69,9 +66,8 @@ class BranchController extends Controller
     {
         $validated = $this->validateBranch($request);
 
-        $subscription = Subscription::first();
-        $plan = $subscription?->plan ?? 'Starter';
-        $limit = self::PLAN_LIMITS[$plan] ?? null;
+        $plan = Subscription::first()?->plan ?? Plans::TRIAL_PLAN;
+        $limit = Plans::limit($plan, 'branches');
         $used = Branch::count();
 
         if ($limit !== null && $used >= $limit) {
@@ -79,6 +75,7 @@ class BranchController extends Controller
         }
 
         Branch::create($validated + ['is_active' => true]);
+        Activity::log('branch.create', "Added branch {$validated['name']}");
 
         return back()->with('status', 'branch-created');
     }
@@ -86,6 +83,7 @@ class BranchController extends Controller
     public function update(Request $request, Branch $branch): RedirectResponse
     {
         $branch->update($this->validateBranch($request));
+        Activity::log('branch.update', "Updated branch {$branch->name}");
 
         return back()->with('status', 'branch-updated');
     }
@@ -93,6 +91,7 @@ class BranchController extends Controller
     public function deactivate(Branch $branch): RedirectResponse
     {
         $branch->update(['is_active' => false]);
+        Activity::log('branch.deactivate', "Deactivated branch {$branch->name}");
 
         return back()->with('status', 'branch-deactivated');
     }
@@ -100,12 +99,15 @@ class BranchController extends Controller
     public function reactivate(Branch $branch): RedirectResponse
     {
         $branch->update(['is_active' => true]);
+        Activity::log('branch.reactivate', "Reactivated branch {$branch->name}");
 
         return back()->with('status', 'branch-reactivated');
     }
 
     public function approveTransfer(Request $request, TransferRequest $transferRequest): RedirectResponse
     {
+        BranchAccess::authorize($transferRequest->from_branch_id);
+
         if ($transferRequest->status !== 'pending') {
             throw ValidationException::withMessages(['status' => 'This request has already been decided.']);
         }
@@ -157,11 +159,15 @@ class BranchController extends Controller
             'decided_at' => now(),
         ]);
 
+        Activity::log('transfer.approve', "Approved transfer request #{$transferRequest->id}");
+
         return back()->with('status', 'transfer-approved');
     }
 
     public function rejectTransfer(Request $request, TransferRequest $transferRequest): RedirectResponse
     {
+        BranchAccess::authorize($transferRequest->from_branch_id);
+
         if ($transferRequest->status !== 'pending') {
             throw ValidationException::withMessages(['status' => 'This request has already been decided.']);
         }
@@ -172,6 +178,8 @@ class BranchController extends Controller
             'decided_at' => now(),
         ]);
 
+        Activity::log('transfer.reject', "Rejected transfer request #{$transferRequest->id}");
+
         return back()->with('status', 'transfer-rejected');
     }
 
@@ -181,7 +189,7 @@ class BranchController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:500'],
             'phone' => ['nullable', 'string', 'max:40'],
-            'manager_id' => ['nullable', 'exists:users,id'],
+            'manager_id' => ['nullable', StoreRule::exists('users')->whereIn('role', ['owner', 'manager'])],
             'business_hours' => ['nullable', 'array'],
         ]);
     }

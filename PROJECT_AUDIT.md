@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 8 Dec 2026: Phase 0 is done (uncommitted, on `kimi`).** Bugs marked **[Fixed]** below are covered by regression tests in `tests/Feature/PhaseZeroRegressionTest.php`. Tests: 42 pass. `composer audit` and `npm audit`: 0 advisories (Laravel is now 12.75). The build passes, and a GitHub Actions workflow runs tests and build. The completion percentages in section 2 are still the 2 Dec figures. See the Phase 0 notes in section 4.
+> **Update 8 Dec 2026 (later): Phase 1 is done (uncommitted, on `kimi`).** Each store now has its own data, roles and permissions. Tests: 62 pass, including `TenancyTest.php` (every admin URL that takes an ID returns 404 for another store's record) and `AccessTest.php` (roles, branch scoping, invites, sign-up, activity log). See the Phase 1 notes in section 4.
+>
+> **Update 8 Dec 2026: Phase 0 is done (committed in `97e81b3`).** Bugs marked **[Fixed]** below are covered by regression tests in `tests/Feature/PhaseZeroRegressionTest.php`. Tests: 42 pass. `composer audit` and `npm audit`: 0 advisories (Laravel is now 12.75). The build passes, and a GitHub Actions workflow runs tests and build. The completion percentages in section 2 are still the 2 Dec figures. See the Phase 0 notes in section 4.
 
 ---
 
@@ -64,8 +66,8 @@ The store back office looks good and covers a lot of ground. The three things th
 
 | # | Bug | Evidence | Where |
 |---|---|---|---|
-| B1 ✔ | **No data isolation.** | A new signup saw 5 customers, 42 sales and 5 staff accounts of another store, and deleted its product | No `store_id` on any table |
-| B2 ✔ | **No authorization.** | A cashier opened all 11 admin pages, promoted themselves to manager and suspended the manager | [routes/web.php](routes/web.php) |
+| B1 ✔ | **[Fixed]** **No data isolation.** | A new signup saw 5 customers, 42 sales and 5 staff accounts of another store, and deleted its product | No `store_id` on any table |
+| B2 ✔ | **[Fixed]** **No authorization.** | A cashier opened all 11 admin pages, promoted themselves to manager and suspended the manager | [routes/web.php](routes/web.php) |
 | B3 ✔ | **[Fixed]** **Suspended and invited staff can log in.** | Both authenticated | [LoginRequest.php:44](app/Http/Requests/Auth/LoginRequest.php) |
 | B4 ✔ | **[Fixed]** **"Pay via bKash" is fake.** It marks the subscription paid with a random transaction ID and no money moves. | Enterprise active until Dec 2027 for nothing | [BillingController.php:67](app/Http/Controllers/Admin/BillingController.php) |
 | B5 ✔ | **[Fixed]** **Plan upgrade is free and instant.** | Pro became Enterprise with no payment | [BillingController.php:98](app/Http/Controllers/Admin/BillingController.php) |
@@ -73,7 +75,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | B7 ✔ | **Expired or suspended stores keep full access.** | Products page returned 200 | No middleware or scheduler |
 | B8 ✔ | **[Fixed]** **Deleting a product deletes its sales history.** | 104 sale lines became 87; reported revenue fell ৳81,435 to ৳71,303 | Cascade in `create_sale_items_table` |
 | B9 ✔ | **[Fixed]** **Owner deleting their profile wipes billing.** | Subscription, payments and settings all gone; the store data stays, ownerless | `ProfileController::destroy` |
-| B10 ✔ | **Plan limits use the first subscription in the database**, so one customer's plan controls everyone's. | Changing store 1 to Starter limited a different store | [StaffController.php:44](app/Http/Controllers/Admin/StaffController.php), [BranchController.php:35](app/Http/Controllers/Admin/BranchController.php) |
+| B10 ✔ | **[Fixed]** **Plan limits use the first subscription in the database**, so one customer's plan controls everyone's. | Changing store 1 to Starter limited a different store | [StaffController.php:44](app/Http/Controllers/Admin/StaffController.php), [BranchController.php:35](app/Http/Controllers/Admin/BranchController.php) |
 
 ### High: core feature broken
 
@@ -92,7 +94,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | B21 ✔ | Short transfers fail silently: asking for 500 moved 5; approving a request for 30 with 0 stock is marked "approved". | [InventoryController.php:162](app/Http/Controllers/Admin/InventoryController.php), [BranchController.php:107](app/Http/Controllers/Admin/BranchController.php) |
 | B22 | Stock updates take no row locks, so concurrent sales, refunds or receipts can double-apply. Transfer approval has no transaction. | All stock code |
 | B23 ✔ | Duplicate stock rows are allowed for products without variants (a NULL bypasses the unique key). | `create_stock_levels_table` |
-| B24 | Staff invites send no email. The only way in is a "Simulate accepted invite" button, and the password is random and never shown. | [StaffController.php:157](app/Http/Controllers/Admin/StaffController.php) |
+| B24 | **[Fixed]** Staff invites send no email. The only way in is a "Simulate accepted invite" button, and the password is random and never shown. | [StaffController.php:157](app/Http/Controllers/Admin/StaffController.php) |
 | B25 | Transfer requests can be approved but never created; batches can be viewed but never added. Both exist only in the seeder. | None |
 | B26 ✔ | A fresh seed creates no platform admin: the seeder looks up `admin@dokan.app`, which nothing creates. | `StaffSeeder` |
 
@@ -112,13 +114,13 @@ The store back office looks good and covers a lot of ground. The three things th
 | B36 ✔ | Stock can be adjusted using a variant from a different product. |
 | B37 ✔ | Supplier payments accept another supplier's PO and any overpayment; the balance is clamped so credit disappears. |
 | B38 ✔ | POs can be raised on inactive suppliers. Deactivated branches stay selectable and lose nothing. |
-| B39 ✔ | Settings and trials belong to a *user*, so a manager sees a different store from the owner. |
+| B39 ✔ | **[Fixed]** Settings and trials belong to a *user*, so a manager sees a different store from the owner. |
 | B40 ✔ | **[Fixed]** Trial shows "13.257432950601851 days left". |
 | B41 | Tax, currency, date format, timezone, receipt text and notifications are saved but unused; ৳ is hardcoded on 61 lines. The app runs in UTC, so "today" is 6 hours off for Dhaka. |
 | B42 ✔ | Any text is accepted as a timezone. Duplicate customer phone numbers are allowed. |
 | B43 ✔ | "Export data" contains only counts. The "daily backup" date comes from the seeder. |
 | B44 | Paying early discards remaining days. Downgrades apply at once, although the screen says at renewal. |
-| B45 ✔ | **[Partly fixed]** Last login is never updated; the activity log only records staff changes. |
+| B45 ✔ | **[Fixed]** Last login is never updated; the activity log only records staff changes. |
 | B46 | **[Partly fixed]** Success messages are never shared with the frontend, and many failures (PO send/cancel, transfers, branch toggles) show nothing. |
 | B47 ✔ | **[Fixed]** CSV exports allow formula injection. |
 | B48 ✔ | The contact form has no rate limit (30 posts accepted) and nobody can read the messages. |
@@ -163,19 +165,33 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - **UI:** shared toasts for success flashes and for `status`/`role`/`billing` errors. Profile uses the admin theme. Dead Breeze pages, the bell and the footer chat link are removed.
 - **Hygiene:** branding fixed, `.env.example` fixed, README rewritten, `bootstrap/ssr` untracked, `pos saas admin.txt` git-ignored, the seeder refuses production, and CSV exports are escaped (B47).
 
-**Still open from the bug list:** B1, B2, B7, B10 (Phase 1/4), B21–B25, B28, B34, B41, B44 and the rest without a [Fixed] tag.
+**Still open from the bug list after Phase 0:** B1, B2, B7, B10 (Phase 1/4), B21–B25, B28, B34, B41, B44 and the rest without a [Fixed] tag.
 
-### Phase 1: Tenancy and permissions (7–9 days)
-- [ ] `stores` table; `store_id` on every business table; per-store unique SKU, barcode and document numbers
-- [ ] `BelongsToStore` trait with a global scope, plus store-scoped `exists`/`unique` validation
-- [ ] Move subscription and settings from user to store (B10, B39)
-- [ ] Signup wizard: store, first branch, trial
-- [ ] Policies for owner, manager, cashier and inventory staff, with branch scoping (B2, B38)
-- [ ] Real email invites, email verification, activity log (B24, B45)
-- [ ] Migration to move current data into a default store
-- [ ] **Isolation tests for every route**
+### Phase 1: Tenancy and permissions (7–9 days) ✅ done 8 Dec 2026
+- [x] `stores` table; `store_id` on every business table; per-store unique SKU, barcode and document numbers
+- [x] `BelongsToStore` trait with a global scope, plus store-scoped `exists`/`unique` validation
+- [x] Move subscription and settings from user to store (B10, B39)
+- [x] Signup wizard: store, first branch, trial
+- [x] Policies for owner, manager, cashier and inventory staff, with branch scoping (B2)
+- [x] Real email invites, email verification, activity log (B24, B45)
+- [x] Migration to move current data into a default store
+- [x] **Isolation tests for every route**
 
-**Done when:** store A cannot reach store B by any URL or ID, proven by tests (B1).
+**Done when:** store A cannot reach store B by any URL or ID, proven by tests (B1). ✅
+
+**How it works now:**
+- **Stores.** One database; every business table has a required `store_id`. `BelongsToStore` adds a global scope and stamps `store_id` on create from the signed-in user, never from the request. A signed-in user without a store gets 403; with no user (console, seeders) queries are unscoped unless `CurrentStore::run()` sets a store. Users aren't globally scoped (login and password reset must find them); admin code uses `User::inCurrentStore()`, and `{staff}` binds within the store.
+- **Validation.** `StoreRule::exists()` / `StoreRule::unique()` replace plain `exists:`/`unique:` rules, so an ID from another store fails validation. SKU, barcode, category slug, PO and sale numbers are unique per store. Email stays unique across all stores because it is the sign-in name.
+- **Roles.** `config/permissions.php` maps each ability to roles, enforced by `can:` on every admin route. The page gets `auth.can`, and the menu and action buttons hide what a role can't do. Cashiers and inventory staff land on Sales and Inventory instead of the dashboard.
+- **Branches.** Owners see every branch. Everyone else sees only the branches they are assigned to, in lists, reports, the dashboard and actions (`BranchAccess`; other branches return 404).
+- **Plans.** `App\Support\Plans` is the one source for prices and limits; limits read the store's own subscription.
+- **Sign-up and invites.** Sign-up creates the store, its first branch, a 14-day Starter trial and settings (`StoreProvisioner`). Admin pages need a verified email. Invites email a signed link valid 7 days, where the person sets their password; there is a resend button, and the old "simulate" button is gone.
+- **Activity log.** Sign-ins and changes to products, stock, purchases, suppliers, sales, customers, staff, branches, billing and settings are logged per store.
+- **Data move.** The migration puts all existing data into one store named from the old settings, keeps platform admins storeless, and rolls back cleanly. Checked on MariaDB: seed old schema → migrate → rollback → migrate.
+- **Demo data.** The seeder builds "Dokan General Store" plus a second store, *Rahim Traders* (`second@example.com` / `password`), for checking isolation by hand.
+- **Tests.** Inertia SSR is off in `phpunit.xml`. A leftover local `bootstrap/ssr` build made every page wait about 2s for an SSR server that wasn't running (also in `php artisan serve`); run `npm run build` without SSR or delete `bootstrap/ssr` locally if pages feel slow.
+
+**Still open:** B38 (inactive suppliers and branches stay selectable), B26 and the platform admin (Phase 5), and B7, B21–B23, B25, B28, B34, B41, B44 plus the rest without a [Fixed] tag.
 
 ### Phase 2: Stock foundation (5–6 days)
 - [ ] One `StockService` for all changes: locks, transactions, a movement every time (B21–B23)
@@ -251,4 +267,4 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 1. ~~Fix B11 and B12 together.~~ Done.
 2. ~~Finish Phase 0.~~ Done 8 Dec 2026.
-3. Build the `stores` table and isolation tests before any new feature (Phase 1).
+3. ~~Build the `stores` table and isolation tests before any new feature (Phase 1).~~ Done 8 Dec 2026.

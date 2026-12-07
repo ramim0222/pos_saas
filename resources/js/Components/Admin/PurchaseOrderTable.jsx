@@ -75,22 +75,22 @@ export default function PurchaseOrderTable({ orders, onView, onSend, onReceive, 
                                     </button>
                                     {po.status === "draft" && (
                                         <>
-                                            <button
+                                            {onSend && <button
                                                 type="button"
                                                 onClick={() => onSend(po)}
                                                 aria-label={`Send ${po.po_number}`}
                                                 className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                             >
                                                 <Send size={14} />
-                                            </button>
-                                            <button
+                                            </button>}
+                                            {onDelete && <button
                                                 type="button"
                                                 onClick={() => onDelete(po)}
                                                 aria-label={`Delete ${po.po_number}`}
                                                 className="rounded-lg p-1.5 text-front-muted hover:bg-red-400/10 hover:text-red-400"
                                             >
                                                 <Trash2 size={14} />
-                                            </button>
+                                            </button>}
                                         </>
                                     )}
                                     {(po.status === "sent" || po.status === "partially_received") && (
@@ -103,14 +103,14 @@ export default function PurchaseOrderTable({ orders, onView, onSend, onReceive, 
                                             >
                                                 <PackageCheck size={14} />
                                             </button>
-                                            <button
+                                            {onCancel && <button
                                                 type="button"
                                                 onClick={() => onCancel(po)}
                                                 aria-label={`Cancel ${po.po_number}`}
                                                 className="rounded-lg p-1.5 text-front-muted hover:bg-red-400/10 hover:text-red-400"
                                             >
                                                 <XCircle size={14} />
-                                            </button>
+                                            </button>}
                                         </>
                                     )}
                                 </div>

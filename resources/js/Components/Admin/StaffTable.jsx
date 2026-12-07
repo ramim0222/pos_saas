@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { router } from "@inertiajs/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { CheckCircle2, MapPin, Pencil, Power, Trash2 } from "lucide-react";
+import { MapPin, Pencil, Power, Send, Trash2 } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
 
@@ -13,7 +13,7 @@ const ROLE_STYLES = {
     "Inventory Staff": "bg-front-green/15 text-front-green",
 };
 
-export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspend, onReactivate, onRemove, onAccept }) {
+export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspend, onReactivate, onRemove, onResendInvite, canManage = false }) {
     const rootRef = useRef(null);
 
     useGSAP(
@@ -79,17 +79,17 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                     {isPending ? `Invited ${member.invited_at}` : (member.last_login_at ?? "Never")}
                                 </td>
                                 <td className="px-4 py-3">
-                                    {!isOwner && (
+                                    {!isOwner && canManage && (
                                         <div className="flex items-center justify-end gap-1">
                                             {isPending && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => onAccept(member)}
-                                                    aria-label={`Simulate ${member.name} accepting invite`}
+                                                    onClick={() => onResendInvite(member)}
+                                                    aria-label={`Resend invitation to ${member.name}`}
                                                     className="rounded-lg p-1.5 text-front-muted hover:bg-front-green/10 hover:text-front-green"
-                                                    title="Simulate accepted invite"
+                                                    title="Resend invitation email"
                                                 >
-                                                    <CheckCircle2 size={14} />
+                                                    <Send size={14} />
                                                 </button>
                                             )}
                                             <button

@@ -103,14 +103,14 @@ export default function CustomerDetailPanel({ open, onClose, customer, groups, o
                                     </option>
                                 ))}
                             </select>
-                            <button
+                            {onAdjustPoints && <button
                                 type="button"
                                 onClick={() => onAdjustPoints(customer)}
                                 className="flex items-center gap-1.5 rounded-full border border-front-line px-3 py-1.5 text-xs font-medium text-front-ink hover:border-front-accent"
                             >
                                 <Sliders size={12} />
                                 Adjust points
-                            </button>
+                            </button>}
                         </div>
                     </div>
 

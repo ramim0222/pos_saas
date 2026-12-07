@@ -18,9 +18,13 @@ use App\Support\DateRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
+/** An owner of a fresh store, signed in so records made in the test land in that store. */
 function owner(): User
 {
-    return User::factory()->create(['role' => 'owner']);
+    $user = User::factory()->create(['role' => 'owner']);
+    test()->actingAs($user);
+
+    return $user;
 }
 
 function productPayload(array $overrides = []): array
@@ -193,13 +197,12 @@ test('pay now is refused until online bKash checkout exists', function () {
         ->post(route('admin.billing.pay-now'))
         ->assertSessionHasErrors('billing');
 
-    expect(Subscription::where('user_id', $user->id)->where('status', 'active')->exists())->toBeFalse();
+    expect(Subscription::query()->where('status', 'active')->exists())->toBeFalse();
 });
 
 test('a paid subscription cannot switch plans for free', function () {
     $user = owner();
     Subscription::create([
-        'user_id' => $user->id,
         'plan' => 'Starter',
         'billing_cycle' => 'monthly',
         'amount' => 999,
@@ -212,7 +215,7 @@ test('a paid subscription cannot switch plans for free', function () {
         ->post(route('admin.billing.change-plan'), ['plan' => 'Pro', 'billing_cycle' => 'monthly'])
         ->assertSessionHasErrors('billing');
 
-    expect(Subscription::where('user_id', $user->id)->value('plan'))->toBe('Starter');
+    expect(Subscription::query()->value('plan'))->toBe('Starter');
 });
 
 test('a trial store can pick its plan and yearly pricing is ten months', function () {
@@ -222,7 +225,7 @@ test('a trial store can pick its plan and yearly pricing is ten months', functio
         ->post(route('admin.billing.change-plan'), ['plan' => 'Pro', 'billing_cycle' => 'yearly'])
         ->assertSessionHasNoErrors();
 
-    $subscription = Subscription::where('user_id', $user->id)->firstOrFail();
+    $subscription = Subscription::query()->firstOrFail();
     expect($subscription->plan)->toBe('Pro');
     expect((float) $subscription->amount)->toEqual(24990.0);
 });

@@ -13,6 +13,9 @@ use App\Models\SaleItem;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Support\CsvSafe;
+use App\Support\Activity;
+use App\Support\BranchAccess;
+use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -83,7 +86,8 @@ class ProductController extends Controller
             ],
             'categories' => ProductCategory::orderBy('name')->get(['id', 'name']),
             'brands' => Product::query()->whereNotNull('brand')->distinct()->orderBy('brand')->pluck('brand'),
-            'branches' => Branch::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            // Branches this user can put opening stock into.
+            'branches' => BranchAccess::branches(activeOnly: true),
             'filters' => $request->only(['search', 'category', 'brand', 'stock_status', 'sort', 'direction']),
         ]);
     }
@@ -108,6 +112,8 @@ class ProductController extends Controller
             }
         });
 
+        Activity::log('product.create', "Added product {$validated['name']} ({$validated['sku']})");
+
         return back()->with('status', 'product-created');
     }
 
@@ -130,6 +136,8 @@ class ProductController extends Controller
             $this->recordVariantOpeningStock($product, $newVariants, $validated, $request);
         });
 
+        Activity::log('product.update', "Updated product {$product->name}");
+
         return back()->with('status', 'product-updated');
     }
 
@@ -140,6 +148,7 @@ class ProductController extends Controller
     public function destroy(Product $product): RedirectResponse
     {
         $product->delete();
+        Activity::log('product.delete', "Deleted product {$product->name}");
 
         return back()->with('status', 'product-deleted');
     }
@@ -168,6 +177,8 @@ class ProductController extends Controller
             }
         });
 
+        Activity::log('product.duplicate', "Duplicated product {$product->name}");
+
         return back()->with('status', 'product-duplicated');
     }
 
@@ -178,7 +189,8 @@ class ProductController extends Controller
             'ids.*' => ['integer'],
         ]);
 
-        Product::whereIn('id', $validated['ids'])->get()->each->delete();
+        $deleted = Product::whereIn('id', $validated['ids'])->get()->each->delete();
+        Activity::log('product.delete', 'Deleted '.$deleted->count().' products');
 
         return back()->with('status', 'products-deleted');
     }
@@ -188,7 +200,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'ids' => ['required', 'array'],
             'ids.*' => ['integer'],
-            'category_id' => ['nullable', 'exists:product_categories,id'],
+            'category_id' => ['nullable', StoreRule::exists('product_categories')],
         ]);
 
         Product::whereIn('id', $validated['ids'])->update(['category_id' => $validated['category_id']]);
@@ -224,7 +236,7 @@ class ProductController extends Controller
     public function import(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'branch_id' => ['required', Rule::exists('branches', 'id')->where('is_active', true)],
+            'branch_id' => ['required', StoreRule::exists('branches')->where('is_active', true)],
             'rows' => ['required', 'array', 'min:1', 'max:2000'],
             'rows.*.name' => ['required', 'string', 'max:255'],
             'rows.*.sku' => ['required', 'string', 'max:255', 'distinct'],
@@ -234,6 +246,8 @@ class ProductController extends Controller
         ], [
             'rows.*.sku.distinct' => 'Row :position repeats a SKU that appears earlier in the file.',
         ]);
+
+        BranchAccess::authorize($validated['branch_id']);
 
         $created = 0;
         $skipped = 0;
@@ -262,6 +276,8 @@ class ProductController extends Controller
             }
         });
 
+        Activity::log('product.import', "Imported {$created} products".($skipped ? ", skipped {$skipped}" : ''));
+
         return back()->with('status', $skipped > 0
             ? "Imported {$created} products. Skipped {$skipped} whose SKU already exists."
             : "Imported {$created} products.");
@@ -271,9 +287,9 @@ class ProductController extends Controller
     {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['required', 'string', 'max:255', Rule::unique('products', 'sku')->ignore($product?->id)],
-            'barcode' => ['nullable', 'string', 'max:255', Rule::unique('products', 'barcode')->ignore($product?->id)],
-            'category_id' => ['nullable', 'exists:product_categories,id'],
+            'sku' => ['required', 'string', 'max:255', StoreRule::unique('products', 'sku')->ignore($product?->id)],
+            'barcode' => ['nullable', 'string', 'max:255', StoreRule::unique('products', 'barcode')->ignore($product?->id)],
+            'category_id' => ['nullable', StoreRule::exists('product_categories')],
             'brand' => ['nullable', 'string', 'max:255'],
             'unit_type' => ['required', 'string', 'max:50'],
             'tax_class' => ['required', 'string', 'max:50'],
@@ -283,7 +299,7 @@ class ProductController extends Controller
             'reorder_point' => ['nullable', 'integer', 'min:0'],
             'branch_stocks' => ['nullable', 'array'],
             'branch_stocks.*' => ['nullable', 'integer', 'min:0'],
-            'opening_branch_id' => ['nullable', Rule::exists('branches', 'id')->where('is_active', true)],
+            'opening_branch_id' => ['nullable', StoreRule::exists('branches')->where('is_active', true)],
             'variants' => ['nullable', 'array'],
             'variants.*.id' => ['nullable', 'integer'],
             'variants.*.name' => ['required', 'string', 'max:255'],
@@ -301,7 +317,7 @@ class ProductController extends Controller
         $ownVariantIds = $product ? $product->variants()->pluck('id')->all() : [];
         foreach ((array) $request->input('variants', []) as $index => $variant) {
             $id = $variant['id'] ?? null;
-            $rules["variants.$index.sku"][] = Rule::unique('product_variants', 'sku')
+            $rules["variants.$index.sku"][] = StoreRule::unique('product_variants', 'sku')
                 ->ignore(in_array((int) $id, $ownVariantIds, true) ? $id : null);
         }
 
@@ -421,7 +437,8 @@ class ProductController extends Controller
 
     private function recordOpeningStock(Product $product, ?int $variantId, int $branchId, int $qty, Request $request): void
     {
-        if (! $branchId || $qty <= 0) {
+        // Opening stock only goes into branches this user works in (the form offers no others).
+        if (! $branchId || $qty <= 0 || ! BranchAccess::allows($branchId)) {
             return;
         }
 
@@ -445,7 +462,7 @@ class ProductController extends Controller
 
     private function activeBranchIds(): Collection
     {
-        return Branch::where('is_active', true)->orderBy('name')->pluck('id');
+        return BranchAccess::apply(Branch::where('is_active', true), 'id')->orderBy('name')->pluck('id');
     }
 
     private function uniqueSku(string $model, string $base): string

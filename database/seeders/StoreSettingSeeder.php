@@ -21,8 +21,7 @@ class StoreSettingSeeder extends Seeder
         }
 
         StoreSetting::create([
-            'user_id' => $owner->id,
-            'store_name' => $owner->store_name ?? 'Dokan General Store',
+            'store_name' => \App\Support\CurrentStore::store()?->name ?? 'Dokan General Store',
             'address' => 'House 14, Road 7, Gulshan-1, Dhaka 1212',
             'phone' => '01711-223344',
             'email' => 'contact@dokan.app',

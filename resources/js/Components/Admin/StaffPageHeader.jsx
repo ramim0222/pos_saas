@@ -3,7 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Plus, Sparkles } from "lucide-react";
 
-export default function StaffPageHeader({ usage, onInvite }) {
+export default function StaffPageHeader({ usage, canManage = false, onInvite }) {
     const rootRef = useRef(null);
     const barRef = useRef(null);
 
@@ -31,6 +31,7 @@ export default function StaffPageHeader({ usage, onInvite }) {
                     <h1 className="font-display text-2xl font-semibold text-front-ink">Staff</h1>
                     <p className="mt-1 text-sm text-front-muted">Manage team access, roles, and branch assignments</p>
                 </div>
+                {canManage && (
                 <button
                     type="button"
                     onClick={onInvite}
@@ -40,6 +41,7 @@ export default function StaffPageHeader({ usage, onInvite }) {
                     <Plus size={15} />
                     Invite staff
                 </button>
+                )}
             </div>
 
             <div className="rounded-xl border border-front-line bg-front-surface px-5 py-4">

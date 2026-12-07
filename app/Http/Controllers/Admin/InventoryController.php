@@ -8,6 +8,9 @@ use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
+use App\Support\Activity;
+use App\Support\BranchAccess;
+use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,11 +21,17 @@ class InventoryController extends Controller
 {
     public function index(Request $request): Response
     {
-        $branches = Branch::orderBy('name')->get();
+        $branches = BranchAccess::branches();
         $branchId = $request->input('branch', 'all');
+        if ($branchId !== 'all' && ! $branches->contains('id', (int) $branchId)) {
+            $branchId = 'all';
+        }
 
         $products = Product::query()
             ->with(['category', 'variants', 'stockLevels' => function ($query) use ($branchId) {
+                if (($ids = BranchAccess::ids()) !== null) {
+                    $query->whereIn('branch_id', $ids);
+                }
                 if ($branchId !== 'all') {
                     $query->where('branch_id', $branchId);
                 }
@@ -32,7 +41,7 @@ class InventoryController extends Controller
 
         $rows = $products->map(function (Product $product) use ($branchId, $branches) {
             $stock = (int) $product->stockLevels->sum('quantity');
-            $lastMovement = StockMovement::where('product_id', $product->id)
+            $lastMovement = BranchAccess::apply(StockMovement::where('product_id', $product->id))
                 ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
                 ->latest()
                 ->first();
@@ -65,7 +74,7 @@ class InventoryController extends Controller
             'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'sku' => $v->sku]),
         ]);
 
-        $history = StockMovement::with(['product:id,name', 'variant:id,name', 'branch:id,name', 'relatedBranch:id,name', 'user:id,name'])
+        $history = BranchAccess::apply(StockMovement::query())->with(['product:id,name', 'variant:id,name', 'branch:id,name', 'relatedBranch:id,name', 'user:id,name'])
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
             ->limit(50)
@@ -84,7 +93,7 @@ class InventoryController extends Controller
                 'created_at' => $m->created_at->format('d M, g:i A'),
             ]);
 
-        $stockLevels = StockLevel::query()
+        $stockLevels = BranchAccess::apply(StockLevel::query())
             ->select('product_id', 'variant_id', 'branch_id', 'quantity')
             ->get()
             ->map(fn (StockLevel $level) => [
@@ -94,7 +103,7 @@ class InventoryController extends Controller
                 'quantity' => $level->quantity,
             ]);
 
-        $batches = ProductBatch::with(['product:id,name', 'branch:id,name'])
+        $batches = BranchAccess::apply(ProductBatch::query())->with(['product:id,name', 'branch:id,name'])
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('expiry_date')
             ->get()
@@ -123,14 +132,16 @@ class InventoryController extends Controller
     public function adjust(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'product_id' => ['required', 'exists:products,id'],
-            'variant_id' => ['nullable', 'exists:product_variants,id'],
-            'branch_id' => ['required', 'exists:branches,id'],
+            'product_id' => ['required', StoreRule::exists('products')],
+            'variant_id' => ['nullable', StoreRule::exists('product_variants')->where('product_id', $request->input('product_id'))],
+            'branch_id' => ['required', StoreRule::exists('branches')],
             'type' => ['required', 'in:add,remove'],
             'quantity' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'in:damage,return,correction,other'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        BranchAccess::authorize($validated['branch_id']);
 
         DB::transaction(function () use ($validated, $request) {
             $level = StockLevel::firstOrCreate(
@@ -156,20 +167,27 @@ class InventoryController extends Controller
             ]);
         });
 
+        $product = Product::find($validated['product_id']);
+        $sign = $validated['type'] === 'add' ? '+' : '-';
+        Activity::log('inventory.adjust', "Adjusted stock of {$product?->name} by {$sign}{$validated['quantity']} ({$validated['reason']})");
+
         return back()->with('status', 'stock-adjusted');
     }
 
     public function transfer(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'from_branch_id' => ['required', 'exists:branches,id', 'different:to_branch_id'],
-            'to_branch_id' => ['required', 'exists:branches,id'],
+            'from_branch_id' => ['required', StoreRule::exists('branches'), 'different:to_branch_id'],
+            'to_branch_id' => ['required', StoreRule::exists('branches')],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'exists:products,id'],
-            'items.*.variant_id' => ['nullable', 'exists:product_variants,id'],
+            'items.*.product_id' => ['required', StoreRule::exists('products')],
+            'items.*.variant_id' => ['nullable', StoreRule::exists('product_variants')],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
+
+        // Stock can leave only a branch the user works in; it may go to any branch of the store.
+        BranchAccess::authorize($validated['from_branch_id']);
 
         DB::transaction(function () use ($validated, $request) {
             foreach ($validated['items'] as $item) {
@@ -216,6 +234,9 @@ class InventoryController extends Controller
                 ]);
             }
         });
+
+        $names = Branch::whereIn('id', [$validated['from_branch_id'], $validated['to_branch_id']])->pluck('name', 'id');
+        Activity::log('inventory.transfer', 'Transferred '.count($validated['items'])." item(s) from {$names[$validated['from_branch_id']]} to {$names[$validated['to_branch_id']]}");
 
         return back()->with('status', 'stock-transferred');
     }

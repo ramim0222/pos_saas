@@ -31,7 +31,7 @@ export default function BranchesPageHeader({ usage, onAdd }) {
                     <h1 className="font-display text-2xl font-semibold text-front-ink">Branches</h1>
                     <p className="mt-1 text-sm text-front-muted">Manage your store's physical locations and warehouses</p>
                 </div>
-                <button
+                {onAdd && <button
                     type="button"
                     onClick={onAdd}
                     disabled={atLimit}
@@ -39,7 +39,7 @@ export default function BranchesPageHeader({ usage, onAdd }) {
                 >
                     <Plus size={15} />
                     Add branch
-                </button>
+                </button>}
             </div>
 
             <div className="rounded-xl border border-front-line bg-front-surface px-5 py-4">

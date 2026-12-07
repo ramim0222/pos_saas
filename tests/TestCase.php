@@ -10,6 +10,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // The current store is static; never let one test leak it into the next.
+        \App\Support\CurrentStore::forget();
+
         // Feature tests check responses, not compiled assets; CI builds assets separately.
         $this->withoutVite();
     }

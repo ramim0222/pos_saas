@@ -135,34 +135,34 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-front-line px-6 py-4">
                     {order.status === "draft" && (
                         <>
-                            <button
+                            {onEdit && <button
                                 type="button"
                                 onClick={() => onEdit(order)}
                                 className="flex items-center gap-1.5 rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                             >
                                 <Pencil size={14} />
                                 Edit
-                            </button>
-                            <button
+                            </button>}
+                            {onSend && <button
                                 type="button"
                                 onClick={() => onSend(order)}
                                 className="flex items-center gap-1.5 rounded-full bg-front-accent px-4 py-2 text-sm font-medium text-front-accent-ink"
                             >
                                 <Send size={14} />
                                 Send to supplier
-                            </button>
+                            </button>}
                         </>
                     )}
                     {(order.status === "sent" || order.status === "partially_received") && (
                         <>
-                            <button
+                            {onCancel && <button
                                 type="button"
                                 onClick={() => onCancel(order)}
                                 className="flex items-center gap-1.5 rounded-full border border-red-400/30 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-400/10"
                             >
                                 <XCircle size={14} />
                                 Cancel order
-                            </button>
+                            </button>}
                             <button
                                 type="button"
                                 onClick={() => onReceive(order)}

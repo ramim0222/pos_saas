@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BillingPayment extends Model
 {
+    use BelongsToStore;
+
     protected $fillable = [
-        'user_id',
         'plan',
         'amount',
         'period_start',
@@ -27,10 +29,5 @@ class BillingPayment extends Model
             'period_end' => 'date',
             'paid_at' => 'datetime',
         ];
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
     }
 }

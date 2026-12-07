@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StoreSetting extends Model
 {
+    use BelongsToStore;
+
     protected $fillable = [
-        'user_id',
         'store_name',
         'logo_path',
         'address',
@@ -40,10 +42,5 @@ class StoreSetting extends Model
             'notify_daily_sales_email' => 'boolean',
             'last_backup_at' => 'datetime',
         ];
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
     }
 }

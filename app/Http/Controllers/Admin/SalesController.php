@@ -9,6 +9,8 @@ use App\Models\SaleItem;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Support\Activity;
+use App\Support\BranchAccess;
 use App\Support\CsvSafe;
 use App\Support\DateRange;
 use Carbon\CarbonImmutable;
@@ -46,8 +48,8 @@ class SalesController extends Controller
 
         return Inertia::render('Admin/Sales/Index', [
             'filters' => $filters,
-            'branches' => Branch::orderBy('name')->get(['id', 'name']),
-            'cashiers' => User::orderBy('name')->get(['id', 'name']),
+            'branches' => BranchAccess::branches(),
+            'cashiers' => User::inCurrentStore()->orderBy('name')->get(['id', 'name']),
             'summary' => $summary,
             'sales' => $rows,
         ]);
@@ -55,6 +57,8 @@ class SalesController extends Controller
 
     public function refund(Request $request, Sale $sale): RedirectResponse
     {
+        BranchAccess::authorize($sale->branch_id);
+
         if ($sale->status !== 'completed') {
             throw ValidationException::withMessages(['status' => 'Only completed sales can be refunded.']);
         }
@@ -73,11 +77,15 @@ class SalesController extends Controller
             ]);
         });
 
+        Activity::log('sale.refund', "Refunded {$sale->sale_number}: {$validated['reason']}");
+
         return back()->with('status', 'sale-refunded');
     }
 
     public function void(Request $request, Sale $sale): RedirectResponse
     {
+        BranchAccess::authorize($sale->branch_id);
+
         if ($sale->status !== 'completed') {
             throw ValidationException::withMessages(['status' => 'Only completed sales can be voided.']);
         }
@@ -95,6 +103,8 @@ class SalesController extends Controller
                 'voided_at' => now(),
             ]);
         });
+
+        Activity::log('sale.void', "Voided {$sale->sale_number}: {$validated['reason']}");
 
         return back()->with('status', 'sale-voided');
     }
@@ -137,7 +147,7 @@ class SalesController extends Controller
         $method = $request->string('method')->toString() ?: 'all';
         $search = $request->string('search')->trim()->toString();
 
-        $query = Sale::query()
+        $query = BranchAccess::apply(Sale::query())
             ->whereBetween('sold_at', $range->bounds())
             ->when($branchId !== 'all', fn (Builder $q) => $q->where('branch_id', $branchId))
             ->when($cashierId !== 'all', fn (Builder $q) => $q->where('cashier_id', $cashierId))

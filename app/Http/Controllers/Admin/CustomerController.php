@@ -7,6 +7,8 @@ use App\Models\Customer;
 use App\Models\CustomerGroup;
 use App\Models\LoyaltyLedgerEntry;
 use App\Models\Sale;
+use App\Support\Activity;
+use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -83,6 +85,8 @@ class CustomerController extends Controller
 
         $customer->update(['loyalty_points' => max(0, $customer->loyalty_points + $delta)]);
 
+        Activity::log('customer.points', "Changed {$customer->name}'s points by {$delta}: {$validated['reason']}");
+
         return back()->with('status', 'points-adjusted');
     }
 
@@ -93,7 +97,7 @@ class CustomerController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:150'],
             'address' => ['nullable', 'string', 'max:500'],
-            'customer_group_id' => ['nullable', 'exists:customer_groups,id'],
+            'customer_group_id' => ['nullable', StoreRule::exists('customer_groups')],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
     }

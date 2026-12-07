@@ -11,6 +11,9 @@ use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Support\Activity;
+use App\Support\BranchAccess;
+use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +25,7 @@ class PurchaseOrderController extends Controller
 {
     public function index(Request $request): Response
     {
-        $branches = Branch::orderBy('name')->get(['id', 'name']);
+        $branches = BranchAccess::branches();
 
         $suppliers = Supplier::withCount('purchaseOrders')->orderBy('name')->get()->map(fn (Supplier $s) => [
             'id' => $s->id,
@@ -47,7 +50,7 @@ class PurchaseOrderController extends Controller
             'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'sku' => $v->sku]),
         ]);
 
-        $purchaseOrders = PurchaseOrder::with(['supplier:id,name', 'branch:id,name', 'items.product:id,name,sku', 'items.variant:id,name'])
+        $purchaseOrders = BranchAccess::apply(PurchaseOrder::query())->with(['supplier:id,name', 'branch:id,name', 'items.product:id,name,sku', 'items.variant:id,name'])
             ->latest('order_date')
             ->latest('id')
             ->get()
@@ -80,6 +83,8 @@ class PurchaseOrderController extends Controller
     {
         $validated = $this->validatePurchaseOrder($request);
 
+        BranchAccess::authorize($validated['branch_id']);
+
         DB::transaction(function () use ($validated) {
             $po = PurchaseOrder::create([
                 'po_number' => $this->nextPoNumber(),
@@ -96,16 +101,21 @@ class PurchaseOrderController extends Controller
             $this->syncItems($po, $validated['items']);
         });
 
+        Activity::log('purchase.create', 'Created a purchase order');
+
         return back()->with('status', 'purchase-order-created');
     }
 
     public function update(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        BranchAccess::authorize($purchaseOrder->branch_id);
+
         if ($purchaseOrder->status !== 'draft') {
             throw ValidationException::withMessages(['status' => 'Only draft purchase orders can be edited.']);
         }
 
         $validated = $this->validatePurchaseOrder($request);
+        BranchAccess::authorize($validated['branch_id']);
 
         DB::transaction(function () use ($validated, $purchaseOrder) {
             $purchaseOrder->update([
@@ -125,46 +135,60 @@ class PurchaseOrderController extends Controller
 
     public function destroy(PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        BranchAccess::authorize($purchaseOrder->branch_id);
+
         if ($purchaseOrder->status !== 'draft') {
             throw ValidationException::withMessages(['status' => 'Only draft purchase orders can be deleted.']);
         }
 
         $purchaseOrder->delete();
 
+        Activity::log('purchase.delete', "Deleted draft {$purchaseOrder->po_number}");
+
         return back()->with('status', 'purchase-order-deleted');
     }
 
     public function send(PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        BranchAccess::authorize($purchaseOrder->branch_id);
+
         if ($purchaseOrder->status !== 'draft') {
             throw ValidationException::withMessages(['status' => 'Only draft purchase orders can be sent.']);
         }
 
         $purchaseOrder->update(['status' => 'sent']);
 
+        Activity::log('purchase.send', "Sent {$purchaseOrder->po_number} to the supplier");
+
         return back()->with('status', 'purchase-order-sent');
     }
 
     public function cancel(PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        BranchAccess::authorize($purchaseOrder->branch_id);
+
         if (! in_array($purchaseOrder->status, ['draft', 'sent'], true)) {
             throw ValidationException::withMessages(['status' => 'This purchase order can no longer be cancelled.']);
         }
 
         $purchaseOrder->update(['status' => 'cancelled']);
 
+        Activity::log('purchase.cancel', "Cancelled {$purchaseOrder->po_number}");
+
         return back()->with('status', 'purchase-order-cancelled');
     }
 
     public function receive(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        BranchAccess::authorize($purchaseOrder->branch_id);
+
         if (! in_array($purchaseOrder->status, ['sent', 'partially_received'], true)) {
             throw ValidationException::withMessages(['status' => 'This purchase order is not awaiting receiving.']);
         }
 
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*.item_id' => ['required', 'exists:purchase_order_items,id'],
+            'items.*.item_id' => ['required', StoreRule::exists('purchase_order_items')->where('purchase_order_id', $purchaseOrder->id)],
             'items.*.quantity' => ['required', 'integer', 'min:0'],
         ]);
 
@@ -208,20 +232,22 @@ class PurchaseOrderController extends Controller
             ]);
         });
 
+        Activity::log('purchase.receive', "Received stock for {$purchaseOrder->po_number}");
+
         return back()->with('status', 'purchase-order-received');
     }
 
     private function validatePurchaseOrder(Request $request): array
     {
         return $request->validate([
-            'supplier_id' => ['required', 'exists:suppliers,id'],
-            'branch_id' => ['required', 'exists:branches,id'],
+            'supplier_id' => ['required', StoreRule::exists('suppliers')],
+            'branch_id' => ['required', StoreRule::exists('branches')],
             'status' => ['required', 'in:draft,sent'],
             'expected_delivery' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'exists:products,id'],
-            'items.*.variant_id' => ['nullable', 'exists:product_variants,id'],
+            'items.*.product_id' => ['required', StoreRule::exists('products')],
+            'items.*.variant_id' => ['nullable', StoreRule::exists('product_variants')],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.unit_cost' => ['required', 'numeric', 'min:0'],
         ]);

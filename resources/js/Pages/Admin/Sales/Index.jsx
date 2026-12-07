@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
 
 import AdminLayout from "@/Layouts/AdminLayout";
+import useCan from "@/lib/useCan";
 import SalesPageHeader from "@/Components/Admin/SalesPageHeader";
 import StatCard from "@/Components/Admin/StatCard";
 import SalesTable from "@/Components/Admin/SalesTable";
@@ -9,6 +10,7 @@ import SaleDetailPanel from "@/Components/Admin/SaleDetailPanel";
 import RefundVoidModal from "@/Components/Admin/RefundVoidModal";
 
 export default function Index({ filters, branches, cashiers, summary, sales }) {
+    const can = useCan();
     const [search, setSearch] = useState(filters.search ?? "");
     const [detailSale, setDetailSale] = useState(null);
     const [actionModal, setActionModal] = useState(null);
@@ -76,8 +78,8 @@ export default function Index({ filters, branches, cashiers, summary, sales }) {
                 open={Boolean(detailSale)}
                 onClose={() => setDetailSale(null)}
                 sale={detailSale}
-                onRefund={(sale) => openAction(sale, "refund")}
-                onVoid={(sale) => openAction(sale, "void")}
+                onRefund={can("sales.refund") ? (sale) => openAction(sale, "refund") : undefined}
+                onVoid={can("sales.refund") ? (sale) => openAction(sale, "void") : undefined}
             />
 
             <RefundVoidModal

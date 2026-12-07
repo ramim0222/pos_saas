@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Store;
 use App\Models\User;
+use App\Support\CurrentStore;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -20,13 +22,18 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        User::firstOrCreate(
+        // All demo data belongs to one store; records created below are stamped with it.
+        $store = Store::firstOrCreate(['name' => 'Dokan General Store'], ['phone' => '01711-223344']);
+        CurrentStore::set($store);
+
+        $owner = User::firstOrCreate(
             ['email' => 'test@example.com'],
             User::factory()->make([
                 'name' => 'Test User',
                 'email' => 'test@example.com',
             ])->getAttributes(),
         );
+        $store->update(['owner_id' => $owner->id]);
 
         $this->call(ProductCatalogSeeder::class);
         $this->call(InventorySeeder::class);
@@ -37,5 +44,10 @@ class DatabaseSeeder extends Seeder
         $this->call(StaffSeeder::class);
         $this->call(StoreSettingSeeder::class);
         $this->call(BranchSeeder::class);
+
+        CurrentStore::forget();
+
+        // A second, separate store to check that stores can't see each other.
+        $this->call(SecondStoreSeeder::class);
     }
 }

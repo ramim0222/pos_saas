@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToStore;
+use App\Support\Plans;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Subscription extends Model
 {
+    use BelongsToStore;
+
     protected $fillable = [
-        'user_id',
         'plan',
         'billing_cycle',
         'amount',
@@ -35,8 +38,19 @@ class Subscription extends Model
         ];
     }
 
-    public function user(): BelongsTo
+    /**
+     * The current store's subscription, starting a trial if it has none yet.
+     */
+    public static function current(): self
     {
-        return $this->belongsTo(User::class);
+        return static::firstOrCreate([], [
+            'plan' => Plans::TRIAL_PLAN,
+            'billing_cycle' => 'monthly',
+            'amount' => Plans::price(Plans::TRIAL_PLAN, 'monthly'),
+            'status' => 'trial',
+            'current_period_start' => now(),
+            'current_period_end' => now()->addDays(Plans::TRIAL_DAYS),
+            'trial_ends_at' => now()->addDays(Plans::TRIAL_DAYS),
+        ]);
     }
 }

@@ -7,7 +7,7 @@ import { Loader2, Plus, X } from "lucide-react";
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import { FrontButton } from "@/Components/Front/Button";
 
-export default function SupplierDetailPanel({ open, onClose, supplier, purchaseOrders, payments }) {
+export default function SupplierDetailPanel({ open, onClose, supplier, purchaseOrders, payments, canRecordPayment = false }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
     const [showPaymentForm, setShowPaymentForm] = useState(false);
@@ -152,17 +152,17 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                     <div>
                         <div className="mb-3 flex items-center justify-between">
                             <p className="text-xs font-medium tracking-wide text-front-muted uppercase">Payment ledger</p>
-                            <button
+                            {canRecordPayment && <button
                                 type="button"
                                 onClick={() => setShowPaymentForm((v) => !v)}
                                 className="flex items-center gap-1 text-xs font-medium text-front-accent hover:underline"
                             >
                                 <Plus size={13} />
                                 Record payment
-                            </button>
+                            </button>}
                         </div>
 
-                        {showPaymentForm && (
+                        {canRecordPayment && showPaymentForm && (
                             <form onSubmit={submitPayment} noValidate className="mb-4 grid grid-cols-1 gap-3 rounded-lg border border-front-line p-3 sm:grid-cols-4">
                                 <input
                                     type="number"

@@ -6,9 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
+use App\Models\StockLevel;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,8 +22,24 @@ use Inertia\Response;
  */
 class DashboardController extends Controller
 {
-    public function index(Request $request): Response
+    /** Branch IDs the viewer may see, or null for all. */
+    private ?array $branchIds = null;
+
+    public function index(Request $request): Response|RedirectResponse
     {
+        // Roles without the dashboard land on their own first screen.
+        if (Gate::denies('dashboard.view')) {
+            foreach (config('permissions.home') as $ability => $route) {
+                if (Gate::allows($ability)) {
+                    return redirect()->route($route);
+                }
+            }
+
+            abort(403);
+        }
+
+        $this->branchIds = $request->user()->accessibleBranchIds();
+
         $today = CarbonImmutable::today();
         $yesterday = $today->subDay();
         $monthStart = $today->startOfMonth();
@@ -34,7 +54,7 @@ class DashboardController extends Controller
 
         $lowStock = $this->lowStockProducts();
 
-        $pendingPurchaseOrders = PurchaseOrder::whereIn('status', ['sent', 'partially_received'])->count();
+        $pendingPurchaseOrders = $this->inBranches(PurchaseOrder::whereIn('status', ['sent', 'partially_received']))->count();
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
@@ -75,7 +95,7 @@ class DashboardController extends Controller
                 '7d' => $this->revenueSeries(7, $today),
                 '30d' => $this->revenueSeries(30, $today),
             ],
-            'recentSales' => Sale::with(['branch:id,name', 'cashier:id,name', 'customer:id,name'])
+            'recentSales' => $this->inBranches(Sale::query())->with(['branch:id,name', 'cashier:id,name', 'customer:id,name'])
                 ->latest('sold_at')
                 ->limit(8)
                 ->get()
@@ -101,7 +121,7 @@ class DashboardController extends Controller
      */
     private function totals(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $row = Sale::query()
+        $row = $this->inBranches(Sale::query())
             ->where('status', 'completed')
             ->whereBetween('sold_at', [$from, $to])
             ->selectRaw('coalesce(sum(total), 0) as revenue, count(*) as sales_count')
@@ -129,7 +149,7 @@ class DashboardController extends Controller
     {
         $from = $today->subDays($days - 1);
 
-        $byDay = Sale::query()
+        $byDay = $this->inBranches(Sale::query())
             ->where('status', 'completed')
             ->whereBetween('sold_at', [$from, $today->endOfDay()])
             ->get(['sold_at', 'total'])
@@ -152,7 +172,7 @@ class DashboardController extends Controller
      */
     private function lowStockProducts()
     {
-        $stockByProduct = DB::table('stock_levels')
+        $stockByProduct = $this->inBranches(StockLevel::query())
             ->select('product_id', DB::raw('sum(quantity) as stock'))
             ->groupBy('product_id')
             ->pluck('stock', 'product_id');
@@ -174,5 +194,10 @@ class DashboardController extends Controller
             ->filter(fn (array $row) => $row['stock'] <= $row['reorder_point'])
             ->sortBy('stock')
             ->values();
+    }
+
+    private function inBranches(Builder $query): Builder
+    {
+        return $this->branchIds === null ? $query : $query->whereIn($query->getModel()->qualifyColumn('branch_id'), $this->branchIds);
     }
 }

@@ -25,7 +25,6 @@ class BillingSeeder extends Seeder
         $periodEnd = $periodStart->copy()->addDays(30);
 
         Subscription::create([
-            'user_id' => $user->id,
             'plan' => 'Pro',
             'billing_cycle' => 'monthly',
             'amount' => 2499,
@@ -49,7 +48,6 @@ class BillingSeeder extends Seeder
         foreach ($history as $entry) {
             $start = Carbon::now()->subMonthsNoOverflow($entry['monthsAgo'])->startOfMonth();
             BillingPayment::create([
-                'user_id' => $user->id,
                 'plan' => 'Pro',
                 'amount' => 2499,
                 'period_start' => $start,

@@ -80,22 +80,22 @@ export default function SupplierTable({ suppliers, onView, onEdit, onToggleActiv
                                     >
                                         <Eye size={14} />
                                     </button>
-                                    <button
+                                    {onEdit && <button
                                         type="button"
                                         onClick={() => onEdit(supplier)}
                                         aria-label={`Edit ${supplier.name}`}
                                         className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                     >
                                         <Pencil size={14} />
-                                    </button>
-                                    <button
+                                    </button>}
+                                    {onToggleActive && <button
                                         type="button"
                                         onClick={() => onToggleActive(supplier)}
                                         aria-label={supplier.is_active ? `Deactivate ${supplier.name}` : `Activate ${supplier.name}`}
                                         className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                     >
                                         {supplier.is_active ? <PowerOff size={14} /> : <Power size={14} />}
-                                    </button>
+                                    </button>}
                                 </div>
                             </td>
                         </tr>

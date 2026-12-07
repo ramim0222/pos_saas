@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\BillingPayment;
 use App\Models\ManualPaymentSubmission;
 use App\Models\Subscription;
+use App\Support\Activity;
+use App\Support\Plans;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -16,25 +18,11 @@ use Inertia\Response;
 
 class BillingController extends Controller
 {
-    /**
-     * Price charged per billing cycle: 'yearly' is the full price for twelve
-     * months, matching the public pricing page. Enterprise is quoted by sales
-     * and cannot be self-selected.
-     */
-    private const PLANS = [
-        'Starter' => ['monthly' => 999, 'yearly' => 9990],
-        'Pro' => ['monthly' => 2499, 'yearly' => 24990],
-        'Enterprise' => null,
-    ];
-
-    private const SELF_SERVE_PLANS = ['Starter', 'Pro'];
-
     public function index(Request $request): Response
     {
-        $user = $request->user();
-        $subscription = $this->currentSubscription($user);
+        $subscription = Subscription::current();
 
-        $payments = BillingPayment::where('user_id', $user->id)
+        $payments = BillingPayment::query()
             ->orderByDesc('period_start')
             ->get()
             ->map(fn (BillingPayment $p) => [
@@ -48,7 +36,7 @@ class BillingController extends Controller
                 'status' => $p->status,
             ]);
 
-        $manualSubmissions = ManualPaymentSubmission::where('user_id', $user->id)
+        $manualSubmissions = ManualPaymentSubmission::query()
             ->orderByDesc('created_at')
             ->get()
             ->map(fn (ManualPaymentSubmission $m) => [
@@ -61,11 +49,11 @@ class BillingController extends Controller
 
         return Inertia::render('Admin/Billing/Index', [
             'subscription' => $this->transformSubscription($subscription),
-            'plans' => collect(self::PLANS)->map(fn ($prices, $name) => [
+            'plans' => collect(Plans::ALL)->map(fn ($plan, $name) => [
                 'name' => $name,
-                'monthly' => $prices['monthly'] ?? null,
-                'yearly' => $prices['yearly'] ?? null,
-                'custom' => $prices === null,
+                'monthly' => $plan['monthly'],
+                'yearly' => $plan['yearly'],
+                'custom' => ! in_array($name, Plans::SELF_SERVE, true),
             ])->values(),
             'payments' => $payments,
             'manualSubmissions' => $manualSubmissions,
@@ -87,15 +75,15 @@ class BillingController extends Controller
     public function changePlan(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'plan' => ['required', 'in:'.implode(',', array_keys(self::PLANS))],
+            'plan' => ['required', 'in:'.implode(',', array_keys(Plans::ALL))],
             'billing_cycle' => ['required', 'in:monthly,yearly'],
         ]);
 
-        if (! in_array($validated['plan'], self::SELF_SERVE_PLANS, true)) {
+        if (! in_array($validated['plan'], Plans::SELF_SERVE, true)) {
             throw ValidationException::withMessages(['billing' => 'Enterprise is priced per store. Contact sales to switch.']);
         }
 
-        $subscription = $this->currentSubscription($request->user());
+        $subscription = Subscription::current();
 
         // Without real payments, a paid plan change would be a free upgrade.
         // Until online billing launches, plans can only be chosen during the trial.
@@ -103,13 +91,15 @@ class BillingController extends Controller
             throw ValidationException::withMessages(['billing' => 'Plan changes for paid subscriptions open with online billing. Contact support to change your plan.']);
         }
 
-        $amount = self::PLANS[$validated['plan']][$validated['billing_cycle']];
+        $amount = Plans::price($validated['plan'], $validated['billing_cycle']);
 
         $subscription->update([
             'plan' => $validated['plan'],
             'billing_cycle' => $validated['billing_cycle'],
             'amount' => $amount,
         ]);
+
+        Activity::log('billing.plan', "Chose the {$validated['plan']} plan, billed {$validated['billing_cycle']}");
 
         return back()->with('status', 'plan-changed');
     }
@@ -138,6 +128,8 @@ class BillingController extends Controller
             'status' => 'pending',
         ]);
 
+        Activity::log('billing.manual_payment', "Submitted bKash payment {$validated['transaction_id']} for verification");
+
         return back()->with('status', 'manual-payment-submitted');
     }
 
@@ -149,25 +141,9 @@ class BillingController extends Controller
             'reminder_days_before' => ['required', 'integer', 'min:1', 'max:14'],
         ]);
 
-        $this->currentSubscription($request->user())->update($validated);
+        Subscription::current()->update($validated);
 
         return back()->with('status', 'reminders-updated');
-    }
-
-    private function currentSubscription($user): Subscription
-    {
-        return Subscription::firstOrCreate(
-            ['user_id' => $user->id],
-            [
-                'plan' => 'Starter',
-                'billing_cycle' => 'monthly',
-                'amount' => self::PLANS['Starter']['monthly'],
-                'status' => 'trial',
-                'current_period_start' => now(),
-                'current_period_end' => now()->addDays(14),
-                'trial_ends_at' => now()->addDays(14),
-            ],
-        );
     }
 
     private function transformSubscription(Subscription $s): array
