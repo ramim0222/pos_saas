@@ -40,12 +40,13 @@ function storeWithData(string $tag): array
 
         $product = Product::create([
             'name' => "{$tag} Product", 'sku' => 'SAME-SKU', 'barcode' => '1111111111111',
-            'unit_type' => 'piece', 'tax_class' => 'standard', 'status' => 'active', 'price' => 100, 'reorder_point' => 2,
+            'unit_type' => 'pcs', 'tax_class' => 'standard', 'status' => 'active', 'price' => 100, 'reorder_point' => 2,
         ]);
         $variant = ProductVariant::create(['product_id' => $product->id, 'name' => 'Small', 'sku' => 'SAME-SKU-S', 'price' => 50, 'stock' => 0]);
         StockLevel::create(['product_id' => $product->id, 'branch_id' => $branch->id, 'quantity' => 30]);
 
         $supplier = Supplier::create(['name' => "{$tag} Supplier", 'is_active' => true]);
+        $brand = \App\Models\Brand::create(['name' => "{$tag} Brand"]);
         $po = PurchaseOrder::create([
             'po_number' => 'PO-0001', 'supplier_id' => $supplier->id, 'branch_id' => $branch->id,
             'created_by' => $owner->id, 'status' => 'sent', 'order_date' => now(), 'total_amount' => 500,
@@ -70,7 +71,7 @@ function storeWithData(string $tag): array
 
         Subscription::current();
 
-        return compact('store', 'owner', 'staff', 'branch', 'other', 'product', 'variant', 'supplier', 'po', 'poItem', 'group', 'customer', 'sale', 'transfer');
+        return compact('store', 'owner', 'staff', 'branch', 'other', 'product', 'variant', 'supplier', 'po', 'poItem', 'group', 'customer', 'sale', 'transfer', 'brand');
     });
 }
 
@@ -85,18 +86,21 @@ test('every admin URL that takes an ID returns 404 for another store\'s record',
         'branch' => $b['branch'], 'transferRequest' => $b['transfer'], 'group' => $b['group'],
         'customer' => $b['customer'], 'product' => $b['product'], 'purchaseOrder' => $b['po'],
         'supplier' => $b['supplier'], 'sale' => $b['sale'], 'staff' => $b['staff'],
+        // Catalog routes take a list type plus an id; store B's brand must 404.
+        'type' => 'brands', 'id' => $b['brand'],
     ];
 
     $checked = 0;
     foreach (Route::getRoutes() as $route) {
-        if (! str_starts_with((string) $route->getName(), 'admin.') || $route->parameterNames() === []) {
+        // A route whose only parameter is the catalog list type takes no record ID.
+        if (! str_starts_with((string) $route->getName(), 'admin.') || array_diff($route->parameterNames(), ['type']) === []) {
             continue;
         }
 
         $bound = [];
         foreach ($route->parameterNames() as $name) {
             expect(array_key_exists($name, $params))->toBeTrue("No store B record for {{$name}} in {$route->getName()}");
-            $bound[$name] = $params[$name]->getKey();
+            $bound[$name] = is_object($params[$name]) ? $params[$name]->getKey() : $params[$name];
         }
 
         $method = collect($route->methods())->reject(fn ($m) => $m === 'HEAD')->first();
@@ -186,7 +190,7 @@ test('SKUs, barcodes and document numbers only need to be unique inside a store'
 
     // Inside one store, a taken SKU is still refused.
     $this->actingAs($this->a['owner'])->post(route('admin.products.store'), [
-        'name' => 'Clash', 'sku' => 'SAME-SKU', 'unit_type' => 'piece', 'tax_class' => 'standard',
+        'name' => 'Clash', 'sku' => 'SAME-SKU', 'unit_type' => 'pcs', 'tax_class' => 'standard',
         'status' => 'active', 'price' => 10, 'reorder_point' => 0,
     ])->assertSessionHasErrors('sku');
 });

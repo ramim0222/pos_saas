@@ -21,6 +21,18 @@ class Store extends Model
         'owner_id',
     ];
 
+    protected static function booted(): void
+    {
+        // Every store starts with the common units of sale; owners can add their own.
+        static::created(function (Store $store) {
+            $now = now();
+            Unit::withoutGlobalScopes()->insertOrIgnore(array_map(
+                fn ($name) => ['store_id' => $store->id, 'name' => $name, 'created_at' => $now, 'updated_at' => $now],
+                Unit::DEFAULTS,
+            ));
+        });
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');

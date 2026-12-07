@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Customer;
 use App\Models\Product;
-use App\Models\StockLevel;
 use App\Models\User;
+use App\Services\StockService;
 use App\Support\CurrentStore;
 use App\Support\StoreProvisioner;
 use Illuminate\Database\Seeder;
@@ -46,7 +46,7 @@ class SecondStoreSeeder extends Seeder
                     'status' => 'active',
                     'reorder_point' => 5,
                 ]);
-                StockLevel::create(['product_id' => $product->id, 'branch_id' => $branchId, 'quantity' => $qty]);
+                StockService::change($product->id, null, $branchId, $qty, 'opening_stock', ['notes' => 'Opening stock']);
             }
 
             Customer::create(['name' => 'Karim Sheikh', 'phone' => '01900-111222']);

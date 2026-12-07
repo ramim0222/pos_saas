@@ -5,8 +5,8 @@ import { AlertCircle, Download, FileDown, Loader2, UploadCloud } from "lucide-re
 import Modal from "@/Components/Modal";
 import { FrontButton } from "@/Components/Front/Button";
 
-const TEMPLATE_HEADER = ["name", "sku", "brand", "price", "stock"];
-const TEMPLATE_EXAMPLE = ["Chinigura Rice, 5kg", "SKU-EXAMPLE01", "Pran", "620", "40"];
+const TEMPLATE_HEADER = ["name", "sku", "brand", "price", "cost", "stock"];
+const TEMPLATE_EXAMPLE = ["Chinigura Rice, 5kg", "SKU-EXAMPLE01", "Pran", "620", "540", "40"];
 
 // RFC 4180 parsing: handles quoted cells containing commas, doubled quotes
 // and line breaks, which spreadsheet apps produce for names like "Rice, 5kg".
@@ -215,6 +215,7 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
                                             <th className="px-3 py-2">SKU</th>
                                             <th className="px-3 py-2">Brand</th>
                                             <th className="px-3 py-2">Price</th>
+                                            <th className="px-3 py-2">Cost</th>
                                             <th className="px-3 py-2">Stock</th>
                                         </tr>
                                     </thead>
@@ -225,6 +226,7 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
                                                 <td className="px-3 py-2 text-front-muted">{row.sku}</td>
                                                 <td className="px-3 py-2 text-front-muted">{row.brand}</td>
                                                 <td className="px-3 py-2 text-front-muted">{row.price}</td>
+                                                <td className="px-3 py-2 text-front-muted">{row.cost}</td>
                                                 <td className="px-3 py-2 text-front-muted">{row.stock}</td>
                                             </tr>
                                         ))}

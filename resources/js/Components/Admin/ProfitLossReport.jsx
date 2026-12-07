@@ -49,9 +49,16 @@ export default function ProfitLossReport({ profitLoss }) {
                 <StatCard label="Gross margin" value={profitLoss.margin} format="number" />
             </div>
 
+            {profitLoss.uncosted_revenue > 0 && (
+                <p className="rounded-xl border border-front-line bg-front-surface px-4 py-3 text-sm text-front-muted">
+                    ৳ {profitLoss.uncosted_revenue.toLocaleString("en-US")} of revenue came from items with no cost price, so it has no
+                    cost of goods and is counted as full profit. Add cost prices to those products for an accurate margin.
+                </p>
+            )}
+
             <div data-pl-card className="rounded-2xl border border-front-line bg-front-surface p-6">
                 <p className="font-display text-lg font-medium text-front-ink">Revenue vs. cost of goods</p>
-                <p className="mb-5 text-xs text-front-muted">Estimated COGS from average purchase cost per product</p>
+                <p className="mb-5 text-xs text-front-muted">Cost of goods at the average cost recorded when each item was sold. Revenue excludes tax.</p>
                 <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={profitLoss.trend} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>

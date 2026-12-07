@@ -35,7 +35,7 @@ function productPayload(array $overrides = []): array
         'barcode' => null,
         'category_id' => null,
         'brand' => 'Chashi',
-        'unit_type' => 'piece',
+        'unit_type' => 'pcs',
         'tax_class' => 'standard',
         'description' => null,
         'status' => 'active',
@@ -51,7 +51,7 @@ function makeProduct(array $attributes = []): Product
     return Product::create(array_merge([
         'name' => 'Lentils 1kg',
         'sku' => 'LEN-1',
-        'unit_type' => 'piece',
+        'unit_type' => 'pcs',
         'tax_class' => 'standard',
         'status' => 'active',
         'price' => 140,

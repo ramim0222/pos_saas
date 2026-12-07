@@ -15,7 +15,7 @@ class ProductVariant extends Model
         'name',
         'sku',
         'price',
-        'stock',
+        'cost_price',
         'attributes',
     ];
 
@@ -23,6 +23,7 @@ class ProductVariant extends Model
     {
         return [
             'price' => 'decimal:2',
+            'cost_price' => 'decimal:4',
             'attributes' => 'array',
         ];
     }

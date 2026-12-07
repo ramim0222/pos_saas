@@ -23,7 +23,7 @@ class Product extends Model
         'description',
         'status',
         'price',
-        'branch_stocks',
+        'cost_price',
         'reorder_point',
     ];
 
@@ -31,7 +31,7 @@ class Product extends Model
     {
         return [
             'price' => 'decimal:2',
-            'branch_stocks' => 'array',
+            'cost_price' => 'decimal:4',
         ];
     }
 
@@ -62,8 +62,7 @@ class Product extends Model
 
     public function getTotalStockAttribute(): int
     {
-        // stock_levels is the only source of truth. The legacy
-        // products.branch_stocks and product_variants.stock columns are not read.
+        // stock_levels is the only record of stock; StockService is the only writer.
         if ($this->relationLoaded('stockLevels')) {
             return (int) $this->stockLevels->sum('quantity');
         }

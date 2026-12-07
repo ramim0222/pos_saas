@@ -12,6 +12,7 @@ import {
     UserCog,
     Building2,
     Settings,
+    Tags,
 } from "lucide-react";
 
 import Sidebar from "@/Components/Admin/Sidebar";
@@ -21,6 +22,7 @@ import Toaster from "@/Components/Admin/Toaster";
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, can: "dashboard.view" },
     { label: "Products", href: "/admin/products", icon: Package, can: "products.view" },
+    { label: "Catalog", href: "/admin/catalog", icon: Tags, can: "products.manage" },
     { label: "Inventory", href: "/admin/inventory", icon: Boxes, can: "inventory.view" },
     { label: "Purchases", href: "/admin/purchases", icon: ClipboardList, can: "purchases.view" },
     { label: "Sales", href: "/admin/sales", icon: Receipt, can: "sales.view" },

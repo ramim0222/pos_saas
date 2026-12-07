@@ -12,7 +12,9 @@ class ProductBatch extends Model
 
     protected $fillable = [
         'product_id',
+        'variant_id',
         'branch_id',
+        'purchase_order_item_id',
         'batch_number',
         'quantity',
         'expiry_date',
@@ -28,6 +30,11 @@ class ProductBatch extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'variant_id');
     }
 
     public function branch(): BelongsTo

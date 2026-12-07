@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { router } from "@inertiajs/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -7,6 +7,7 @@ import { ArrowRight, Check, PackageSearch, X } from "lucide-react";
 export default function TransferRequestsPanel({ requests }) {
     const rootRef = useRef(null);
     const rowRefs = useRef({});
+    const [rowErrors, setRowErrors] = useState({});
 
     useGSAP(
         () => {
@@ -23,12 +24,23 @@ export default function TransferRequestsPanel({ requests }) {
         const el = rowRefs.current[id];
         const routeName = action === "approve" ? "admin.branches.transfers.approve" : "admin.branches.transfers.reject";
 
-        // The collapse animation is purely cosmetic — fire the real request
-        // immediately rather than waiting on the tween's onComplete, since
-        // GSAP tweens aren't guaranteed to progress in every environment
-        // (e.g. a backgrounded/throttled tab).
-        router.post(route(routeName, id), {}, { preserveScroll: true });
+        setRowErrors((prev) => ({ ...prev, [id]: null }));
 
+        // Collapse the row only once the server has accepted the decision: an
+        // approval can be refused (not enough stock at the sending branch).
+        router.post(
+            route(routeName, id),
+            {},
+            {
+                preserveScroll: true,
+                onError: (err) =>
+                    setRowErrors((prev) => ({ ...prev, [id]: err.status || Object.values(err)[0] || "Couldn't update this request." })),
+                onSuccess: () => collapse(el),
+            },
+        );
+    };
+
+    const collapse = (el) => {
         if (el) {
             gsap.to(el, {
                 height: 0,
@@ -75,6 +87,7 @@ export default function TransferRequestsPanel({ requests }) {
                                         <span>· requested by {req.requested_by} · {req.created_at}</span>
                                     </p>
                                     {req.notes && <p className="mt-1 text-xs text-front-muted italic">{req.notes}</p>}
+                                    {rowErrors[req.id] && <p className="mt-1 text-xs text-red-400">{rowErrors[req.id]}</p>}
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">
                                     <button

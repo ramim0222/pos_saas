@@ -9,7 +9,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SalePayment;
 use App\Models\StockLevel;
-use App\Models\StockMovement;
+use App\Services\StockService;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -67,7 +67,12 @@ class SalesSeeder extends Seeder
             $items = [];
 
             foreach ($lineProducts as $product) {
-                $quantity = rand(1, 3);
+                // Only sell what the branch has on the shelf.
+                $available = (int) StockLevel::where('product_id', $product->id)->whereNull('variant_id')->where('branch_id', $branch->id)->value('quantity');
+                $quantity = min(rand(1, 3), $available);
+                if ($quantity <= 0) {
+                    continue;
+                }
                 $unitPrice = (float) $product->price;
                 $discount = rand(1, 100) <= 15 ? round($unitPrice * $quantity * 0.05, 2) : 0;
                 $lineTotal = round($unitPrice * $quantity - $discount, 2);
@@ -80,6 +85,10 @@ class SalesSeeder extends Seeder
                     'discount' => $discount,
                     'line_total' => $lineTotal,
                 ];
+            }
+
+            if ($items === []) {
+                continue;
             }
 
             $taxTotal = round($subtotal * 0.05, 2);
@@ -111,47 +120,27 @@ class SalesSeeder extends Seeder
                     'variant_id' => null,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
+                    'unit_cost' => $item['product']->cost_price,
                     'discount' => $item['discount'],
                     'tax' => round($item['line_total'] * 0.05, 2),
                     'line_total' => $item['line_total'],
                 ]);
 
-                $level = StockLevel::firstOrCreate(
-                    ['product_id' => $item['product']->id, 'variant_id' => null, 'branch_id' => $branch->id],
-                    ['quantity' => 0],
-                );
-                $soldQty = min($item['quantity'], $level->quantity);
-                $level->decrement('quantity', $soldQty);
-
-                StockMovement::create([
-                    'product_id' => $item['product']->id,
-                    'variant_id' => null,
-                    'branch_id' => $branch->id,
-                    'type' => 'sale',
-                    'quantity_delta' => -$soldQty,
+                $sold = StockService::change($item['product']->id, null, $branch->id, -$item['quantity'], 'sale', [
                     'reason' => 'sale',
                     'notes' => "Sold on {$sale->sale_number}",
                     'user_id' => $cashier->id,
-                    'created_at' => $soldAt,
-                    'updated_at' => $soldAt,
                 ]);
+                $sold->forceFill(['created_at' => $soldAt, 'updated_at' => $soldAt])->saveQuietly();
 
                 if ($status !== 'completed') {
-                    $level->increment('quantity', $soldQty);
                     $reversalAt = $status === 'voided' ? $sale->voided_at : $sale->refunded_at;
-
-                    StockMovement::create([
-                        'product_id' => $item['product']->id,
-                        'variant_id' => null,
-                        'branch_id' => $branch->id,
-                        'type' => $status === 'voided' ? 'sale_void' : 'sale_refund',
-                        'quantity_delta' => $soldQty,
+                    $back = StockService::change($item['product']->id, null, $branch->id, $item['quantity'], $status === 'voided' ? 'sale_void' : 'sale_refund', [
                         'reason' => $status,
                         'notes' => ($status === 'voided' ? 'Void' : 'Refund')." for {$sale->sale_number}",
                         'user_id' => $cashier->id,
-                        'created_at' => $reversalAt,
-                        'updated_at' => $reversalAt,
                     ]);
+                    $back->forceFill(['created_at' => $reversalAt, 'updated_at' => $reversalAt])->saveQuietly();
                 }
             }
 

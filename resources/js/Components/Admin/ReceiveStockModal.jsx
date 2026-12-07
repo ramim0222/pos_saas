@@ -10,6 +10,8 @@ export default function ReceiveStockModal({ open, onClose, order }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
     const [quantities, setQuantities] = useState({});
+    // Optional batch number and expiry per line: { [itemId]: { batch_number, expiry_date } }.
+    const [batches, setBatches] = useState({});
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState({});
 
@@ -21,6 +23,7 @@ export default function ReceiveStockModal({ open, onClose, order }) {
             initial[item.id] = remaining > 0 ? String(remaining) : "0";
         });
         setQuantities(initial);
+        setBatches({});
         setErrors({});
     }, [open, order]);
 
@@ -55,6 +58,8 @@ export default function ReceiveStockModal({ open, onClose, order }) {
                 items: order.items.map((item) => ({
                     item_id: item.id,
                     quantity: Number(quantities[item.id]) || 0,
+                    batch_number: batches[item.id]?.batch_number || null,
+                    expiry_date: batches[item.id]?.expiry_date || null,
                 })),
             },
             {
@@ -85,30 +90,64 @@ export default function ReceiveStockModal({ open, onClose, order }) {
                 <form id="receive-form" onSubmit={submit} noValidate className="flex-1 space-y-3 overflow-y-auto px-6 py-5">
                     <p className="text-xs text-front-muted">
                         Enter quantities to record as received into <strong className="text-front-ink/80">{order.branch}</strong>. Partial
-                        quantities are supported — leftover units stay pending for a later receipt.
+                        quantities are supported — leftover units stay pending for a later receipt. Add a batch number or expiry
+                        date to track it in Inventory.
                     </p>
-                    {order.items.map((item) => {
+                    {order.items.map((item, i) => {
                         const remaining = item.quantity - item.received_quantity;
+                        const batch = batches[item.id] ?? {};
+                        const setBatch = (patch) => setBatches((prev) => ({ ...prev, [item.id]: { ...batch, ...patch } }));
+                        const lineErrors = ["quantity", "batch_number", "expiry_date", "item_id"]
+                            .map((field) => errors[`items.${i}.${field}`])
+                            .filter(Boolean);
                         return (
-                            <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-front-line px-3 py-2.5">
-                                <div className="min-w-0">
-                                    <p className="truncate text-sm text-front-ink/90">
-                                        {item.product}
-                                        {item.variant && <span className="text-front-muted"> — {item.variant}</span>}
-                                    </p>
-                                    <p className="text-xs text-front-muted">
-                                        {item.received_quantity}/{item.quantity} received
-                                    </p>
+                            <div key={item.id} className="space-y-2 rounded-lg border border-front-line px-3 py-2.5">
+                                <div className="flex items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm text-front-ink/90">
+                                            {item.product}
+                                            {item.variant && <span className="text-front-muted"> — {item.variant}</span>}
+                                        </p>
+                                        <p className="text-xs text-front-muted">
+                                            {item.received_quantity}/{item.quantity} received
+                                        </p>
+                                    </div>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max={remaining}
+                                        disabled={remaining <= 0}
+                                        value={quantities[item.id] ?? ""}
+                                        onChange={(e) => setQuantities((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                                        aria-label={`Quantity received of ${item.product}`}
+                                        className="w-20 shrink-0 rounded-lg border border-front-line bg-front-bg px-2.5 py-2 text-right text-sm text-front-ink outline-none focus:border-front-accent disabled:opacity-40"
+                                    />
                                 </div>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max={remaining}
-                                    disabled={remaining <= 0}
-                                    value={quantities[item.id] ?? ""}
-                                    onChange={(e) => setQuantities((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                                    className="w-20 shrink-0 rounded-lg border border-front-line bg-front-bg px-2.5 py-2 text-right text-sm text-front-ink outline-none focus:border-front-accent disabled:opacity-40"
-                                />
+                                {remaining > 0 && (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <input
+                                            value={batch.batch_number ?? ""}
+                                            onChange={(e) => setBatch({ batch_number: e.target.value })}
+                                            placeholder="Batch no. (optional)"
+                                            aria-label={`Batch number for ${item.product}`}
+                                            maxLength={60}
+                                            className="rounded-lg border border-front-line bg-front-bg px-2.5 py-1.5 text-xs text-front-ink outline-none placeholder:text-front-muted focus:border-front-accent"
+                                        />
+                                        <input
+                                            type="date"
+                                            value={batch.expiry_date ?? ""}
+                                            onChange={(e) => setBatch({ expiry_date: e.target.value })}
+                                            aria-label={`Expiry date for ${item.product}`}
+                                            title="Expiry date (optional)"
+                                            className="rounded-lg border border-front-line bg-front-bg px-2.5 py-1.5 text-xs text-front-ink outline-none focus:border-front-accent"
+                                        />
+                                    </div>
+                                )}
+                                {lineErrors.map((message) => (
+                                    <p key={message} className="text-xs text-red-400">
+                                        {message}
+                                    </p>
+                                ))}
                             </div>
                         );
                     })}

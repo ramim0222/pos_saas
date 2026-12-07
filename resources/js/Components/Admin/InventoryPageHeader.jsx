@@ -1,9 +1,12 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ArrowLeftRight, SlidersHorizontal } from "lucide-react";
+import { ArrowLeftRight, ClipboardCheck, Inbox, SlidersHorizontal } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
+
+const outlineButton =
+    "flex items-center gap-2 rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink transition-colors hover:border-front-accent hover:text-front-accent";
 
 export default function InventoryPageHeader({
     branches,
@@ -11,6 +14,8 @@ export default function InventoryPageHeader({
     onBranchChange,
     onAdjust,
     onTransfer,
+    onRequest,
+    onCount,
 }) {
     const rootRef = useRef(null);
 
@@ -52,18 +57,30 @@ export default function InventoryPageHeader({
                         </option>
                     ))}
                 </select>
-                <button
-                    type="button"
-                    onClick={onTransfer}
-                    className="flex items-center gap-2 rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink transition-colors hover:border-front-accent hover:text-front-accent"
-                >
-                    <ArrowLeftRight size={15} />
-                    Transfer stock
-                </button>
-                <FrontButton size="sm" onClick={onAdjust}>
-                    <SlidersHorizontal size={15} />
-                    Stock adjustment
-                </FrontButton>
+                {onCount && (
+                    <button type="button" onClick={onCount} className={outlineButton}>
+                        <ClipboardCheck size={15} />
+                        Count stock
+                    </button>
+                )}
+                {onRequest && (
+                    <button type="button" onClick={onRequest} className={outlineButton}>
+                        <Inbox size={15} />
+                        Request stock
+                    </button>
+                )}
+                {onTransfer && (
+                    <button type="button" onClick={onTransfer} className={outlineButton}>
+                        <ArrowLeftRight size={15} />
+                        Transfer stock
+                    </button>
+                )}
+                {onAdjust && (
+                    <FrontButton size="sm" onClick={onAdjust}>
+                        <SlidersHorizontal size={15} />
+                        Stock adjustment
+                    </FrontButton>
+                )}
             </div>
         </div>
     );

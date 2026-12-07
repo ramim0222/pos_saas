@@ -3,17 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Branch;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
-use App\Models\StockLevel;
-use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\StoreRule;
+use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -182,53 +180,52 @@ class PurchaseOrderController extends Controller
     {
         BranchAccess::authorize($purchaseOrder->branch_id);
 
-        if (! in_array($purchaseOrder->status, ['sent', 'partially_received'], true)) {
-            throw ValidationException::withMessages(['status' => 'This purchase order is not awaiting receiving.']);
-        }
-
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*.item_id' => ['required', StoreRule::exists('purchase_order_items')->where('purchase_order_id', $purchaseOrder->id)],
-            'items.*.quantity' => ['required', 'integer', 'min:0'],
+            'items.*.quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'items.*.batch_number' => ['nullable', 'string', 'max:60'],
+            'items.*.expiry_date' => ['nullable', 'date', 'after:2000-01-01'],
         ]);
 
         DB::transaction(function () use ($validated, $purchaseOrder) {
-            foreach ($validated['items'] as $entry) {
-                $item = PurchaseOrderItem::where('purchase_order_id', $purchaseOrder->id)->findOrFail($entry['item_id']);
+            // Lock the order: two people receiving at once must not both add the stock (B22).
+            $order = PurchaseOrder::whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($order->status, ['sent', 'partially_received'], true)) {
+                throw ValidationException::withMessages(['status' => 'This purchase order is not awaiting receiving.']);
+            }
+
+            foreach ($validated['items'] as $i => $entry) {
+                $item = PurchaseOrderItem::where('purchase_order_id', $order->id)->lockForUpdate()->findOrFail($entry['item_id']);
 
                 $remaining = $item->quantity - $item->received_quantity;
-                $qty = min($entry['quantity'], $remaining);
-
-                if ($qty <= 0) {
+                if ($entry['quantity'] > $remaining) {
+                    throw ValidationException::withMessages(["items.{$i}.quantity" => "Only {$remaining} left to receive on this line."]);
+                }
+                if ($entry['quantity'] <= 0) {
                     continue;
                 }
 
-                $item->increment('received_quantity', $qty);
+                $item->increment('received_quantity', $entry['quantity']);
 
-                $level = StockLevel::firstOrCreate(
-                    ['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'branch_id' => $purchaseOrder->branch_id],
-                    ['quantity' => 0],
-                );
-                $level->increment('quantity', $qty);
-
-                StockMovement::create([
-                    'product_id' => $item->product_id,
-                    'variant_id' => $item->variant_id,
-                    'branch_id' => $purchaseOrder->branch_id,
-                    'type' => 'purchase_receipt',
-                    'quantity_delta' => $qty,
+                // Updates the average cost, adds the stock and, if a batch number is given, the batch.
+                StockService::receive($item->product_id, $item->variant_id, $order->branch_id, (int) $entry['quantity'], (float) $item->unit_cost, 'purchase_receipt', [
                     'reason' => 'purchase',
-                    'notes' => "Received against {$purchaseOrder->po_number}",
-                    'user_id' => request()->user()?->id,
+                    'notes' => "Received against {$order->po_number}",
+                ], [
+                    'batch_number' => $entry['batch_number'] ?? null,
+                    'expiry_date' => $entry['expiry_date'] ?? null,
+                    'purchase_order_item_id' => $item->id,
                 ]);
             }
 
-            $purchaseOrder->refresh();
-            $ordered = $purchaseOrder->items->sum('quantity');
-            $received = $purchaseOrder->items->sum('received_quantity');
+            $order->load('items');
+            $ordered = $order->items->sum('quantity');
+            $received = $order->items->sum('received_quantity');
 
-            $purchaseOrder->update([
-                'status' => $received >= $ordered ? 'received' : ($received > 0 ? 'partially_received' : $purchaseOrder->status),
+            $order->update([
+                'status' => $received >= $ordered ? 'received' : ($received > 0 ? 'partially_received' : $order->status),
             ]);
         });
 

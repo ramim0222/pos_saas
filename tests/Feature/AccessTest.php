@@ -126,7 +126,7 @@ test('managers only see and act on sales in their own branches', function () {
 test('staff cannot adjust stock in a branch they are not assigned to', function () {
     $t = team();
     $product = CurrentStore::run($t['store'], fn () => \App\Models\Product::create([
-        'name' => 'Tea', 'sku' => 'TEA', 'unit_type' => 'piece', 'tax_class' => 'standard', 'status' => 'active', 'price' => 10, 'reorder_point' => 0,
+        'name' => 'Tea', 'sku' => 'TEA', 'unit_type' => 'pcs', 'tax_class' => 'standard', 'status' => 'active', 'price' => 10, 'reorder_point' => 0,
     ]));
 
     $this->actingAs($t['stock'])->post(route('admin.inventory.adjust'), [

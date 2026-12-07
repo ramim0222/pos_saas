@@ -175,13 +175,14 @@ export default function StockAdjustmentModal({
                         <div>
                             <InputLabel value="Variant" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                             <FrontSelect value={variantId} onChange={(e) => setVariantId(e.target.value)} className="mt-2">
-                                <option value="">All variants (base product)</option>
+                                <option value="">Select a variant</option>
                                 {selectedProduct.variants.map((v) => (
                                     <option key={v.id} value={v.id}>
                                         {v.name} ({v.sku})
                                     </option>
                                 ))}
                             </FrontSelect>
+                            {errors.variant_id && <p className="mt-2 text-sm text-red-400">{errors.variant_id}</p>}
                         </div>
                     )}
 
@@ -194,6 +195,7 @@ export default function StockAdjustmentModal({
                                 </option>
                             ))}
                         </FrontSelect>
+                        {errors.branch_id && <p className="mt-2 text-sm text-red-400">{errors.branch_id}</p>}
                     </div>
 
                     <div>

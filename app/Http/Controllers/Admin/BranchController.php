@@ -13,6 +13,8 @@ use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\Plans;
 use App\Support\StoreRule;
+use App\Services\StockService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -108,56 +110,27 @@ class BranchController extends Controller
     {
         BranchAccess::authorize($transferRequest->from_branch_id);
 
-        if ($transferRequest->status !== 'pending') {
-            throw ValidationException::withMessages(['status' => 'This request has already been decided.']);
-        }
+        DB::transaction(function () use ($request, $transferRequest) {
+            // Lock the request so two clicks can't approve it twice (B22).
+            $locked = TransferRequest::whereKey($transferRequest->id)->lockForUpdate()->firstOrFail();
 
-        $fromLevel = StockLevel::firstOrCreate(
-            ['product_id' => $transferRequest->product_id, 'variant_id' => $transferRequest->variant_id, 'branch_id' => $transferRequest->from_branch_id],
-            ['quantity' => 0],
-        );
+            if ($locked->status !== 'pending') {
+                throw ValidationException::withMessages(['status' => 'This request has already been decided.']);
+            }
 
-        $moveQty = min($transferRequest->quantity, $fromLevel->quantity);
-
-        if ($moveQty > 0) {
-            $toLevel = StockLevel::firstOrCreate(
-                ['product_id' => $transferRequest->product_id, 'variant_id' => $transferRequest->variant_id, 'branch_id' => $transferRequest->to_branch_id],
-                ['quantity' => 0],
-            );
-
-            $fromLevel->decrement('quantity', $moveQty);
-            $toLevel->increment('quantity', $moveQty);
-
-            \App\Models\StockMovement::create([
-                'product_id' => $transferRequest->product_id,
-                'variant_id' => $transferRequest->variant_id,
-                'branch_id' => $transferRequest->from_branch_id,
-                'related_branch_id' => $transferRequest->to_branch_id,
-                'type' => 'transfer_out',
-                'quantity_delta' => -$moveQty,
+            // Moves the full quantity or fails with "Only N in stock": never a silent partial (B21).
+            StockService::transfer($locked->product_id, $locked->variant_id, $locked->from_branch_id, $locked->to_branch_id, $locked->quantity, [
                 'reason' => 'transfer_request',
-                'notes' => "Approved transfer request #{$transferRequest->id}",
-                'user_id' => $request->user()?->id,
+                'notes' => "Approved transfer request #{$locked->id}",
+                'error_key' => 'status',
             ]);
 
-            \App\Models\StockMovement::create([
-                'product_id' => $transferRequest->product_id,
-                'variant_id' => $transferRequest->variant_id,
-                'branch_id' => $transferRequest->to_branch_id,
-                'related_branch_id' => $transferRequest->from_branch_id,
-                'type' => 'transfer_in',
-                'quantity_delta' => $moveQty,
-                'reason' => 'transfer_request',
-                'notes' => "Approved transfer request #{$transferRequest->id}",
-                'user_id' => $request->user()?->id,
+            $locked->update([
+                'status' => 'approved',
+                'decided_by' => $request->user()?->id,
+                'decided_at' => now(),
             ]);
-        }
-
-        $transferRequest->update([
-            'status' => 'approved',
-            'decided_by' => $request->user()?->id,
-            'decided_at' => now(),
-        ]);
+        });
 
         Activity::log('transfer.approve', "Approved transfer request #{$transferRequest->id}");
 
@@ -168,15 +141,19 @@ class BranchController extends Controller
     {
         BranchAccess::authorize($transferRequest->from_branch_id);
 
-        if ($transferRequest->status !== 'pending') {
-            throw ValidationException::withMessages(['status' => 'This request has already been decided.']);
-        }
+        DB::transaction(function () use ($request, $transferRequest) {
+            $locked = TransferRequest::whereKey($transferRequest->id)->lockForUpdate()->firstOrFail();
 
-        $transferRequest->update([
-            'status' => 'rejected',
-            'decided_by' => $request->user()?->id,
-            'decided_at' => now(),
-        ]);
+            if ($locked->status !== 'pending') {
+                throw ValidationException::withMessages(['status' => 'This request has already been decided.']);
+            }
+
+            $locked->update([
+                'status' => 'rejected',
+                'decided_by' => $request->user()?->id,
+                'decided_at' => now(),
+            ]);
+        });
 
         Activity::log('transfer.reject', "Rejected transfer request #{$transferRequest->id}");
 
@@ -204,8 +181,11 @@ class BranchController extends Controller
 
         $stockValue = StockLevel::where('branch_id', $b->id)
             ->join('products', 'products.id', '=', 'stock_levels.product_id')
+            ->leftJoin('product_variants', 'product_variants.id', '=', 'stock_levels.variant_id')
             ->whereNull('products.deleted_at')
-            ->sum(\Illuminate\Support\Facades\DB::raw('stock_levels.quantity * products.price'));
+            ->where('stock_levels.quantity', '>', 0)
+            // Valued at average cost, not selling price (B28).
+            ->sum(DB::raw('stock_levels.quantity * coalesce(product_variants.cost_price, products.cost_price, 0)'));
 
         $trend = [];
         for ($i = 6; $i >= 0; $i--) {

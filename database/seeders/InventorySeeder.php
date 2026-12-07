@@ -5,12 +5,17 @@ namespace Database\Seeders;
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\ProductBatch;
-use App\Models\StockLevel;
+use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\StockService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
+/**
+ * Demo stock, recorded through StockService like real stock, so every level
+ * equals the sum of its movements (`php artisan stock:check` passes).
+ */
 class InventorySeeder extends Seeder
 {
     public function run(): void
@@ -20,41 +25,32 @@ class InventorySeeder extends Seeder
             $name => Branch::firstOrCreate(['name' => $name], ['is_active' => true]),
         ]);
 
-        $products = Product::with('variants')->get();
+        if (StockMovement::count() > 0) {
+            return;
+        }
 
-        foreach ($products as $product) {
-            if ($product->variants->isNotEmpty()) {
-                foreach ($product->variants as $variant) {
-                    $this->distribute($branches, $product->id, $variant->id, $variant->stock);
-                }
-            } else {
-                $stocks = $product->branch_stocks ?? [];
-                foreach ($branchNames as $name) {
-                    StockLevel::firstOrCreate(
-                        ['product_id' => $product->id, 'variant_id' => null, 'branch_id' => $branches[$name]->id],
-                        ['quantity' => (int) ($stocks[$name] ?? 0)],
-                    );
-                }
+        $user = User::first();
+        $openedAt = Carbon::now()->subDays(30);
+
+        foreach (ProductCatalogSeeder::OPENING_STOCK as $key => $perBranch) {
+            $variant = ProductVariant::where('sku', $key)->first();
+            $product = $variant?->product ?? Product::where('name', $key)->first();
+            if (! $product) {
+                continue;
+            }
+
+            foreach ($perBranch as $branchName => $qty) {
+                $movement = StockService::change($product->id, $variant?->id, $branches[$branchName]->id, $qty, 'opening_stock', [
+                    'reason' => 'opening_stock',
+                    'notes' => 'Opening stock',
+                    'user_id' => $user?->id,
+                ]);
+                $this->backdate($movement, $openedAt);
             }
         }
 
         $this->seedBatches($branches);
-        $this->seedMovementHistory($branches);
-    }
-
-    private function distribute($branches, int $productId, int $variantId, int $totalStock): void
-    {
-        $names = $branches->keys();
-        $base = intdiv($totalStock, $names->count());
-        $remainder = $totalStock % $names->count();
-
-        foreach ($names as $index => $name) {
-            $qty = $base + ($index < $remainder ? 1 : 0);
-            StockLevel::firstOrCreate(
-                ['product_id' => $productId, 'variant_id' => $variantId, 'branch_id' => $branches[$name]->id],
-                ['quantity' => $qty],
-            );
-        }
+        $this->seedMovementHistory($branches, $user);
     }
 
     private function seedBatches($branches): void
@@ -63,84 +59,59 @@ class InventorySeeder extends Seeder
         $dal = Product::where('name', 'Lentils (Moshur Dal), 1kg')->first();
         $tea = Product::where('name', 'Ispahani Tea, 400g')->first();
 
-        if ($rice && ProductBatch::where('product_id', $rice->id)->count() === 0) {
-            ProductBatch::create(['product_id' => $rice->id, 'branch_id' => $branches['Gulshan']->id, 'batch_number' => 'RICE-2601', 'quantity' => 12, 'expiry_date' => Carbon::today()->subDays(5)]);
-            ProductBatch::create(['product_id' => $rice->id, 'branch_id' => $branches['Mirpur']->id, 'batch_number' => 'RICE-2602', 'quantity' => 18, 'expiry_date' => Carbon::today()->addDays(4)]);
-            ProductBatch::create(['product_id' => $rice->id, 'branch_id' => $branches['Gulshan']->id, 'batch_number' => 'RICE-2603', 'quantity' => 30, 'expiry_date' => Carbon::today()->addDays(90)]);
-        }
+        // Batch quantities stay within the stock seeded above for that branch.
+        $batches = array_filter([
+            $rice ? [$rice, 'Gulshan', 'RICE-2601', 12, -5] : null,
+            $rice ? [$rice, 'Mirpur', 'RICE-2602', 18, 4] : null,
+            $rice ? [$rice, 'Gulshan', 'RICE-2603', 30, 90] : null,
+            $dal ? [$dal, 'Uttara', 'DAL-1140', 20, 6] : null,
+            $dal ? [$dal, 'Chattogram', 'DAL-1141', 15, 60] : null,
+            $tea ? [$tea, 'Gulshan', 'TEA-0087', 8, 10] : null,
+        ]);
 
-        if ($dal && ProductBatch::where('product_id', $dal->id)->count() === 0) {
-            ProductBatch::create(['product_id' => $dal->id, 'branch_id' => $branches['Uttara']->id, 'batch_number' => 'DAL-1140', 'quantity' => 40, 'expiry_date' => Carbon::today()->addDays(6)]);
-            ProductBatch::create(['product_id' => $dal->id, 'branch_id' => $branches['Chattogram']->id, 'batch_number' => 'DAL-1141', 'quantity' => 25, 'expiry_date' => Carbon::today()->addDays(60)]);
-        }
-
-        if ($tea && ProductBatch::where('product_id', $tea->id)->count() === 0) {
-            ProductBatch::create(['product_id' => $tea->id, 'branch_id' => $branches['Gulshan']->id, 'batch_number' => 'TEA-0087', 'quantity' => 9, 'expiry_date' => Carbon::today()->addDays(10)]);
+        foreach ($batches as [$product, $branch, $number, $qty, $days]) {
+            ProductBatch::create([
+                'product_id' => $product->id,
+                'branch_id' => $branches[$branch]->id,
+                'batch_number' => $number,
+                'quantity' => $qty,
+                'expiry_date' => Carbon::today()->addDays($days),
+            ]);
         }
     }
 
-    private function seedMovementHistory($branches): void
+    private function seedMovementHistory($branches, ?User $user): void
     {
-        if (StockMovement::count() > 0) {
-            return;
-        }
-
-        $user = User::first();
-        $rice = Product::where('name', 'Chinigura Rice, 5kg')->first();
-        $oil = Product::where('name', 'Cooking Oil, 5L')->first();
-        $water = Product::where('name', 'Mineral Water, 1.5L')->first();
-        $detergent = Product::where('name', 'Detergent Powder, 1kg')->first();
-
         $events = [
-            ['product' => $rice, 'branch' => 'Gulshan', 'type' => 'adjustment', 'delta' => -3, 'reason' => 'damage', 'notes' => 'Torn bag found during shelf check', 'days_ago' => 6],
-            ['product' => $oil, 'branch' => 'Mirpur', 'type' => 'adjustment', 'delta' => 12, 'reason' => 'correction', 'notes' => 'Recount after supplier delivery', 'days_ago' => 5],
-            ['product' => $water, 'branch' => 'Uttara', 'type' => 'adjustment', 'delta' => -2, 'reason' => 'return', 'notes' => 'Customer return, damaged seal', 'days_ago' => 3],
-            ['product' => $detergent, 'branch' => 'Chattogram', 'type' => 'adjustment', 'delta' => 5, 'reason' => 'other', 'notes' => 'Manual stock top-up', 'days_ago' => 2],
+            ['Chinigura Rice, 5kg', 'Gulshan', -3, 'damage', 'Torn bag found during shelf check', 6],
+            ['Cooking Oil, 5L', 'Mirpur', 12, 'correction', 'Recount after supplier delivery', 5],
+            ['Mineral Water, 1.5L', 'Uttara', -2, 'return', 'Customer return, damaged seal', 3],
+            ['Detergent Powder, 1kg', 'Chattogram', 5, 'other', 'Manual stock top-up', 2],
         ];
 
-        foreach ($events as $event) {
-            if (! $event['product']) {
+        foreach ($events as [$name, $branch, $delta, $reason, $notes, $daysAgo]) {
+            $product = Product::where('name', $name)->first();
+            if (! $product) {
                 continue;
             }
-            StockMovement::create([
-                'product_id' => $event['product']->id,
-                'branch_id' => $branches[$event['branch']]->id,
-                'type' => $event['type'],
-                'quantity_delta' => $event['delta'],
-                'reason' => $event['reason'],
-                'notes' => $event['notes'],
-                'user_id' => $user?->id,
-                'created_at' => Carbon::now()->subDays($event['days_ago']),
-                'updated_at' => Carbon::now()->subDays($event['days_ago']),
+            $movement = StockService::change($product->id, null, $branches[$branch]->id, $delta, 'adjustment', [
+                'reason' => $reason, 'notes' => $notes, 'user_id' => $user?->id,
             ]);
+            $this->backdate($movement, Carbon::now()->subDays($daysAgo));
         }
 
-        if ($rice) {
-            $transferQty = 8;
-            StockMovement::create([
-                'product_id' => $rice->id,
-                'branch_id' => $branches['Mirpur']->id,
-                'related_branch_id' => $branches['Gulshan']->id,
-                'type' => 'transfer_out',
-                'quantity_delta' => -$transferQty,
-                'reason' => 'transfer',
-                'notes' => 'Balancing stock ahead of the weekend',
-                'user_id' => $user?->id,
-                'created_at' => Carbon::now()->subDays(1),
-                'updated_at' => Carbon::now()->subDays(1),
+        if ($rice = Product::where('name', 'Chinigura Rice, 5kg')->first()) {
+            $moves = StockService::transfer($rice->id, null, $branches['Mirpur']->id, $branches['Gulshan']->id, 8, [
+                'reason' => 'transfer', 'notes' => 'Balancing stock ahead of the weekend', 'user_id' => $user?->id,
             ]);
-            StockMovement::create([
-                'product_id' => $rice->id,
-                'branch_id' => $branches['Gulshan']->id,
-                'related_branch_id' => $branches['Mirpur']->id,
-                'type' => 'transfer_in',
-                'quantity_delta' => $transferQty,
-                'reason' => 'transfer',
-                'notes' => 'Balancing stock ahead of the weekend',
-                'user_id' => $user?->id,
-                'created_at' => Carbon::now()->subDays(1),
-                'updated_at' => Carbon::now()->subDays(1),
-            ]);
+            foreach ($moves as $movement) {
+                $this->backdate($movement, Carbon::now()->subDay());
+            }
         }
+    }
+
+    private function backdate(?StockMovement $movement, Carbon $when): void
+    {
+        $movement?->forceFill(['created_at' => $when, 'updated_at' => $when])->saveQuietly();
     }
 }

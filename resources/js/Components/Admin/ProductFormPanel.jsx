@@ -20,7 +20,7 @@ function generateBarcode() {
     return [...digits, check].join("");
 }
 
-function blankForm(product, branches) {
+function blankForm(product, branches, units = []) {
     if (!product) {
         return {
             name: "",
@@ -28,11 +28,12 @@ function blankForm(product, branches) {
             barcode: "",
             category_id: "",
             brand: "",
-            unit_type: "pcs",
+            unit_type: units.includes("pcs") ? "pcs" : (units[0] ?? "pcs"),
             tax_class: "standard",
             description: "",
             status: "active",
             price: "",
+            cost_price: "",
             reorder_point: 10,
             branch_stocks: Object.fromEntries(branches.map((b) => [b.id, ""])),
             opening_branch_id: branches[0]?.id ?? "",
@@ -50,6 +51,7 @@ function blankForm(product, branches) {
         description: product.description ?? "",
         status: product.status,
         price: product.price,
+        cost_price: product.cost_price ?? "",
         reorder_point: product.reorder_point,
         branch_stocks: {},
         opening_branch_id: branches[0]?.id ?? "",
@@ -81,10 +83,10 @@ function imagesFromProduct(product) {
     }));
 }
 
-export default function ProductFormPanel({ open, product, categories, branches = [], onClose }) {
+export default function ProductFormPanel({ open, product, categories, brands = [], units = [], branches = [], onClose }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
-    const [fields, setFields] = useState(() => blankForm(product, branches));
+    const [fields, setFields] = useState(() => blankForm(product, branches, units));
     const [variants, setVariants] = useState(() => variantsFromProduct(product));
     const [images, setImages] = useState(() => imagesFromProduct(product));
     const [processing, setProcessing] = useState(false);
@@ -92,7 +94,7 @@ export default function ProductFormPanel({ open, product, categories, branches =
 
     useEffect(() => {
         if (open) {
-            setFields(blankForm(product, branches));
+            setFields(blankForm(product, branches, units));
             setVariants(variantsFromProduct(product));
             setImages(imagesFromProduct(product));
             setErrors({});
@@ -129,6 +131,7 @@ export default function ProductFormPanel({ open, product, categories, branches =
 
         const payload = {
             ...fields,
+            cost_price: fields.cost_price === "" ? null : fields.cost_price,
             branch_stocks: hasVariants || product ? {} : fields.branch_stocks,
             variants: variants.map((v) => ({
                 id: v.id,
@@ -261,8 +264,16 @@ export default function ProductFormPanel({ open, product, categories, branches =
                             <FrontTextInput
                                 value={fields.brand}
                                 onChange={(e) => setField("brand", e.target.value)}
+                                list="brand-options"
+                                placeholder="Pick or type a new one"
                                 className="mt-2"
                             />
+                            <datalist id="brand-options">
+                                {brands.map((b) => (
+                                    <option key={b} value={b} />
+                                ))}
+                            </datalist>
+                            <InputError message={errors.brand} className="mt-2 !text-red-400" />
                         </div>
 
                         <div>
@@ -272,12 +283,13 @@ export default function ProductFormPanel({ open, product, categories, branches =
                                 onChange={(e) => setField("unit_type", e.target.value)}
                                 className="mt-2"
                             >
-                                {["pcs", "kg", "litre", "box", "pack"].map((u) => (
+                                {(units.length ? units : ["pcs"]).map((u) => (
                                     <option key={u} value={u}>
                                         {u}
                                     </option>
                                 ))}
                             </FrontSelect>
+                            <InputError message={errors.unit_type} className="mt-2 !text-red-400" />
                         </div>
 
                         <div>
@@ -306,6 +318,21 @@ export default function ProductFormPanel({ open, product, categories, branches =
                                 required
                             />
                             <InputError message={errors.price} className="mt-2 !text-red-400" />
+                        </div>
+
+                        <div>
+                            <InputLabel value="Cost price (৳)" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
+                            <FrontTextInput
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={fields.cost_price}
+                                onChange={(e) => setField("cost_price", e.target.value)}
+                                placeholder="Unknown"
+                                className="mt-2"
+                            />
+                            <p className="mt-1.5 text-xs text-front-muted">Average cost. Receiving purchase orders updates it.</p>
+                            <InputError message={errors.cost_price} className="mt-2 !text-red-400" />
                         </div>
 
                         <div>

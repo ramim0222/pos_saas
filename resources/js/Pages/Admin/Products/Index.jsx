@@ -9,7 +9,7 @@ import EmptyState from "@/Components/Admin/EmptyState";
 import ProductFormPanel from "@/Components/Admin/ProductFormPanel";
 import ImportExportModal from "@/Components/Admin/ImportExportModal";
 
-export default function Index({ products, pagination, categories, brands, branches, filters }) {
+export default function Index({ products, pagination, categories, brands, units, branches, filters }) {
     const [selectedIds, setSelectedIds] = useState(new Set());
     const [panelOpen, setPanelOpen] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null);
@@ -134,6 +134,7 @@ export default function Index({ products, pagination, categories, brands, branch
                         onDelete={handleDelete}
                         onBulkDelete={handleBulkDelete}
                         onBulkCategoryChange={handleBulkCategory}
+                        onPrintLabels={() => router.get(route("admin.products.labels"), { ids: Array.from(selectedIds) })}
                         sort={filters.sort ?? "name"}
                         direction={filters.direction ?? "asc"}
                         onSort={handleSort}
@@ -147,6 +148,8 @@ export default function Index({ products, pagination, categories, brands, branch
                 open={panelOpen}
                 product={editingProduct}
                 categories={categories}
+                brands={brands}
+                units={units}
                 branches={branches}
                 onClose={() => setPanelOpen(false)}
             />

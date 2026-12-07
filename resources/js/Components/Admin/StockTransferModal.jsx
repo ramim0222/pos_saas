@@ -25,6 +25,8 @@ export default function StockTransferModal({ open, onClose, products, branches, 
     const [items, setItems] = useState([emptyLine()]);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState({});
+    // clientIds of the lines sent, in order, so items.N errors land on the right line.
+    const [sentIds, setSentIds] = useState([]);
 
     useEffect(() => {
         if (!open) return;
@@ -62,15 +64,16 @@ export default function StockTransferModal({ open, onClose, products, branches, 
         setErrors({});
         setProcessing(true);
 
+        const sent = items.filter((it) => it.productId && it.quantity);
+        setSentIds(sent.map((it) => it.clientId));
+
         router.post(
             route("admin.inventory.transfer"),
             {
                 from_branch_id: fromBranchId,
                 to_branch_id: toBranchId,
                 notes,
-                items: items
-                    .filter((it) => it.productId && it.quantity)
-                    .map((it) => ({
+                items: sent.map((it) => ({
                         product_id: it.productId,
                         variant_id: it.variantId || null,
                         quantity: it.quantity,
@@ -129,7 +132,9 @@ export default function StockTransferModal({ open, onClose, products, branches, 
                     {sameBranch && (
                         <p className="text-sm text-red-400">Pick two different branches to transfer between.</p>
                     )}
-                    {errors.from_branch_id && <p className="text-sm text-red-400">{errors.from_branch_id}</p>}
+                    {(errors.from_branch_id || errors.to_branch_id) && (
+                        <p className="text-sm text-red-400">{errors.from_branch_id || errors.to_branch_id}</p>
+                    )}
 
                     <div>
                         <div className="mb-3 flex items-center justify-between">
@@ -149,6 +154,10 @@ export default function StockTransferModal({ open, onClose, products, branches, 
                         <div className="space-y-3">
                             {items.map((item) => {
                                 const product = products.find((p) => p.id === Number(item.productId));
+                                const sentIndex = sentIds.indexOf(item.clientId);
+                                const lineErrors = sentIndex === -1 ? [] : ["product_id", "variant_id", "quantity"]
+                                    .map((field) => errors[`items.${sentIndex}.${field}`])
+                                    .filter(Boolean);
                                 return (
                                     <div key={item.clientId} className="rounded-lg border border-front-line p-3">
                                         <div className="grid grid-cols-6 gap-2">
@@ -171,7 +180,7 @@ export default function StockTransferModal({ open, onClose, products, branches, 
                                                 disabled={!product?.variants?.length}
                                             >
                                                 <option value="">
-                                                    {product?.variants?.length ? "Base / all" : "No variants"}
+                                                    {product?.variants?.length ? "Pick variant" : "No variants"}
                                                 </option>
                                                 {product?.variants?.map((v) => (
                                                     <option key={v.id} value={v.id}>
@@ -200,6 +209,11 @@ export default function StockTransferModal({ open, onClose, products, branches, 
                                                 )}
                                             </div>
                                         </div>
+                                        {lineErrors.map((message) => (
+                                            <p key={message} className="mt-2 text-xs text-red-400">
+                                                {message}
+                                            </p>
+                                        ))}
                                     </div>
                                 );
                             })}

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
+use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\CustomerGroupController as AdminCustomerGroupController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
@@ -74,6 +75,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store']
     Route::prefix('products')->name('products.')->group(function () {
         Route::get('/', [AdminProductController::class, 'index'])->name('index')->middleware('can:products.view');
         Route::get('/export', [AdminProductController::class, 'export'])->name('export')->middleware('can:products.view');
+        Route::get('/labels', [AdminProductController::class, 'labels'])->name('labels')->middleware('can:products.view');
 
         Route::middleware('can:products.manage')->group(function () {
             Route::post('/', [AdminProductController::class, 'store'])->name('store');
@@ -92,7 +94,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store']
         Route::middleware('can:inventory.manage')->group(function () {
             Route::post('/adjust', [AdminInventoryController::class, 'adjust'])->name('adjust');
             Route::post('/transfer', [AdminInventoryController::class, 'transfer'])->name('transfer');
+            Route::post('/transfer-requests', [AdminInventoryController::class, 'requestTransfer'])->name('transfer-requests.store');
+            Route::post('/counts', [AdminInventoryController::class, 'count'])->name('counts.store');
         });
+    });
+
+    // Categories, brands and units of sale.
+    Route::prefix('catalog')->name('catalog.')->middleware('can:products.manage')->group(function () {
+        Route::get('/', [AdminCatalogController::class, 'index'])->name('index');
+        Route::post('/{type}', [AdminCatalogController::class, 'store'])->name('store')->whereIn('type', AdminCatalogController::TYPES);
+        Route::put('/{type}/{id}', [AdminCatalogController::class, 'update'])->name('update')->whereIn('type', AdminCatalogController::TYPES)->whereNumber('id');
+        Route::delete('/{type}/{id}', [AdminCatalogController::class, 'destroy'])->name('destroy')->whereIn('type', AdminCatalogController::TYPES)->whereNumber('id');
     });
 
     Route::prefix('purchases')->name('purchases.')->group(function () {

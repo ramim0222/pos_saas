@@ -6,11 +6,10 @@ use App\Models\Branch;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
-use App\Models\StockLevel;
-use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
+use App\Services\StockService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -24,7 +23,8 @@ class PurchaseSeeder extends Seeder
 
         $userId = User::first()?->id;
         $branches = Branch::pluck('id', 'name');
-        $products = Product::all();
+        // Lines are for products without variants; variant stock is seeded as opening stock.
+        $products = Product::doesntHave('variants')->get();
 
         $suppliers = collect([
             ['name' => 'Meghna Wholesale Traders', 'contact_person' => 'Jashim Uddin', 'phone' => '01711-223344', 'email' => 'jashim@meghnawholesale.com', 'address' => 'Karwan Bazar, Dhaka', 'payment_terms' => 'Net 15', 'notes' => 'Primary grocery & staples supplier.'],
@@ -91,23 +91,14 @@ class PurchaseSeeder extends Seeder
                 $total += $quantity * $unitCost;
 
                 if ($receivedQty > 0) {
-                    $level = StockLevel::firstOrCreate(
-                        ['product_id' => $product->id, 'variant_id' => null, 'branch_id' => $branchId],
-                        ['quantity' => 0],
-                    );
-                    $level->increment('quantity', $receivedQty);
-
-                    StockMovement::create([
-                        'product_id' => $product->id,
-                        'variant_id' => null,
-                        'branch_id' => $branchId,
-                        'type' => 'purchase_receipt',
-                        'quantity_delta' => $receivedQty,
+                    // Received through StockService, so average cost and history stay right.
+                    $movement = StockService::receive($product->id, null, $branchId, $receivedQty, $unitCost, 'purchase_receipt', [
                         'reason' => 'purchase',
                         'notes' => "Received against {$po->po_number} from {$supplier->name}",
                         'user_id' => $userId,
-                        'created_at' => $def['delivered'] ? Carbon::now()->subDays($def['delivered']) : now(),
                     ]);
+                    $when = $def['delivered'] ? Carbon::now()->subDays($def['delivered']) : now();
+                    $movement->forceFill(['created_at' => $when, 'updated_at' => $when])->saveQuietly();
                 }
             }
 

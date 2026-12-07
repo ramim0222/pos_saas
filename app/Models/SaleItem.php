@@ -16,6 +16,7 @@ class SaleItem extends Model
         'variant_id',
         'quantity',
         'unit_price',
+        'unit_cost',
         'discount',
         'tax',
         'line_total',

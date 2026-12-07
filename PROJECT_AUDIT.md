@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 8 Dec 2026 (later): Phase 1 is done (uncommitted, on `kimi`).** Each store now has its own data, roles and permissions. Tests: 62 pass, including `TenancyTest.php` (every admin URL that takes an ID returns 404 for another store's record) and `AccessTest.php` (roles, branch scoping, invites, sign-up, activity log). See the Phase 1 notes in section 4.
+> **Update 8 Dec 2026 (latest): Phase 2 is done (uncommitted, on `kimi`).** All stock changes now go through one `StockService`, and `php artisan stock:check` proves every stock level equals the sum of its movements. Costs are real (weighted average), and there are screens for categories, brands, units, barcode labels, stock counts, transfer requests and batches. Tests: 81 pass, including `StockFoundationTest.php`. See the Phase 2 notes in section 4.
+>
+> **Update 8 Dec 2026 (later): Phase 1 is done (committed in `1d9dc6d`).** Each store now has its own data, roles and permissions. Tests: 62 pass, including `TenancyTest.php` (every admin URL that takes an ID returns 404 for another store's record) and `AccessTest.php` (roles, branch scoping, invites, sign-up, activity log). See the Phase 1 notes in section 4.
 >
 > **Update 8 Dec 2026: Phase 0 is done (committed in `97e81b3`).** Bugs marked **[Fixed]** below are covered by regression tests in `tests/Feature/PhaseZeroRegressionTest.php`. Tests: 42 pass. `composer audit` and `npm audit`: 0 advisories (Laravel is now 12.75). The build passes, and a GitHub Actions workflow runs tests and build. The completion percentages in section 2 are still the 2 Dec figures. See the Phase 0 notes in section 4.
 
@@ -91,11 +93,11 @@ The store back office looks good and covers a lot of ground. The three things th
 | B18 ✔ | **[Fixed]** Adding variants to a simple product keeps its old stock (20 + 4 = 24). | [ProductController.php:342](app/Http/Controllers/Admin/ProductController.php) |
 | B19 ✔ | **[Fixed]** Editing an existing variant's stock is silently ignored. | [ProductController.php:303](app/Http/Controllers/Admin/ProductController.php) |
 | B20 ✔ | **[Fixed]** After login, owners see a fake **platform** dashboard whose Tenants, Subscriptions, Plans, Support and Team links are 404s. | [Dashboard.jsx](resources/js/Pages/Admin/Dashboard.jsx), `DashboardController` |
-| B21 ✔ | Short transfers fail silently: asking for 500 moved 5; approving a request for 30 with 0 stock is marked "approved". | [InventoryController.php:162](app/Http/Controllers/Admin/InventoryController.php), [BranchController.php:107](app/Http/Controllers/Admin/BranchController.php) |
-| B22 | Stock updates take no row locks, so concurrent sales, refunds or receipts can double-apply. Transfer approval has no transaction. | All stock code |
-| B23 ✔ | Duplicate stock rows are allowed for products without variants (a NULL bypasses the unique key). | `create_stock_levels_table` |
+| B21 ✔ | **[Fixed]** Short transfers fail silently: asking for 500 moved 5; approving a request for 30 with 0 stock is marked "approved". | [InventoryController.php:162](app/Http/Controllers/Admin/InventoryController.php), [BranchController.php:107](app/Http/Controllers/Admin/BranchController.php) |
+| B22 | **[Fixed]** Stock updates take no row locks, so concurrent sales, refunds or receipts can double-apply. Transfer approval has no transaction. | All stock code |
+| B23 ✔ | **[Fixed]** Duplicate stock rows are allowed for products without variants (a NULL bypasses the unique key). | `create_stock_levels_table` |
 | B24 | **[Fixed]** Staff invites send no email. The only way in is a "Simulate accepted invite" button, and the password is random and never shown. | [StaffController.php:157](app/Http/Controllers/Admin/StaffController.php) |
-| B25 | Transfer requests can be approved but never created; batches can be viewed but never added. Both exist only in the seeder. | None |
+| B25 | **[Fixed]** Transfer requests can be approved but never created; batches can be viewed but never added. Both exist only in the seeder. | None |
 | B26 ✔ | A fresh seed creates no platform admin: the seeder looks up `admin@dokan.app`, which nothing creates. | `StaffSeeder` |
 
 ### Medium: wrong numbers or weak validation
@@ -103,7 +105,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | # | Bug |
 |---|---|
 | B27 ✔ | Profit & Loss contradicts itself: the headline excludes tax (৳81,435), its chart includes it (৳85,507), so charted and exported profit is overstated. |
-| B28 | Cost falls back to a guessed 65% of price. Stock is valued at selling price, not cost. |
+| B28 | **[Fixed]** Cost falls back to a guessed 65% of price. Stock is valued at selling price, not cost. |
 | B29 ✔ | "Average service minutes" per cashier is invented from the user ID. |
 | B30 ✔ | Receipt lines don't add up on discounted sales (11 of 11): subtotal is already net, then discount is shown as subtracted again. |
 | B31 ✔ | The sales tile counts voided and refunded sales (42 vs 36 completed). |
@@ -111,7 +113,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | B33 ✔ | **[Fixed]** An invalid date in the URL (`?from=abc`) returns a 500. |
 | B34 | Customer "total spend" includes refunds. Refunds don't reverse points or record money returned. |
 | B35 ✔ | Loyalty balance and ledger drift: redeeming 50 from 10 gives balance 0, ledger −40. |
-| B36 ✔ | Stock can be adjusted using a variant from a different product. |
+| B36 ✔ | **[Fixed]** Stock can be adjusted using a variant from a different product. |
 | B37 ✔ | Supplier payments accept another supplier's PO and any overpayment; the balance is clamped so credit disappears. |
 | B38 ✔ | POs can be raised on inactive suppliers. Deactivated branches stay selectable and lose nothing. |
 | B39 ✔ | **[Fixed]** Settings and trials belong to a *user*, so a manager sees a different store from the owner. |
@@ -125,7 +127,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | B47 ✔ | **[Fixed]** CSV exports allow formula injection. |
 | B48 ✔ | The contact form has no rate limit (30 posts accepted) and nobody can read the messages. |
 | B49 | **[Partly fixed]** Manual payment screenshots are stored publicly. |
-| B50 ✔ | Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
+| B50 ✔ | **[Partly fixed: Inventory]** Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
 
 ### Low: cleanup
 
@@ -193,14 +195,25 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 **Still open:** B38 (inactive suppliers and branches stay selectable), B26 and the platform admin (Phase 5), and B7, B21–B23, B25, B28, B34, B41, B44 plus the rest without a [Fixed] tag.
 
-### Phase 2: Stock foundation (5–6 days)
-- [ ] One `StockService` for all changes: locks, transactions, a movement every time (B21–B23)
-- [ ] Make `stock_levels` the only source; drop `branch_stocks` and `variants.stock`
-- [ ] Cost price and weighted average cost
-- [ ] Category, brand and unit management; barcode label printing
-- [ ] Batch and expiry entry on receiving; transfer request creation (B25); stock counts
+### Phase 2: Stock foundation (5–6 days) ✅ done 8 Dec 2026
+- [x] One `StockService` for all changes: locks, transactions, a movement every time (B21–B23)
+- [x] Make `stock_levels` the only source; drop `branch_stocks` and `variants.stock`
+- [x] Cost price and weighted average cost
+- [x] Category, brand and unit management; barcode label printing
+- [x] Batch and expiry entry on receiving; transfer request creation (B25); stock counts
 
-**Done when:** for any product, the sum of movements equals its stock level.
+**Done when:** for any product, the sum of movements equals its stock level. ✅ `php artisan stock:check` (also run by tests) lists any product where they differ.
+
+**How it works now:**
+- **One writer.** `App\Services\StockService` is the only code that changes stock: `change`, `transfer`, `receive` and `count`. Each runs in a transaction, locks the stock row, refuses to go below zero ("Only 3 of Rice in stock at Gulshan") and writes a movement. Transfers lock both branches in a fixed order and move everything or nothing, so a short transfer or approval is refused (B21). Refunds, voids, receipts and approvals lock their sale, order or request, so a double click can't apply twice (B22).
+- **One row per item and branch.** A generated `variant_key` column (`variant_id` or 0) carries the unique key, so a product without variants can't get two rows in a branch (B23). A product with variants keeps stock per variant only, and a variant must belong to its product (B36).
+- **Costs.** Products and variants have `cost_price`, the weighted average updated on each receipt. Each sale line stores `unit_cost`, and each movement stores the cost it moved at. Reports use the sale-time cost, then today's average; items with no cost at all are shown as "revenue with no cost price" instead of being guessed (B28). Stock is valued at cost on Inventory, Branches and Reports.
+- **Catalog.** A Catalog page manages categories (with parents; no cycles), brands and units. Products still store brand and unit as text: renaming an entry renames it on its products, and an entry in use can't be deleted. Each new store starts with pcs, kg, litre, box and pack.
+- **Labels.** Select products on the Products page and choose Print labels to get Code 128 barcodes (barcode, else SKU; variants use their SKU) in three sizes, with copies per label and an optional price.
+- **Batches, counts, requests.** Receiving a purchase order takes an optional batch number and expiry per line. Sales and transfers use batches soonest-expiry first, and transferred batches keep their number and date. Stock counts record expected, counted and difference per line. Transfer requests are created from Inventory and approved on Branches (B25).
+- **Data move.** On existing data the migration merges duplicate rows, fills costs from received purchase orders, gives past sale lines today's cost (an estimate; there was no record), and adds one "balance brought forward" movement wherever a level didn't match its history. On the Phase 1 demo data that was 50 of 70 rows; stock totals were unchanged. Checked on MariaDB 10.4: seed the Phase 1 schema → migrate → `stock:check` passes → rollback → migrate, plus a fresh seed.
+
+**Still open:** B50 outside Inventory (pagination, Phase 6), B38, B26, B7, B34, B41, B44 and the rest without a [Fixed] tag. Quantities are whole numbers, so loose goods sold by kg need decimal stock later.
 
 ### Phase 3: Sales engine and POS (10–13 days)
 - [ ] `SaleService`: pricing, group discount, inclusive/exclusive tax, split payment, loyalty, cost snapshot per line, safe against double submit
@@ -268,3 +281,5 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 1. ~~Fix B11 and B12 together.~~ Done.
 2. ~~Finish Phase 0.~~ Done 8 Dec 2026.
 3. ~~Build the `stores` table and isolation tests before any new feature (Phase 1).~~ Done 8 Dec 2026.
+4. ~~Stock foundation (Phase 2).~~ Done 8 Dec 2026.
+5. Next: Phase 3, the sales engine and POS.

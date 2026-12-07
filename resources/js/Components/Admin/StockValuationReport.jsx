@@ -44,9 +44,16 @@ export default function StockValuationReport({ stockValuation }) {
                 <StatCard label="Total units in stock" value={stockValuation.total_units} format="number" />
             </div>
 
+            {stockValuation.uncosted_units > 0 && (
+                <p className="rounded-xl border border-front-line bg-front-surface px-4 py-3 text-sm text-front-muted">
+                    {stockValuation.uncosted_units.toLocaleString("en-US")} unit{stockValuation.uncosted_units === 1 ? "" : "s"} in stock
+                    have no cost price and aren't included in the value.
+                </p>
+            )}
+
             <div data-stock-card className="rounded-2xl border border-front-line bg-front-surface p-6">
                 <p className="font-display text-lg font-medium text-front-ink">Value by category</p>
-                <p className="mb-5 text-xs text-front-muted">Current stock quantity × unit price</p>
+                <p className="mb-5 text-xs text-front-muted">Current stock quantity × average cost</p>
                 <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={stockValuation.by_category} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 0 }}>

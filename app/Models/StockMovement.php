@@ -17,6 +17,7 @@ class StockMovement extends Model
         'related_branch_id',
         'type',
         'quantity_delta',
+        'unit_cost',
         'reason',
         'notes',
         'user_id',

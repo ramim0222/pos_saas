@@ -95,22 +95,26 @@ export default function StockTable({ rows, onAdjust, onTransfer, onViewHistory }
                                 </td>
                                 <td className="px-4 py-3">
                                     <div className="flex items-center justify-end gap-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => onAdjust(row)}
-                                            aria-label={`Adjust stock for ${row.name}`}
-                                            className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
-                                        >
-                                            <SlidersHorizontal size={14} />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => onTransfer(row)}
-                                            aria-label={`Transfer stock for ${row.name}`}
-                                            className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
-                                        >
-                                            <ArrowLeftRight size={14} />
-                                        </button>
+                                        {onAdjust && (
+                                            <button
+                                                type="button"
+                                                onClick={() => onAdjust(row)}
+                                                aria-label={`Adjust stock for ${row.name}`}
+                                                className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
+                                            >
+                                                <SlidersHorizontal size={14} />
+                                            </button>
+                                        )}
+                                        {onTransfer && (
+                                            <button
+                                                type="button"
+                                                onClick={() => onTransfer(row)}
+                                                aria-label={`Transfer stock for ${row.name}`}
+                                                className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
+                                            >
+                                                <ArrowLeftRight size={14} />
+                                            </button>
+                                        )}
                                         <button
                                             type="button"
                                             onClick={() => onViewHistory(row)}

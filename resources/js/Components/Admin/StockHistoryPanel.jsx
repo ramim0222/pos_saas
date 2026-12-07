@@ -15,6 +15,8 @@ const TYPE_META = {
     sale: { icon: ArrowUpRight, label: "Sale" },
     sale_refund: { icon: ArrowDownLeft, label: "Refund" },
     sale_void: { icon: ArrowDownLeft, label: "Void" },
+    stock_count: { icon: ArrowUpRight, label: "Stock count" },
+    reconciliation: { icon: ArrowUpRight, label: "Balance brought forward" },
 };
 
 const TYPE_FILTERS = [
@@ -22,6 +24,7 @@ const TYPE_FILTERS = [
     { value: "adjustment", label: "Adjustments" },
     { value: "transfer_in", label: "Transfers in" },
     { value: "transfer_out", label: "Transfers out" },
+    { value: "stock_count", label: "Counts" },
 ];
 
 export default function StockHistoryPanel({ history, filterProduct, onClearFilter }) {

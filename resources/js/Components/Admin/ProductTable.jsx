@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import {
     ArrowUpDown,
+    Barcode,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
@@ -78,6 +79,7 @@ export default function ProductTable({
     onDelete,
     onBulkDelete,
     onBulkCategoryChange,
+    onPrintLabels,
     sort,
     direction,
     onSort,
@@ -125,8 +127,16 @@ export default function ProductTable({
                     </select>
                     <button
                         type="button"
+                        onClick={onPrintLabels}
+                        className="ml-auto flex items-center gap-1.5 rounded-full border border-front-line px-3 py-1.5 text-xs font-medium text-front-ink hover:border-front-accent"
+                    >
+                        <Barcode size={13} />
+                        Print labels
+                    </button>
+                    <button
+                        type="button"
                         onClick={onBulkDelete}
-                        className="ml-auto flex items-center gap-1.5 rounded-full border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-400/10"
+                        className="flex items-center gap-1.5 rounded-full border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-400/10"
                     >
                         <Trash2 size={13} />
                         Delete selected

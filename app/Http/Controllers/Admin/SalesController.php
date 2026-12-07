@@ -3,12 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Branch;
 use App\Models\Sale;
 use App\Models\SaleItem;
-use App\Models\StockLevel;
-use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\StockService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\CsvSafe;
@@ -17,7 +15,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -57,56 +54,47 @@ class SalesController extends Controller
 
     public function refund(Request $request, Sale $sale): RedirectResponse
     {
-        BranchAccess::authorize($sale->branch_id);
-
-        if ($sale->status !== 'completed') {
-            throw ValidationException::withMessages(['status' => 'Only completed sales can be refunded.']);
-        }
-
-        $validated = $request->validate([
-            'reason' => ['required', 'string', 'max:255'],
-        ]);
-
-        DB::transaction(function () use ($sale, $validated) {
-            $this->restoreStock($sale, 'sale_refund', $validated['reason']);
-
-            $sale->update([
-                'status' => 'refunded',
-                'refund_reason' => $validated['reason'],
-                'refunded_at' => now(),
-            ]);
-        });
-
-        Activity::log('sale.refund', "Refunded {$sale->sale_number}: {$validated['reason']}");
-
-        return back()->with('status', 'sale-refunded');
+        return $this->reverse($request, $sale, 'refund');
     }
 
     public function void(Request $request, Sale $sale): RedirectResponse
     {
-        BranchAccess::authorize($sale->branch_id);
+        return $this->reverse($request, $sale, 'void');
+    }
 
-        if ($sale->status !== 'completed') {
-            throw ValidationException::withMessages(['status' => 'Only completed sales can be voided.']);
-        }
+    /** Refund or void a completed sale and put its items back on the shelf. */
+    private function reverse(Request $request, Sale $sale, string $action): RedirectResponse
+    {
+        BranchAccess::authorize($sale->branch_id);
 
         $validated = $request->validate([
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        DB::transaction(function () use ($sale, $validated) {
-            $this->restoreStock($sale, 'sale_void', $validated['reason']);
+        DB::transaction(function () use ($sale, $validated, $action) {
+            // Lock the sale so a double click can't return the stock twice (B22).
+            $locked = Sale::whereKey($sale->id)->lockForUpdate()->with('items')->firstOrFail();
 
-            $sale->update([
-                'status' => 'voided',
-                'void_reason' => $validated['reason'],
-                'voided_at' => now(),
-            ]);
+            if ($locked->status !== 'completed') {
+                throw ValidationException::withMessages(['status' => $action === 'refund' ? 'Only completed sales can be refunded.' : 'Only completed sales can be voided.']);
+            }
+
+            foreach ($locked->items as $item) {
+                StockService::change($item->product_id, $item->variant_id, $locked->branch_id, (int) $item->quantity, "sale_{$action}", [
+                    'reason' => $validated['reason'],
+                    'notes' => ($action === 'void' ? 'Void' : 'Refund')." for {$locked->sale_number}",
+                ]);
+            }
+
+            $locked->update($action === 'refund'
+                ? ['status' => 'refunded', 'refund_reason' => $validated['reason'], 'refunded_at' => now()]
+                : ['status' => 'voided', 'void_reason' => $validated['reason'], 'voided_at' => now()]);
         });
 
-        Activity::log('sale.void', "Voided {$sale->sale_number}: {$validated['reason']}");
+        $verb = $action === 'refund' ? 'Refunded' : 'Voided';
+        Activity::log("sale.{$action}", "{$verb} {$sale->sale_number}: {$validated['reason']}");
 
-        return back()->with('status', 'sale-voided');
+        return back()->with('status', $action === 'refund' ? 'sale-refunded' : 'sale-voided');
     }
 
     public function export(Request $request): StreamedResponse
@@ -165,28 +153,6 @@ class SalesController extends Controller
             'method' => $method,
             'search' => $search,
         ]];
-    }
-
-    private function restoreStock(Sale $sale, string $movementType, string $reason): void
-    {
-        foreach ($sale->items as $item) {
-            $level = StockLevel::firstOrCreate(
-                ['product_id' => $item->product_id, 'variant_id' => $item->variant_id, 'branch_id' => $sale->branch_id],
-                ['quantity' => 0],
-            );
-            $level->increment('quantity', $item->quantity);
-
-            StockMovement::create([
-                'product_id' => $item->product_id,
-                'variant_id' => $item->variant_id,
-                'branch_id' => $sale->branch_id,
-                'type' => $movementType,
-                'quantity_delta' => $item->quantity,
-                'reason' => $reason,
-                'notes' => ($movementType === 'sale_void' ? 'Void' : 'Refund')." for {$sale->sale_number}",
-                'user_id' => request()->user()?->id,
-            ]);
-        }
     }
 
     private function transform(Sale $sale): array
