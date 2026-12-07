@@ -95,6 +95,7 @@ export default function Index({ search: initialSearch, customers, groups }) {
                 groups={groups}
                 onEdit={openEdit}
                 onAdjustPoints={can("customers.points") ? (customer) => setPointsCustomer(customer) : undefined}
+                canCollectDue={can("customers.manage")}
             />
 
             <AdjustPointsModal open={Boolean(pointsCustomer)} onClose={() => setPointsCustomer(null)} customer={pointsCustomer} />

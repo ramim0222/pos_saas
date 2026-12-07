@@ -7,10 +7,15 @@ use App\Models\Customer;
 use App\Models\CustomerGroup;
 use App\Models\LoyaltyLedgerEntry;
 use App\Models\Sale;
+use App\Services\SaleService;
+use App\Services\ShiftService;
 use App\Support\Activity;
 use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -75,19 +80,43 @@ class CustomerController extends Controller
 
         $delta = $validated['type'] === 'redeemed' ? -$validated['points'] : $validated['points'];
 
-        LoyaltyLedgerEntry::create([
-            'customer_id' => $customer->id,
-            'type' => $validated['type'],
-            'points' => $delta,
-            'reason' => $validated['reason'],
-            'created_by' => $request->user()?->id,
-        ]);
+        // Balance and ledger change together, and a balance never goes below
+        // zero, so the ledger always adds up to the balance (B35).
+        DB::transaction(function () use ($customer, $delta, $validated, $request) {
+            $locked = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
+            if ($locked->loyalty_points + $delta < 0) {
+                throw ValidationException::withMessages(['points' => "{$locked->name} has only {$locked->loyalty_points} points."]);
+            }
 
-        $customer->update(['loyalty_points' => max(0, $customer->loyalty_points + $delta)]);
+            LoyaltyLedgerEntry::create([
+                'customer_id' => $locked->id,
+                'type' => $validated['type'],
+                'points' => $delta,
+                'reason' => $validated['reason'],
+                'created_by' => $request->user()?->id,
+            ]);
+            $locked->update(['loyalty_points' => $locked->loyalty_points + $delta]);
+        });
 
         Activity::log('customer.points', "Changed {$customer->name}'s points by {$delta}: {$validated['reason']}");
 
         return back()->with('status', 'points-adjusted');
+    }
+
+    /** Record a customer paying off what they owe (baki). */
+    public function collectDue(Request $request, Customer $customer): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'method' => ['required', Rule::in(SaleService::MONEY_METHODS)],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        SaleService::collectDue($customer, (float) $validated['amount'], $validated['method'], $request->user(),
+            ShiftService::current($request->user()), $validated['notes'] ?? null);
+        Activity::log('customer.due', "Collected {$validated['amount']} from {$customer->name} ({$validated['method']})");
+
+        return back()->with('status', 'Payment recorded.');
     }
 
     private function validateCustomer(Request $request): array
@@ -114,9 +143,11 @@ class CustomerController extends Controller
             'address' => $customer->address,
             'notes' => $customer->notes,
             'group' => $customer->group ? ['id' => $customer->group->id, 'name' => $customer->group->name, 'discount_percent' => (float) $customer->group->discount_percent] : null,
-            'total_orders' => $customer->sales->count(),
-            'total_spend' => (float) $customer->sales->whereIn('status', ['completed', 'refunded'])->sum('total'),
+            'total_orders' => $customer->sales->where('status', 'completed')->count(),
+            // What they actually spent: refunds come off and voids never count (B34).
+            'total_spend' => round($customer->sales->where('status', 'completed')->sum(fn (Sale $s) => $s->netTotal()), 2),
             'loyalty_points' => $customer->loyalty_points,
+            'due_balance' => (float) $customer->due_balance,
             'last_purchase_at' => $lastSale?->sold_at?->format('d M Y'),
             'purchase_history' => $customer->sales->sortByDesc('sold_at')->values()->map(fn (Sale $sale) => [
                 'id' => $sale->id,

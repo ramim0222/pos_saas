@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToStore;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Customer extends Model
 {
@@ -19,7 +20,18 @@ class Customer extends Model
         'address',
         'notes',
         'loyalty_points',
+        'due_balance',
     ];
+
+    protected function casts(): array
+    {
+        return ['due_balance' => 'decimal:2'];
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(CustomerPayment::class);
+    }
 
     public function sales(): HasMany
     {
@@ -43,6 +55,7 @@ class Customer extends Model
 
     public function getTotalSpendAttribute(): float
     {
-        return (float) $this->sales()->whereIn('status', ['completed', 'refunded'])->sum('total');
+        // What they actually spent: refunds come off, voided sales never count (B34).
+        return (float) $this->sales()->where('status', 'completed')->sum(DB::raw('total - refunded_total'));
     }
 }

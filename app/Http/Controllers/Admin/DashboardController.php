@@ -124,7 +124,7 @@ class DashboardController extends Controller
         $row = $this->inBranches(Sale::query())
             ->where('status', 'completed')
             ->whereBetween('sold_at', [$from, $to])
-            ->selectRaw('coalesce(sum(total), 0) as revenue, count(*) as sales_count')
+            ->selectRaw('coalesce(sum(total - refunded_total), 0) as revenue, count(*) as sales_count')
             ->first();
 
         return [
@@ -152,9 +152,9 @@ class DashboardController extends Controller
         $byDay = $this->inBranches(Sale::query())
             ->where('status', 'completed')
             ->whereBetween('sold_at', [$from, $today->endOfDay()])
-            ->get(['sold_at', 'total'])
+            ->get(['sold_at', 'total', 'refunded_total'])
             ->groupBy(fn (Sale $sale) => $sale->sold_at->toDateString())
-            ->map(fn ($sales) => (float) $sales->sum('total'));
+            ->map(fn ($sales) => (float) $sales->sum(fn (Sale $s) => $s->netTotal()));
 
         $series = [];
         for ($date = $from; $date->lte($today); $date = $date->addDay()) {

@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\CustomerGroupController as AdminCustomerGroupController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
+use App\Http\Controllers\Admin\PosController as AdminPosController;
+use App\Http\Controllers\Admin\ShiftController as AdminShiftController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\PurchaseOrderController as AdminPurchaseOrderController;
 use App\Http\Controllers\Admin\ReportsController as AdminReportsController;
@@ -133,11 +135,41 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store']
     Route::prefix('sales')->name('sales.')->group(function () {
         Route::get('/', [AdminSalesController::class, 'index'])->name('index')->middleware('can:sales.view');
         Route::get('/export', [AdminSalesController::class, 'export'])->name('export')->middleware('can:sales.export');
+        Route::get('/{sale}/receipt', [AdminSalesController::class, 'receipt'])->name('receipt')->middleware('can:sales.view');
 
         Route::middleware('can:sales.refund')->group(function () {
             Route::post('/{sale}/refund', [AdminSalesController::class, 'refund'])->name('refund');
             Route::post('/{sale}/void', [AdminSalesController::class, 'void'])->name('void');
         });
+    });
+
+    // The till. Pricing, checkout, customers, held carts and returns answer in JSON.
+    Route::prefix('pos')->name('pos.')->middleware('can:pos.use')->controller(AdminPosController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/shift', 'openShift')->name('shift.open');
+        Route::post('/shift/cash', 'cash')->name('shift.cash');
+        Route::post('/shift/close', 'closeShift')->name('shift.close');
+        Route::post('/quote', 'quote')->name('quote');
+        Route::post('/checkout', 'checkout')->name('checkout');
+        Route::get('/customers', 'customers')->name('customers');
+        Route::post('/customers', 'storeCustomer')->name('customers.store');
+        Route::post('/customers/{customer}/due', 'collectDue')->name('customers.due');
+        Route::post('/held', 'hold')->name('held.store');
+        Route::post('/held/{heldCart}/resume', 'resume')->name('held.resume');
+        Route::delete('/held/{heldCart}', 'discardHeld')->name('held.destroy');
+        Route::get('/sales/find', 'findSale')->name('sales.find');
+
+        Route::middleware('can:sales.refund')->group(function () {
+            Route::post('/sales/{sale}/return', 'returnItems')->name('sales.return');
+            Route::post('/sales/{sale}/exchange', 'exchange')->name('sales.exchange');
+        });
+    });
+
+    Route::prefix('shifts')->name('shifts.')->controller(AdminShiftController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('can:shifts.view');
+        // Cashiers can open their own report; the controller checks whose shift it is.
+        Route::get('/{shift}/report', 'report')->name('report')->middleware('can:pos.use');
+        Route::post('/{shift}/close', 'close')->name('close')->middleware('can:shifts.manage');
     });
 
     Route::prefix('customers')->name('customers.')->group(function () {
@@ -148,6 +180,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store']
             Route::put('/{customer}', [AdminCustomerController::class, 'update'])->name('update');
         });
         Route::post('/{customer}/points', [AdminCustomerController::class, 'adjustPoints'])->name('points')->middleware('can:customers.points');
+        Route::post('/{customer}/due', [AdminCustomerController::class, 'collectDue'])->name('due')->middleware('can:customers.manage');
 
         Route::prefix('groups')->name('groups.')->middleware('can:customers.groups')->group(function () {
             Route::post('/', [AdminCustomerGroupController::class, 'store'])->name('store');
@@ -187,6 +220,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store']
         Route::post('/profile', [AdminSettingsController::class, 'updateProfile'])->name('profile');
         Route::post('/receipt', [AdminSettingsController::class, 'updateReceipt'])->name('receipt');
         Route::post('/tax', [AdminSettingsController::class, 'updateTax'])->name('tax');
+        Route::post('/loyalty', [AdminSettingsController::class, 'updateLoyalty'])->name('loyalty');
         Route::post('/localization', [AdminSettingsController::class, 'updateLocalization'])->name('localization');
         Route::post('/notifications', [AdminSettingsController::class, 'updateNotifications'])->name('notifications');
         Route::get('/export', [AdminSettingsController::class, 'exportData'])->name('export');

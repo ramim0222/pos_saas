@@ -7,6 +7,7 @@ import SettingsTabs from "@/Components/Admin/SettingsTabs";
 import StoreProfileSection from "@/Components/Admin/StoreProfileSection";
 import ReceiptSection from "@/Components/Admin/ReceiptSection";
 import TaxSection from "@/Components/Admin/TaxSection";
+import LoyaltySection from "@/Components/Admin/LoyaltySection";
 import LocalizationSection from "@/Components/Admin/LocalizationSection";
 import DataBackupSection from "@/Components/Admin/DataBackupSection";
 import NotificationsSection from "@/Components/Admin/NotificationsSection";
@@ -34,6 +35,7 @@ export default function Index({ settings, notifications }) {
                     {section === "profile" && <StoreProfileSection settings={settings} />}
                     {section === "receipt" && <ReceiptSection settings={settings} />}
                     {section === "tax" && <TaxSection settings={settings} />}
+                    {section === "loyalty" && <LoyaltySection settings={settings} />}
                     {section === "localization" && <LocalizationSection settings={settings} />}
                     {section === "data" && <DataBackupSection settings={settings} />}
                     {section === "notifications" && <NotificationsSection notifications={notifications} />}

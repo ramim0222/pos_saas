@@ -11,7 +11,9 @@ use App\Models\SalePayment;
 use App\Models\StockLevel;
 use App\Services\StockService;
 use App\Models\User;
+use App\Support\CurrentStore;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
@@ -103,6 +105,7 @@ class SalesSeeder extends Seeder
                 'discount_total' => array_sum(array_column($items, 'discount')),
                 'tax_total' => $taxTotal,
                 'total' => $total,
+                'refunded_total' => $status === 'refunded' ? $total : 0,
                 'status' => $status,
                 'void_reason' => $status === 'voided' ? 'Cashier entry error — items re-rung' : null,
                 'refund_reason' => $status === 'refunded' ? 'Customer returned item(s), unopened' : null,
@@ -123,7 +126,10 @@ class SalesSeeder extends Seeder
                     'unit_cost' => $item['product']->cost_price,
                     'discount' => $item['discount'],
                     'tax' => round($item['line_total'] * 0.05, 2),
+                    'tax_rate' => 5,
                     'line_total' => $item['line_total'],
+                    'refunded_quantity' => $status === 'refunded' ? $item['quantity'] : 0,
+                    'refunded_amount' => $status === 'refunded' ? round($item['line_total'] * 1.05, 2) : 0,
                 ]);
 
                 $sold = StockService::change($item['product']->id, null, $branch->id, -$item['quantity'], 'sale', [
@@ -159,5 +165,8 @@ class SalesSeeder extends Seeder
                 }
             }
         }
+
+        // The till numbers its sales after the demo ones.
+        DB::table('stores')->where('id', CurrentStore::id())->update(['sale_counter' => $saleNumber - 1]);
     }
 }

@@ -79,6 +79,9 @@ export default function CustomerTable({ customers, onView, onEdit }) {
                             <td className="px-4 py-3 text-sm text-front-ink/90 tabular-figures">{customer.total_orders}</td>
                             <td className="px-4 py-3 text-sm font-medium text-front-ink/90 tabular-figures">
                                 ৳ {customer.total_spend.toLocaleString("en-US")}
+                                {customer.due_balance > 0 && (
+                                    <span className="block text-xs font-normal text-front-accent">owes ৳ {customer.due_balance.toLocaleString("en-US")}</span>
+                                )}
                             </td>
                             <td className="px-4 py-3 text-sm tabular-figures">
                                 <span className="flex items-center gap-1 font-medium text-front-accent">

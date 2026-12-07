@@ -20,6 +20,7 @@ export default function ReceiptSection({ settings }) {
     const [logoEnabled, setLogoEnabled] = useState(settings.receipt_logo_enabled);
     const [header, setHeader] = useState(settings.receipt_header ?? "");
     const [footer, setFooter] = useState(settings.receipt_footer ?? "");
+    const [paper, setPaper] = useState(settings.receipt_paper ?? "80");
     const [debounced, setDebounced] = useState({ header, footer, logoEnabled });
     const [processing, setProcessing] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -53,7 +54,7 @@ export default function ReceiptSection({ settings }) {
 
         router.post(
             route("admin.settings.receipt"),
-            { receipt_logo_enabled: logoEnabled, receipt_header: header, receipt_footer: footer },
+            { receipt_logo_enabled: logoEnabled, receipt_header: header, receipt_footer: footer, receipt_paper: paper },
             {
                 preserveScroll: true,
                 onFinish: () => setProcessing(false),
@@ -88,6 +89,27 @@ export default function ReceiptSection({ settings }) {
                             <p className="text-xs text-front-muted">Prints your store logo above the header text</p>
                         </div>
                         <Toggle checked={logoEnabled} onChange={setLogoEnabled} label="Toggle logo on receipt" />
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
+                        <div>
+                            <p className="text-sm font-medium text-front-ink">Paper width</p>
+                            <p className="text-xs text-front-muted">Match your receipt printer's roll</p>
+                        </div>
+                        <div className="inline-flex rounded-full border border-front-line p-1" role="radiogroup" aria-label="Paper width">
+                            {["58", "80"].map((size) => (
+                                <button
+                                    key={size}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={paper === size}
+                                    onClick={() => setPaper(size)}
+                                    className={`rounded-full px-3.5 py-1 text-sm font-medium ${paper === size ? "bg-front-accent text-front-accent-ink" : "text-front-muted hover:text-front-ink"}`}
+                                >
+                                    {size} mm
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
                     <div>

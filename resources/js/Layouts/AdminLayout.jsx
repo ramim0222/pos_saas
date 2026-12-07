@@ -13,6 +13,8 @@ import {
     Building2,
     Settings,
     Tags,
+    ShoppingCart,
+    Clock,
 } from "lucide-react";
 
 import Sidebar from "@/Components/Admin/Sidebar";
@@ -21,11 +23,13 @@ import Toaster from "@/Components/Admin/Toaster";
 
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, can: "dashboard.view" },
+    { label: "Till (POS)", href: "/admin/pos", icon: ShoppingCart, can: "pos.use" },
     { label: "Products", href: "/admin/products", icon: Package, can: "products.view" },
     { label: "Catalog", href: "/admin/catalog", icon: Tags, can: "products.manage" },
     { label: "Inventory", href: "/admin/inventory", icon: Boxes, can: "inventory.view" },
     { label: "Purchases", href: "/admin/purchases", icon: ClipboardList, can: "purchases.view" },
     { label: "Sales", href: "/admin/sales", icon: Receipt, can: "sales.view" },
+    { label: "Shifts", href: "/admin/shifts", icon: Clock, can: "shifts.view" },
     { label: "Customers", href: "/admin/customers", icon: Users, can: "customers.view" },
     { label: "Reports", href: "/admin/reports", icon: BarChart3, can: "reports.view" },
     { label: "Billing", href: "/admin/billing", icon: Wallet, can: "billing.manage" },

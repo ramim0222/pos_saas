@@ -4,13 +4,8 @@ import gsap from "gsap";
 import { Eye } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
+import { METHOD_LABELS } from "@/lib/money";
 
-const METHOD_LABELS = {
-    cash: "Cash",
-    card: "Card",
-    bkash: "bKash",
-    nagad: "Nagad",
-};
 
 export default function SalesTable({ sales, onView }) {
     const rootRef = useRef(null);

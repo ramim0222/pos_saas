@@ -33,10 +33,21 @@ function team(): array
             $member->branches()->attach($north->id);
         }
 
-        $sale = fn (Branch $branch, string $number) => Sale::create([
-            'sale_number' => $number, 'branch_id' => $branch->id, 'cashier_id' => $owner->id,
-            'subtotal' => 100, 'discount_total' => 0, 'tax_total' => 0, 'total' => 100, 'status' => 'completed', 'sold_at' => now(),
+        $product = \App\Models\Product::create([
+            'name' => 'Soap', 'sku' => 'SOAP', 'unit_type' => 'pcs', 'tax_class' => 'zero', 'status' => 'active', 'price' => 100, 'reorder_point' => 1,
         ]);
+        $sale = function (Branch $branch, string $number) use ($owner, $product) {
+            $sale = Sale::create([
+                'sale_number' => $number, 'branch_id' => $branch->id, 'cashier_id' => $owner->id,
+                'subtotal' => 100, 'discount_total' => 0, 'tax_total' => 0, 'total' => 100, 'status' => 'completed', 'sold_at' => now(),
+            ]);
+            \App\Models\SaleItem::create([
+                'sale_id' => $sale->id, 'product_id' => $product->id, 'quantity' => 1, 'unit_price' => 100,
+                'discount' => 0, 'tax' => 0, 'line_total' => 100,
+            ]);
+
+            return $sale;
+        };
 
         return [
             'store' => $store, 'north' => $north, 'south' => $south,
@@ -79,7 +90,7 @@ test('people who cannot see the dashboard are sent to their first allowed page',
     $t = team();
 
     $this->actingAs($t['owner'])->get(route('admin.dashboard'))->assertOk();
-    $this->actingAs($t['cashier'])->get(route('admin.dashboard'))->assertRedirect(route('admin.sales.index'));
+    $this->actingAs($t['cashier'])->get(route('admin.dashboard'))->assertRedirect(route('admin.pos.index'));
     $this->actingAs($t['stock'])->get(route('admin.dashboard'))->assertRedirect(route('admin.inventory.index'));
 });
 

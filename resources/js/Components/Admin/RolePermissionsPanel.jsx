@@ -12,20 +12,20 @@ const ROLES = [
     {
         name: "Manager",
         summary: "Runs day-to-day operations across assigned branches.",
-        access: ["Dashboard & reports", "Products & inventory", "Sales, purchases & customers", "Staff (view only)"],
+        access: ["Dashboard & reports", "Till, shifts & drawer counts", "Refunds, voids & exchanges", "Products & inventory", "Sales, purchases & customers", "Staff (view only)"],
         restricted: ["Billing & subscription", "Store settings"],
     },
     {
         name: "Cashier",
-        summary: "Handles the POS counter and customer-facing sales.",
-        access: ["Sales & POS", "Customer lookup"],
-        restricted: ["Inventory & purchases", "Reports", "Billing & subscription", "Staff & settings"],
+        summary: "Runs the till: opens and closes their own shift and sells.",
+        access: ["Till (POS), opens straight to it", "Their own shift and drawer count", "Sales list & receipt reprints", "Customers, including collecting dues"],
+        restricted: ["Refunds, voids & exchanges", "Inventory & purchases", "Reports", "Billing & subscription", "Staff & settings"],
     },
     {
         name: "Inventory Staff",
         summary: "Keeps stock accurate — receiving, adjustments, transfers.",
         access: ["Products & inventory", "Purchase orders (view & receive)"],
-        restricted: ["Sales & POS", "Billing & subscription", "Staff & settings"],
+        restricted: ["Till (POS) & sales", "Billing & subscription", "Staff & settings"],
     },
 ];
 

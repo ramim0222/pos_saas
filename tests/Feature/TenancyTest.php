@@ -47,6 +47,8 @@ function storeWithData(string $tag): array
 
         $supplier = Supplier::create(['name' => "{$tag} Supplier", 'is_active' => true]);
         $brand = \App\Models\Brand::create(['name' => "{$tag} Brand"]);
+        $shift = \App\Models\Shift::create(['branch_id' => $branch->id, 'user_id' => $owner->id, 'opening_float' => 0, 'opened_at' => now()]);
+        $held = \App\Models\HeldCart::create(['branch_id' => $branch->id, 'user_id' => $owner->id, 'payload' => ['items' => []]]);
         $po = PurchaseOrder::create([
             'po_number' => 'PO-0001', 'supplier_id' => $supplier->id, 'branch_id' => $branch->id,
             'created_by' => $owner->id, 'status' => 'sent', 'order_date' => now(), 'total_amount' => 500,
@@ -71,7 +73,7 @@ function storeWithData(string $tag): array
 
         Subscription::current();
 
-        return compact('store', 'owner', 'staff', 'branch', 'other', 'product', 'variant', 'supplier', 'po', 'poItem', 'group', 'customer', 'sale', 'transfer', 'brand');
+        return compact('store', 'owner', 'staff', 'branch', 'other', 'product', 'variant', 'supplier', 'po', 'poItem', 'group', 'customer', 'sale', 'transfer', 'brand', 'shift', 'held');
     });
 }
 
@@ -88,6 +90,7 @@ test('every admin URL that takes an ID returns 404 for another store\'s record',
         'supplier' => $b['supplier'], 'sale' => $b['sale'], 'staff' => $b['staff'],
         // Catalog routes take a list type plus an id; store B's brand must 404.
         'type' => 'brands', 'id' => $b['brand'],
+        'shift' => $b['shift'], 'heldCart' => $b['held'],
     ];
 
     $checked = 0;

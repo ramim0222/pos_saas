@@ -39,7 +39,8 @@ class ReportsController extends Controller
 
         $completed = $sales->where('status', 'completed');
         $refunded = $sales->where('status', 'refunded');
-        $items = $completed->flatMap->items;
+        // Lines as they stand after partial refunds: returned units no longer count.
+        $items = self::keptItems($completed);
 
         $costs = new ItemCosts;
         $productLookup = Product::with('stockLevels')->get()->keyBy('id');
@@ -77,9 +78,10 @@ class ReportsController extends Controller
             fputcsv($handle, ['Sale #', 'Date', 'Branch', 'Cashier', 'Revenue (excl. tax)', 'COGS', 'Gross profit', 'Cost missing']);
 
             foreach ($sales as $sale) {
-                $cogs = $sale->items->sum(fn ($item) => ($costs->of($item) ?? 0) * $item->quantity);
-                $revenue = (float) $sale->items->sum('line_total');
-                $missing = $sale->items->contains(fn ($item) => $costs->of($item) === null);
+                $kept = self::keptItems(collect([$sale]));
+                $cogs = $kept->sum(fn ($item) => ($costs->of($item) ?? 0) * $item->quantity);
+                $revenue = (float) $kept->sum('line_total');
+                $missing = $kept->contains(fn ($item) => $costs->of($item) === null);
                 fputcsv($handle, CsvSafe::row([
                     $sale->sale_number,
                     $sale->sold_at->format('Y-m-d H:i'),
@@ -107,20 +109,24 @@ class ReportsController extends Controller
             $key = $cursor->format('Y-m-d');
             $daySales = $byDay->get($key, collect());
             $count = $daySales->count();
+            $dayTotal = $daySales->sum(fn (Sale $s) => $s->netTotal());
             $trend[] = [
                 'date' => $cursor->format('M j'),
-                'revenue' => round((float) $daySales->sum('total'), 2),
+                'revenue' => round((float) $dayTotal, 2),
                 'transactions' => $count,
-                'aov' => $count > 0 ? round($daySales->sum('total') / $count, 2) : 0,
+                'aov' => $count > 0 ? round($dayTotal / $count, 2) : 0,
             ];
             $cursor->addDay();
         }
 
+        // Revenue is what customers kept: partial refunds come off their sale.
+        $revenue = $completed->sum(fn (Sale $s) => $s->netTotal());
+
         return [
-            'total_revenue' => round((float) $completed->sum('total'), 2),
+            'total_revenue' => round((float) $revenue, 2),
             'total_transactions' => $completed->count(),
-            'average_order_value' => $completed->count() > 0 ? round($completed->sum('total') / $completed->count(), 2) : 0,
-            'total_refunds' => round((float) $refunded->sum('total'), 2),
+            'average_order_value' => $completed->count() > 0 ? round($revenue / $completed->count(), 2) : 0,
+            'total_refunds' => round((float) $completed->sum('refunded_total') + (float) $refunded->sum('refunded_total'), 2),
             'trend' => $trend,
         ];
     }
@@ -162,7 +168,7 @@ class ReportsController extends Controller
         while ($cursor->lte($end)) {
             $key = $cursor->format('Y-m-d');
             $daySales = $byDayItems->get($key, collect());
-            $dayItems = $daySales->flatMap->items;
+            $dayItems = self::keptItems($daySales);
             // Same basis as the headline: line totals, excluding tax.
             $dayRevenue = (float) $dayItems->sum('line_total');
             $dayCogs = $dayItems->sum(fn ($item) => ($costs->of($item) ?? 0) * $item->quantity);
@@ -238,7 +244,7 @@ class ReportsController extends Controller
         $rows = $byCashier->map(function ($sales, $cashierId) use ($refundsByCashier) {
             $cashier = $sales->first()->cashier;
             $count = $sales->count();
-            $total = (float) $sales->sum('total');
+            $total = (float) $sales->sum(fn (Sale $s) => $s->netTotal());
             $seed = $cashierId ? (int) $cashierId : 1;
 
             return [
@@ -247,12 +253,37 @@ class ReportsController extends Controller
                 'transactions' => $count,
                 'total_sales' => round($total, 2),
                 'average_order_value' => $count > 0 ? round($total / $count, 2) : 0,
-                'refunds' => $refundsByCashier->get($cashierId, collect())->count(),
+                'refunds' => $refundsByCashier->get($cashierId, collect())->count() + $sales->filter(fn (Sale $s) => $s->isPartlyRefunded())->count(),
                 'avg_service_minutes' => round(2.2 + (($seed * 37) % 100) / 100, 1),
             ];
         })->sortByDesc('total_sales')->values();
 
         return ['rows' => $rows];
+    }
+
+    /**
+     * Sale lines less what was refunded from them, scaled to the units kept.
+     * Unsaved copies: reports read them, nothing writes them back.
+     */
+    private static function keptItems($sales)
+    {
+        return $sales->flatMap->items->map(function ($item) {
+            $kept = $item->quantity - (int) $item->refunded_quantity;
+            if ($kept <= 0) {
+                return null;
+            }
+            if ($kept === (int) $item->quantity) {
+                return $item;
+            }
+
+            $copy = clone $item;
+            $share = $kept / $item->quantity;
+            $copy->quantity = $kept;
+            $copy->line_total = round((float) $item->line_total * $share, 2);
+            $copy->tax = round((float) $item->tax * $share, 2);
+
+            return $copy;
+        })->filter()->values();
     }
 
     /** Stock valued at average cost, not selling price (B28). */

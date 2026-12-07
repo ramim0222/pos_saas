@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\StoreSetting;
 use App\Models\User;
-use App\Services\StockService;
+use App\Services\SaleService;
+use App\Services\ShiftService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\CsvSafe;
@@ -15,8 +17,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -33,12 +35,14 @@ class SalesController extends Controller
             ->get();
 
         $summary = [
-            'total_sales' => (float) $sales->whereIn('status', ['completed'])->sum('total'),
-            'total_transactions' => $sales->count(),
+            // Completed sales less anything refunded from them since.
+            'total_sales' => round($sales->where('status', 'completed')->sum(fn (Sale $s) => $s->netTotal()), 2),
+            // Completed sales only: voided and fully refunded ones aren't transactions (B31).
+            'total_transactions' => $sales->where('status', 'completed')->count(),
             'average_order_value' => $sales->where('status', 'completed')->count() > 0
-                ? round($sales->where('status', 'completed')->avg('total'), 2)
+                ? round($sales->where('status', 'completed')->avg(fn (Sale $s) => $s->netTotal()), 2)
                 : 0,
-            'total_refunds' => (float) $sales->where('status', 'refunded')->sum('total'),
+            'total_refunds' => round((float) $sales->where('status', '!=', 'voided')->sum('refunded_total'), 2),
         ];
 
         $rows = $sales->map(fn (Sale $sale) => $this->transform($sale));
@@ -52,49 +56,100 @@ class SalesController extends Controller
         ]);
     }
 
+    /**
+     * Refund some or all of a sale. Without lines, everything not yet refunded
+     * goes back. Money returns the way it came in (see SaleService::refund).
+     */
     public function refund(Request $request, Sale $sale): RedirectResponse
     {
-        return $this->reverse($request, $sale, 'refund');
+        BranchAccess::authorize($sale->branch_id);
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+            'method' => ['nullable', Rule::in(SaleService::MONEY_METHODS)],
+            'restock' => ['nullable', 'boolean'],
+            'lines' => ['nullable', 'array'],
+            'lines.*.sale_item_id' => ['required', 'integer'],
+            'lines.*.quantity' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $lines = collect($validated['lines'] ?? $sale->items->map(fn (SaleItem $item) => [
+            'sale_item_id' => $item->id,
+            'quantity' => $item->refundableQuantity(),
+        ]))->filter(fn ($line) => $line['quantity'] > 0)->values()->all();
+
+        $refund = SaleService::refund($sale, $lines, $validated['method'] ?? 'cash', $validated['reason'], $request->user(),
+            ShiftService::current($request->user()), $validated['restock'] ?? true);
+        Activity::log('sale.refund', "Refunded {$refund->amount} on {$sale->sale_number}: {$validated['reason']}");
+
+        return back()->with('status', $sale->fresh()->status === 'refunded' ? 'sale-refunded' : 'Part of the sale was refunded.');
     }
 
     public function void(Request $request, Sale $sale): RedirectResponse
     {
-        return $this->reverse($request, $sale, 'void');
-    }
-
-    /** Refund or void a completed sale and put its items back on the shelf. */
-    private function reverse(Request $request, Sale $sale, string $action): RedirectResponse
-    {
         BranchAccess::authorize($sale->branch_id);
-
         $validated = $request->validate([
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        DB::transaction(function () use ($sale, $validated, $action) {
-            // Lock the sale so a double click can't return the stock twice (B22).
-            $locked = Sale::whereKey($sale->id)->lockForUpdate()->with('items')->firstOrFail();
+        SaleService::void($sale, $validated['reason'], $request->user(), ShiftService::current($request->user()));
+        Activity::log('sale.void', "Voided {$sale->sale_number}: {$validated['reason']}");
 
-            if ($locked->status !== 'completed') {
-                throw ValidationException::withMessages(['status' => $action === 'refund' ? 'Only completed sales can be refunded.' : 'Only completed sales can be voided.']);
-            }
+        return back()->with('status', 'sale-voided');
+    }
 
-            foreach ($locked->items as $item) {
-                StockService::change($item->product_id, $item->variant_id, $locked->branch_id, (int) $item->quantity, "sale_{$action}", [
-                    'reason' => $validated['reason'],
-                    'notes' => ($action === 'void' ? 'Void' : 'Refund')." for {$locked->sale_number}",
-                ]);
-            }
+    /** A printable 58 or 80 mm receipt; reprints come here too. */
+    public function receipt(Request $request, Sale $sale): Response
+    {
+        BranchAccess::authorize($sale->branch_id);
+        $sale->load(['branch', 'cashier:id,name', 'customer', 'items.product:id,name,sku', 'items.variant:id,name', 'payments', 'refunds']);
+        $settings = StoreSetting::current();
 
-            $locked->update($action === 'refund'
-                ? ['status' => 'refunded', 'refund_reason' => $validated['reason'], 'refunded_at' => now()]
-                : ['status' => 'voided', 'void_reason' => $validated['reason'], 'voided_at' => now()]);
-        });
-
-        $verb = $action === 'refund' ? 'Refunded' : 'Voided';
-        Activity::log("sale.{$action}", "{$verb} {$sale->sale_number}: {$validated['reason']}");
-
-        return back()->with('status', $action === 'refund' ? 'sale-refunded' : 'sale-voided');
+        return Inertia::render('Admin/Sales/Receipt', [
+            'sale' => [
+                'sale_number' => $sale->sale_number,
+                'sold_at' => $sale->sold_at->format('d M Y, g:i A'),
+                'status' => $sale->status,
+                'branch' => ['name' => $sale->branch?->name, 'address' => $sale->branch?->address, 'phone' => $sale->branch?->phone],
+                'cashier' => $sale->cashier?->name,
+                'customer' => $sale->customer ? [
+                    'name' => $sale->customer->name,
+                    'phone' => $sale->customer->phone,
+                    'points' => $sale->customer->loyalty_points,
+                    'due' => (float) $sale->customer->due_balance,
+                ] : null,
+                'items' => $sale->items->map(fn (SaleItem $item) => [
+                    'name' => $item->product?->name.($item->variant ? " — {$item->variant->name}" : ''),
+                    'quantity' => $item->quantity,
+                    'unit_price' => (float) $item->unit_price,
+                    'gross' => round((float) $item->unit_price * $item->quantity, 2),
+                    'discount' => (float) $item->discount,
+                    'tax' => (float) $item->tax,
+                    'tax_rate' => (float) $item->tax_rate,
+                    'refunded_quantity' => $item->refunded_quantity,
+                ]),
+                'discount_total' => (float) $sale->discount_total,
+                'tax_total' => (float) $sale->tax_total,
+                'total' => (float) $sale->total,
+                'payments' => $sale->payments->map(fn ($p) => ['method' => $p->method, 'amount' => (float) $p->amount]),
+                'amount_tendered' => $sale->amount_tendered !== null ? (float) $sale->amount_tendered : null,
+                'change_due' => (float) $sale->change_due,
+                'points_redeemed' => $sale->points_redeemed,
+                'points_earned' => $sale->points_earned,
+                'refunded_total' => (float) $sale->refunded_total,
+            ],
+            'store' => [
+                'name' => $settings->store_name,
+                'phone' => $settings->phone,
+                'address' => $settings->address,
+                'logo_url' => $settings->receipt_logo_enabled && $settings->logo_path ? Storage::disk('public')->url($settings->logo_path) : null,
+                'header' => $settings->receipt_header,
+                'footer' => $settings->receipt_footer,
+                'currency' => $settings->currency_symbol ?: '৳',
+                'tax_inclusive' => (bool) $settings->tax_inclusive,
+                'paper' => $settings->receipt_paper ?: '80',
+            ],
+            'autoPrint' => $request->boolean('print'),
+        ]);
     }
 
     public function export(Request $request): StreamedResponse
@@ -174,6 +229,13 @@ class SalesController extends Controller
             'tax_total' => (float) $sale->tax_total,
             'total' => (float) $sale->total,
             'status' => $sale->status,
+            'partly_refunded' => $sale->isPartlyRefunded(),
+            'refunded_total' => (float) $sale->refunded_total,
+            'due_amount' => (float) $sale->due_amount,
+            'points_redeemed' => $sale->points_redeemed,
+            'points_earned' => $sale->points_earned,
+            'change_due' => (float) $sale->change_due,
+            'receipt_url' => route('admin.sales.receipt', $sale),
             'void_reason' => $sale->void_reason,
             'refund_reason' => $sale->refund_reason,
             'voided_at' => $sale->voided_at?->format('d M Y, g:i A'),
@@ -188,6 +250,9 @@ class SalesController extends Controller
                 'discount' => (float) $item->discount,
                 'tax' => (float) $item->tax,
                 'line_total' => (float) $item->line_total,
+                'amount' => $item->gross(),
+                'refunded_quantity' => $item->refunded_quantity,
+                'returnable' => $item->refundableQuantity(),
             ]),
             'payments' => $sale->payments->map(fn ($p) => [
                 'method' => $p->method,

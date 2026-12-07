@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { router } from "@inertiajs/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -6,6 +6,7 @@ import { ArrowDownCircle, ArrowUpCircle, Pencil, Sliders, X } from "lucide-react
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import LoyaltyRing from "@/Components/Admin/LoyaltyRing";
+import { formatMoney, METHOD_LABELS } from "@/lib/money";
 
 const LEDGER_META = {
     earned: { icon: ArrowUpCircle, className: "text-front-green" },
@@ -13,7 +14,7 @@ const LEDGER_META = {
     adjusted: { icon: Sliders, className: "text-front-accent" },
 };
 
-export default function CustomerDetailPanel({ open, onClose, customer, groups, onEdit, onAdjustPoints }) {
+export default function CustomerDetailPanel({ open, onClose, customer, groups, onEdit, onAdjustPoints, canCollectDue = false }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
     const ledgerRef = useRef(null);
@@ -114,6 +115,8 @@ export default function CustomerDetailPanel({ open, onClose, customer, groups, o
                         </div>
                     </div>
 
+                    {customer.due_balance > 0 && <DueBlock key={customer.id} customer={customer} canCollect={canCollectDue} />}
+
                     <div>
                         <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">Purchase history</p>
                         {customer.purchase_history.length === 0 ? (
@@ -194,6 +197,81 @@ export default function CustomerDetailPanel({ open, onClose, customer, groups, o
                     </button>
                 </div>
             </div>
+        </div>
+    );
+}
+
+/** What the customer owes from sales put on their account, and a form to record a payment. */
+function DueBlock({ customer, canCollect }) {
+    const [amount, setAmount] = useState("");
+    const [method, setMethod] = useState("cash");
+    const [error, setError] = useState(null);
+    const [busy, setBusy] = useState(false);
+
+    const submit = (e) => {
+        e.preventDefault();
+        setError(null);
+        router.post(
+            route("admin.customers.due", customer.id),
+            { amount, method },
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+                onSuccess: () => setAmount(""),
+                onError: (errors) => setError(Object.values(errors)[0]),
+            },
+        );
+    };
+
+    return (
+        <div className="rounded-xl border border-front-accent/30 bg-front-accent/[0.06] px-5 py-4">
+            <div className="flex items-baseline justify-between gap-3">
+                <p className="text-sm text-front-ink">Owes on account</p>
+                <p className="font-display text-xl font-medium text-front-accent tabular-nums">{formatMoney(customer.due_balance)}</p>
+            </div>
+            {canCollect && (
+                <form onSubmit={submit} className="mt-3 flex flex-wrap items-center gap-2">
+                    <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        max={customer.due_balance}
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        placeholder="Amount paid"
+                        aria-label="Amount paid"
+                        className="w-36 rounded-lg border border-front-line bg-front-bg px-3 py-1.5 text-sm text-front-ink outline-none focus:border-front-accent"
+                    />
+                    <select
+                        value={method}
+                        onChange={(e) => setMethod(e.target.value)}
+                        aria-label="Paid by"
+                        className="rounded-lg border border-front-line bg-front-bg px-3 py-1.5 text-sm text-front-ink outline-none"
+                    >
+                        {["cash", "card", "bkash", "nagad"].map((m) => (
+                            <option key={m} value={m}>
+                                {METHOD_LABELS[m]}
+                            </option>
+                        ))}
+                    </select>
+                    <button
+                        type="button"
+                        onClick={() => setAmount(String(customer.due_balance))}
+                        className="text-xs text-front-muted underline hover:text-front-ink"
+                    >
+                        All of it
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={busy || !amount}
+                        className="ml-auto rounded-full bg-front-accent px-4 py-1.5 text-sm font-semibold text-front-accent-ink disabled:opacity-40"
+                    >
+                        Record payment
+                    </button>
+                    {error && <p className="w-full text-xs text-red-400">{error}</p>}
+                </form>
+            )}
         </div>
     );
 }

@@ -23,6 +23,10 @@ return [
         'purchases.manage' => ['owner', 'manager'],
         'purchases.receive' => ['owner', 'manager', 'inventory_staff'],
 
+        'pos.use' => ['owner', 'manager', 'cashier'],
+        'shifts.view' => ['owner', 'manager'],
+        'shifts.manage' => ['owner', 'manager'],
+
         'sales.view' => ['owner', 'manager', 'cashier'],
         'sales.export' => ['owner', 'manager'],
         'sales.refund' => ['owner', 'manager'],
@@ -46,6 +50,7 @@ return [
     // Where each role lands after signing in, in order of preference.
     'home' => [
         'dashboard.view' => 'admin.dashboard',
+        'pos.use' => 'admin.pos.index',
         'sales.view' => 'admin.sales.index',
         'inventory.view' => 'admin.inventory.index',
     ],

@@ -13,13 +13,23 @@ class Sale extends Model
 
     protected $fillable = [
         'sale_number',
+        'client_ref',
         'branch_id',
         'cashier_id',
+        'shift_id',
         'customer_id',
         'subtotal',
         'discount_total',
         'tax_total',
         'total',
+        'amount_tendered',
+        'change_due',
+        'due_amount',
+        'points_redeemed',
+        'points_value',
+        'points_earned',
+        'refunded_total',
+        'notes',
         'status',
         'void_reason',
         'refund_reason',
@@ -35,6 +45,11 @@ class Sale extends Model
             'discount_total' => 'decimal:2',
             'tax_total' => 'decimal:2',
             'total' => 'decimal:2',
+            'amount_tendered' => 'decimal:2',
+            'change_due' => 'decimal:2',
+            'due_amount' => 'decimal:2',
+            'points_value' => 'decimal:2',
+            'refunded_total' => 'decimal:2',
             'sold_at' => 'datetime',
             'refunded_at' => 'datetime',
             'voided_at' => 'datetime',
@@ -64,5 +79,26 @@ class Sale extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(SalePayment::class);
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(SaleRefund::class);
+    }
+
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    /** Total less what has been refunded: what this sale still counts for. */
+    public function netTotal(): float
+    {
+        return round((float) $this->total - (float) $this->refunded_total, 2);
+    }
+
+    public function isPartlyRefunded(): bool
+    {
+        return $this->status === 'completed' && (float) $this->refunded_total > 0;
     }
 }

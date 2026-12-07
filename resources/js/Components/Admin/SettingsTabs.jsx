@@ -1,12 +1,13 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { Bell, Building2, Coins, Database, Receipt, Store } from "lucide-react";
+import { Bell, Building2, Coins, Database, Receipt, Sparkles, Store } from "lucide-react";
 
 const SECTIONS = [
     { value: "profile", label: "Store Profile", icon: Store },
     { value: "receipt", label: "Receipt", icon: Receipt },
     { value: "tax", label: "Tax", icon: Building2 },
+    { value: "loyalty", label: "Loyalty", icon: Sparkles },
     { value: "localization", label: "Currency & Localization", icon: Coins },
     { value: "data", label: "Data & Backup", icon: Database },
     { value: "notifications", label: "Notifications", icon: Bell },

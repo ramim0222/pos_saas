@@ -82,6 +82,7 @@ class SettingsController extends Controller
             'receipt_logo_enabled' => ['required', 'boolean'],
             'receipt_header' => ['nullable', 'string', 'max:255'],
             'receipt_footer' => ['nullable', 'string', 'max:1000'],
+            'receipt_paper' => ['nullable', 'in:58,80'],
         ]);
 
         $this->currentSettings($request)->update($validated);
@@ -106,6 +107,21 @@ class SettingsController extends Controller
         Activity::log('settings.update', 'Updated tax settings');
 
         return back()->with('status', 'tax-updated');
+    }
+
+    public function updateLoyalty(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'loyalty_enabled' => ['required', 'boolean'],
+            'loyalty_spend_per_point' => ['required', 'numeric', 'min:1', 'max:1000000'],
+            'loyalty_point_value' => ['required', 'numeric', 'min:0.01', 'max:10000'],
+        ]);
+
+        $this->currentSettings($request)->update($validated);
+
+        Activity::log('settings.update', 'Updated loyalty settings');
+
+        return back()->with('status', 'Loyalty settings saved.');
     }
 
     public function updateLocalization(Request $request): RedirectResponse
@@ -204,6 +220,10 @@ class SettingsController extends Controller
             'receipt_logo_enabled' => $s->receipt_logo_enabled,
             'receipt_header' => $s->receipt_header,
             'receipt_footer' => $s->receipt_footer,
+            'receipt_paper' => $s->receipt_paper ?: '80',
+            'loyalty_enabled' => (bool) ($s->loyalty_enabled ?? true),
+            'loyalty_spend_per_point' => (float) ($s->loyalty_spend_per_point ?? 100),
+            'loyalty_point_value' => (float) ($s->loyalty_point_value ?? 1),
             'tax_inclusive' => $s->tax_inclusive,
             'tax_classes' => $s->tax_classes ?? $this->defaultTaxClasses(),
             'currency_symbol' => $s->currency_symbol,

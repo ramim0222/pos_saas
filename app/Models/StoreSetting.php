@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToStore;
+use App\Support\CurrentStore;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StoreSetting extends Model
 {
@@ -29,6 +29,16 @@ class StoreSetting extends Model
         'last_backup_at',
         'notify_low_stock',
         'notify_daily_sales_email',
+        'loyalty_enabled',
+        'loyalty_spend_per_point',
+        'loyalty_point_value',
+        'receipt_paper',
+    ];
+
+    public const DEFAULT_TAX_CLASSES = [
+        ['name' => 'standard', 'label' => 'Standard', 'rate' => 5],
+        ['name' => 'reduced', 'label' => 'Reduced', 'rate' => 2.5],
+        ['name' => 'zero', 'label' => 'Zero-rated', 'rate' => 0],
     ];
 
     protected function casts(): array
@@ -40,7 +50,33 @@ class StoreSetting extends Model
             'tax_inclusive' => 'boolean',
             'notify_low_stock' => 'boolean',
             'notify_daily_sales_email' => 'boolean',
+            'loyalty_enabled' => 'boolean',
+            'loyalty_spend_per_point' => 'decimal:2',
+            'loyalty_point_value' => 'decimal:2',
             'last_backup_at' => 'datetime',
         ];
+    }
+
+    /** The current store's settings, or unsaved defaults if it has never saved any. */
+    public static function current(): self
+    {
+        return static::query()->first() ?? new static([
+            'store_name' => CurrentStore::store()?->name ?? 'Store',
+            'tax_inclusive' => false,
+            'tax_classes' => self::DEFAULT_TAX_CLASSES,
+            'currency_symbol' => '৳',
+            'loyalty_enabled' => true,
+            'loyalty_spend_per_point' => 100,
+            'loyalty_point_value' => 1,
+            'receipt_paper' => '80',
+        ]);
+    }
+
+    /** Tax rate (percent) for a product's tax class; an unknown class is untaxed. */
+    public function taxRate(?string $class): float
+    {
+        $match = collect($this->tax_classes ?: self::DEFAULT_TAX_CLASSES)->firstWhere('name', $class);
+
+        return (float) ($match['rate'] ?? 0);
     }
 }

@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 8 Dec 2026 (latest): Phase 2 is done (uncommitted, on `kimi`).** All stock changes now go through one `StockService`, and `php artisan stock:check` proves every stock level equals the sum of its movements. Costs are real (weighted average), and there are screens for categories, brands, units, barcode labels, stock counts, transfer requests and batches. Tests: 81 pass, including `StockFoundationTest.php`. See the Phase 2 notes in section 4.
+> **Update 8 Dec 2026 (latest): Phase 3 is done (uncommitted, on `kimi`).** There is now a till: barcode scanning, cart, held carts, customers, split payments, points, dues, receipts on 58 or 80 mm paper, refunds, exchanges, and shifts that reconcile the cash drawer. Cashiers land on it after signing in. All money math is in one `SaleService`. Tests: 102 pass, including `SalesEngineTest.php`. See the Phase 3 notes in section 4.
+>
+> **Update 8 Dec 2026 (later still): Phase 2 is done (committed in `5eb2f38`).** All stock changes now go through one `StockService`, and `php artisan stock:check` proves every stock level equals the sum of its movements. Costs are real (weighted average), and there are screens for categories, brands, units, barcode labels, stock counts, transfer requests and batches. Tests: 81 pass, including `StockFoundationTest.php`. See the Phase 2 notes in section 4.
 >
 > **Update 8 Dec 2026 (later): Phase 1 is done (committed in `1d9dc6d`).** Each store now has its own data, roles and permissions. Tests: 62 pass, including `TenancyTest.php` (every admin URL that takes an ID returns 404 for another store's record) and `AccessTest.php` (roles, branch scoping, invites, sign-up, activity log). See the Phase 1 notes in section 4.
 >
@@ -107,12 +109,12 @@ The store back office looks good and covers a lot of ground. The three things th
 | B27 ✔ | Profit & Loss contradicts itself: the headline excludes tax (৳81,435), its chart includes it (৳85,507), so charted and exported profit is overstated. |
 | B28 | **[Fixed]** Cost falls back to a guessed 65% of price. Stock is valued at selling price, not cost. |
 | B29 ✔ | "Average service minutes" per cashier is invented from the user ID. |
-| B30 ✔ | Receipt lines don't add up on discounted sales (11 of 11): subtotal is already net, then discount is shown as subtracted again. |
-| B31 ✔ | The sales tile counts voided and refunded sales (42 vs 36 completed). |
+| B30 ✔ | **[Fixed]** Receipt lines don't add up on discounted sales (11 of 11): subtotal is already net, then discount is shown as subtracted again. |
+| B31 ✔ | **[Fixed]** The sales tile counts voided and refunded sales (42 vs 36 completed). |
 | B32 ✔ | **[Fixed]** Sales export ignores the branch filter; the code also ignores cashier, method and search. |
 | B33 ✔ | **[Fixed]** An invalid date in the URL (`?from=abc`) returns a 500. |
-| B34 | Customer "total spend" includes refunds. Refunds don't reverse points or record money returned. |
-| B35 ✔ | Loyalty balance and ledger drift: redeeming 50 from 10 gives balance 0, ledger −40. |
+| B34 | **[Fixed]** Customer "total spend" includes refunds. Refunds don't reverse points or record money returned. |
+| B35 ✔ | **[Fixed]** Loyalty balance and ledger drift: redeeming 50 from 10 gives balance 0, ledger −40. |
 | B36 ✔ | **[Fixed]** Stock can be adjusted using a variant from a different product. |
 | B37 ✔ | Supplier payments accept another supplier's PO and any overpayment; the balance is clamped so credit disappears. |
 | B38 ✔ | POs can be raised on inactive suppliers. Deactivated branches stay selectable and lose nothing. |
@@ -215,15 +217,28 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 **Still open:** B50 outside Inventory (pagination, Phase 6), B38, B26, B7, B34, B41, B44 and the rest without a [Fixed] tag. Quantities are whole numbers, so loose goods sold by kg need decimal stock later.
 
-### Phase 3: Sales engine and POS (10–13 days)
-- [ ] `SaleService`: pricing, group discount, inclusive/exclusive tax, split payment, loyalty, cost snapshot per line, safe against double submit
-- [ ] POS screen: barcode scan, search, cart, hold/resume, customer lookup, keyboard and touch
-- [ ] Shifts: opening float, cash in/out, closing count
-- [ ] 58/80mm receipt using store settings; reprint
-- [ ] Partial refund, exchange, customer dues
-- [ ] Cashiers land directly on the POS
+### Phase 3: Sales engine and POS (10–13 days) ✅ done 8 Dec 2026
+- [x] `SaleService`: pricing, group discount, inclusive/exclusive tax, split payment, loyalty, cost snapshot per line, safe against double submit
+- [x] POS screen: barcode scan, search, cart, hold/resume, customer lookup, keyboard and touch
+- [x] Shifts: opening float, cash in/out, closing count
+- [x] 58/80mm receipt using store settings; reprint
+- [x] Partial refund, exchange, customer dues
+- [x] Cashiers land directly on the POS
 
-**Done when:** a cashier can run a full day, open to close, and the drawer reconciles.
+**Done when:** a cashier can run a full day, open to close, and the drawer reconciles. ✅ Tested in `SalesEngineTest.php` ("a full day at the till") and by hand in a browser on MariaDB: a cashier opened with 2,000, sold with cash, card and points, banked 500, held and resumed a cart, and closed with the drawer balanced to the paisa.
+
+**How it works now:**
+- **One place for money.** `App\Services\SaleService` prices, sells, refunds, voids, exchanges and collects dues. Amounts are worked out in whole paisa. Each line: full price, less the line discount, less the customer group's %, less its share of the cart discount, then VAT on what's left (added on top, or taken out of an inclusive price). The till shows the same numbers using `resources/js/lib/money.js`, but the server prices every sale again.
+- **Checkout.** One checkout at a time per store (a lock on the store row), which also numbers invoices in order (`INV-n`, carried on from existing numbers). Each sale from the till has a client reference, so a double tap records one sale. Payments can be split across cash, card, bKash, Nagad, points and the customer's account ("due"). Only cash can be more than the bill; the rest is change. Each line keeps its cost at the time of sale. Selling more than is in stock is refused.
+- **Loyalty and dues.** Points are earned on money paid (not on points, dues or exchange credit) at the store's rate, set in Settings → Loyalty (default 1 point per ৳100, worth ৳1). A balance and its ledger always change together and can't go below zero (B35). Sales on account add to the customer's balance, which can be collected at the till or on the Customers page.
+- **Refunds.** Any number of items can be returned, in any number of refunds. Each gets its share of what was paid; the last units take the exact rest, so refunds add up to the sale. The share paid with points goes back as points, the share on account comes off the balance, and the rest is paid by the method chosen. Points earned on returned items are taken back. A sale stays "completed" until everything is returned (then "refunded"). A void hands back every payment the way it came and is refused once part has been refunded. Customer spend, sales figures, reports and the dashboard count sales net of refunds and leave out voids (B31, B34).
+- **Exchanges.** Returned items become credit on a new sale in one step; if they're worth more, the rest is paid out in cash. The till shows how much of a return comes back as points, account or money before it is done.
+- **Shifts.** A cashier opens a shift with a float before selling (one open shift per person). Cash in/out needs a reason and can't take out more than should be there. At close, the cashier counts the drawer; expected cash = float + cash sales (net of change) − cash refunds + cash dues collected + cash in − cash out. The printable shift report shows takings and refunds by method and the difference. Managers see all shifts and can close one a cashier left open.
+- **Receipts.** `/admin/sales/{id}/receipt` prints on 58 or 80 mm paper (Settings → Receipt) with the store and branch details, header and footer. Lines show full price, then discount, then VAT (or "includes VAT"), so the column adds up (B30); payments show cash given and change, and points used, earned and the balance. Reprint from the till or the Sales page.
+- **Admin pages.** Sales: partial refunds with per-item quantities, method and restocking; "partly refunded" badge. Customers: amount owed and a form to record payments. New Shifts page. Roles: managers and owners refund, void and exchange; cashiers sell, collect dues and reprint.
+- **Data move.** Past refunded sales are marked fully refunded, past lines get their VAT rate, invoice counters continue from the highest existing number, and where a customer's points balance didn't match its ledger, one "balance brought forward" entry is added. Checked on MariaDB 10.4: seed the Phase 2 schema → migrate → rollback → migrate, plus a fresh seed; `stock:check` passes after each.
+
+**Still open:** B41 (timezone and currency: times show in UTC, ৳ is fixed; Phase 6), B29 (cashier service minutes are still invented; Phase 6), B50 outside Inventory, B38, B26, B7, B44 and the rest without a [Fixed] tag. Cash refunds made by someone without an open shift aren't tied to any drawer. The till loads the whole catalogue at once, which suits hundreds of products, not tens of thousands. Quantities are still whole numbers.
 
 ### Phase 4: Billing (6–8 days)
 - [ ] `plans` table as the single source for price and limits
@@ -282,4 +297,5 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 2. ~~Finish Phase 0.~~ Done 8 Dec 2026.
 3. ~~Build the `stores` table and isolation tests before any new feature (Phase 1).~~ Done 8 Dec 2026.
 4. ~~Stock foundation (Phase 2).~~ Done 8 Dec 2026.
-5. Next: Phase 3, the sales engine and POS.
+5. ~~Sales engine and POS (Phase 3).~~ Done 8 Dec 2026.
+6. Next: Phase 4, billing.
