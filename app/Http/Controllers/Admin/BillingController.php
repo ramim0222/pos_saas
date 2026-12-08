@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Billing\BillingService;
 use App\Http\Controllers\Controller;
 use App\Models\BillingPayment;
 use App\Models\ManualPaymentSubmission;
+use App\Models\StoreSetting;
 use App\Models\Subscription;
 use App\Support\Activity;
 use App\Support\Plans;
@@ -12,105 +14,132 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class BillingController extends Controller
 {
+    public function __construct(private readonly BillingService $billing) {}
+
     public function index(Request $request): Response
     {
         $subscription = Subscription::current();
+        $subscription->advance();
 
         $payments = BillingPayment::query()
-            ->orderByDesc('period_start')
+            ->where(fn ($q) => $q->where('status', '!=', 'pending')->orWhere('created_at', '>=', now()->subHour()))
+            ->latest('id')
+            ->limit(50)
             ->get()
             ->map(fn (BillingPayment $p) => [
                 'id' => $p->id,
-                'date' => $p->paid_at?->format('d M Y') ?? $p->created_at->format('d M Y'),
+                'invoice_number' => $p->invoice_number,
+                'date' => ($p->paid_at ?? $p->created_at)->format('d M Y'),
                 'plan' => $p->plan,
+                'purpose' => $p->purpose,
                 'amount' => (float) $p->amount,
-                'period' => $p->period_start->format('d M').' – '.$p->period_end->format('d M Y'),
-                'method' => $p->method,
+                'period' => $p->period_start && $p->period_end
+                    ? $p->period_start->format('d M Y').' – '.$p->period_end->format('d M Y')
+                    : null,
+                'method' => $p->methodLabel(),
                 'transaction_id' => $p->transaction_id,
                 'status' => $p->status,
+                'failure_reason' => $p->failure_reason,
             ]);
 
         $manualSubmissions = ManualPaymentSubmission::query()
-            ->orderByDesc('created_at')
+            ->latest('id')
             ->get()
             ->map(fn (ManualPaymentSubmission $m) => [
                 'id' => $m->id,
                 'transaction_id' => $m->transaction_id,
                 'amount' => (float) $m->amount,
                 'status' => $m->status,
+                'review_note' => $m->review_note,
+                'has_screenshot' => (bool) $m->screenshot_path,
                 'submitted_at' => $m->created_at->format('d M Y, g:i A'),
             ]);
 
+        $renewal = $this->billing->renewalQuote($subscription);
+
         return Inertia::render('Admin/Billing/Index', [
             'subscription' => $this->transformSubscription($subscription),
-            'plans' => collect(Plans::ALL)->map(fn ($plan, $name) => [
-                'name' => $name,
-                'monthly' => $plan['monthly'],
-                'yearly' => $plan['yearly'],
-                'custom' => ! in_array($name, Plans::SELF_SERVE, true),
-            ])->values(),
+            'renewal' => [
+                ...$renewal,
+                'period_start' => Carbon::parse($renewal['period_start'])->format('d M Y'),
+                'period_end' => Carbon::parse($renewal['period_end'])->format('d M Y'),
+            ],
+            'upgrades' => collect(Plans::names())
+                ->mapWithKeys(fn (string $plan) => [$plan => $this->billing->upgradeQuote($subscription, $plan)])
+                ->filter()
+                ->all(),
+            'plans' => Plans::forDisplay(),
+            'onlineCheckout' => BillingService::onlineCheckoutEnabled(),
+            'manualNumber' => config('services.bkash.manual_number'),
             'payments' => $payments,
             'manualSubmissions' => $manualSubmissions,
         ]);
     }
 
-    /**
-     * Online bKash checkout is not integrated yet (Phase 4). Until it is, this
-     * endpoint must not mark anything as paid: renewals go through the manual
-     * payment form and are confirmed by the platform team.
-     */
-    public function payNow(Request $request): RedirectResponse
+    /** Renew now: send the owner to bKash for the next period. */
+    public function payNow(Request $request): SymfonyResponse
     {
-        throw ValidationException::withMessages([
-            'billing' => 'Online bKash checkout is not live yet. Send the payment manually and submit the transaction ID below.',
-        ]);
+        $url = $this->billing->startCheckout(Subscription::current(), 'renewal');
+
+        return Inertia::location($url);
     }
 
-    public function changePlan(Request $request): RedirectResponse
+    public function changePlan(Request $request): SymfonyResponse
     {
         $validated = $request->validate([
-            'plan' => ['required', 'in:'.implode(',', array_keys(Plans::ALL))],
+            'plan' => ['required', Rule::in(Plans::names())],
             'billing_cycle' => ['required', 'in:monthly,yearly'],
         ]);
 
-        if (! in_array($validated['plan'], Plans::SELF_SERVE, true)) {
-            throw ValidationException::withMessages(['billing' => 'Enterprise is priced per store. Contact sales to switch.']);
-        }
-
         $subscription = Subscription::current();
+        $outcome = $this->billing->changePlan($subscription, $validated['plan'], $validated['billing_cycle']);
 
-        // Without real payments, a paid plan change would be a free upgrade.
-        // Until online billing launches, plans can only be chosen during the trial.
-        if ($subscription->status !== 'trial') {
-            throw ValidationException::withMessages(['billing' => 'Plan changes for paid subscriptions open with online billing. Contact support to change your plan.']);
+        if ($outcome === 'needs_payment') {
+            Activity::log('billing.upgrade', "Started paying for an upgrade to {$validated['plan']}");
+
+            return Inertia::location($this->billing->startCheckout($subscription, 'upgrade', $validated['plan']));
         }
 
-        $amount = Plans::price($validated['plan'], $validated['billing_cycle']);
+        $cycle = $validated['billing_cycle'];
+        $message = match ($outcome) {
+            'applied' => "You're on {$validated['plan']}, billed {$cycle}.",
+            'scheduled' => "{$validated['plan']}, billed {$cycle}, starts at your next renewal.",
+            'unscheduled' => 'The scheduled plan change is cancelled.',
+            default => null,
+        };
 
-        $subscription->update([
-            'plan' => $validated['plan'],
-            'billing_cycle' => $validated['billing_cycle'],
-            'amount' => $amount,
-        ]);
+        if ($outcome !== 'unchanged') {
+            Activity::log('billing.plan', match ($outcome) {
+                'applied' => "Chose the {$validated['plan']} plan, billed {$cycle}",
+                'scheduled' => "Scheduled {$validated['plan']}, billed {$cycle}, for the next renewal",
+                default => 'Cancelled the scheduled plan change',
+            });
+        }
 
-        Activity::log('billing.plan', "Chose the {$validated['plan']} plan, billed {$validated['billing_cycle']}");
-
-        return back()->with('status', 'plan-changed');
+        return back()->with('status', $message);
     }
 
     public function submitManualPayment(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'transaction_id' => ['required', 'string', 'max:100'],
-            'amount' => ['required', 'numeric', 'min:1'],
+            'transaction_id' => [
+                'required', 'string', 'max:100',
+                // The same bKash transaction can't be claimed twice, by any store.
+                Rule::unique('manual_payment_submissions', 'transaction_id')->where(fn ($q) => $q->where('status', '!=', 'rejected')),
+                Rule::unique('billing_payments', 'transaction_id'),
+            ],
+            'amount' => ['required', 'numeric', 'min:1', 'max:1000000'],
             'notes' => ['nullable', 'string', 'max:500'],
             'screenshot' => ['nullable', 'image', 'max:4096'],
+        ], [
+            'transaction_id.unique' => 'This transaction ID has already been submitted.',
         ]);
 
         $path = null;
@@ -119,10 +148,15 @@ class BillingController extends Controller
             $path = $request->file('screenshot')->store('manual-payments', 'local');
         }
 
+        $subscription = Subscription::current();
+
         ManualPaymentSubmission::create([
             'user_id' => $request->user()->id,
             'transaction_id' => $validated['transaction_id'],
             'amount' => $validated['amount'],
+            // What the payment is for, as quoted when it was sent.
+            'plan' => $subscription->renewalPlan(),
+            'billing_cycle' => $subscription->renewalCycle(),
             'notes' => $validated['notes'] ?? null,
             'screenshot_path' => $path,
             'status' => 'pending',
@@ -133,6 +167,49 @@ class BillingController extends Controller
         return back()->with('status', 'manual-payment-submitted');
     }
 
+    /** The owner's own payment proof, from private storage. */
+    public function screenshot(ManualPaymentSubmission $submission): SymfonyResponse
+    {
+        abort_unless($submission->screenshot_path && Storage::disk('local')->exists($submission->screenshot_path), 404);
+
+        return Storage::disk('local')->response($submission->screenshot_path, headers: [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function invoice(BillingPayment $payment): Response
+    {
+        abort_unless($payment->status === 'paid', 404);
+
+        $settings = StoreSetting::current();
+
+        return Inertia::render('Admin/Billing/Invoice', [
+            'invoice' => [
+                'number' => $payment->invoice_number,
+                'paid_at' => $payment->paid_at?->format('d M Y, g:i A'),
+                'plan' => $payment->plan,
+                'purpose' => $payment->purpose,
+                'billing_cycle' => $payment->billing_cycle,
+                'period' => $payment->period_start && $payment->period_end
+                    ? $payment->period_start->format('d M Y').' – '.$payment->period_end->format('d M Y')
+                    : null,
+                'amount' => (float) $payment->amount,
+                'method' => $payment->methodLabel(),
+                'transaction_id' => $payment->transaction_id,
+            ],
+            'customer' => [
+                'name' => $settings->store_name,
+                'address' => $settings->address ?? null,
+                'phone' => $settings->phone,
+                'email' => $settings->email,
+            ],
+            'seller' => [
+                'name' => 'Dokan',
+            ],
+        ]);
+    }
+
     public function updateReminders(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -141,31 +218,27 @@ class BillingController extends Controller
             'reminder_days_before' => ['required', 'integer', 'min:1', 'max:14'],
         ]);
 
-        Subscription::current()->update($validated);
+        Subscription::current()->update([...$validated, 'reminded_for' => null]);
 
         return back()->with('status', 'reminders-updated');
     }
 
     private function transformSubscription(Subscription $s): array
     {
-        $today = Carbon::today();
-        $daysLeft = null;
-
-        if ($s->status === 'trial' && $s->trial_ends_at) {
-            $daysLeft = (int) max(0, $today->diffInDays($s->trial_ends_at, false));
-        } elseif ($s->status === 'grace' && $s->grace_ends_at) {
-            $daysLeft = (int) max(0, $today->diffInDays($s->grace_ends_at, false));
-        }
-
         return [
             'plan' => $s->plan,
             'billing_cycle' => $s->billing_cycle,
             'amount' => (float) $s->amount,
             'status' => $s->status,
-            'days_left' => $daysLeft,
-            'can_change_plan' => $s->status === 'trial',
+            'read_only' => $s->isReadOnly(),
+            'days_left' => $s->daysLeft(),
+            'self_serve' => Plans::isSelfServe($s->plan),
+            'pending_plan' => $s->pending_plan,
+            'pending_billing_cycle' => $s->pending_billing_cycle,
             'current_period_start' => $s->current_period_start->format('d M Y'),
             'current_period_end' => $s->current_period_end->format('d M Y'),
+            'grace_ends_at' => $s->grace_ends_at?->format('d M Y'),
+            'grace_days' => Plans::GRACE_DAYS,
             'reminder_email' => $s->reminder_email,
             'reminder_sms' => $s->reminder_sms,
             'reminder_days_before' => $s->reminder_days_before,

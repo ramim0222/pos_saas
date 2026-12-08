@@ -4,15 +4,16 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Bell, Loader2 } from "lucide-react";
 
-function Toggle({ checked, onChange, label }) {
+function Toggle({ checked, onChange, label, disabled = false }) {
     return (
         <button
             type="button"
             role="switch"
             aria-checked={checked}
             aria-label={label}
+            disabled={disabled}
             onClick={() => onChange(!checked)}
-            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-front-accent" : "bg-front-line"}`}
+            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "bg-front-accent" : "bg-front-line"}`}
         >
             <span
                 className={`absolute top-0.5 h-5 w-5 rounded-full bg-front-bg shadow transition-transform ${
@@ -61,7 +62,9 @@ export default function ReminderSettingsCard({ subscription }) {
                 <Bell size={16} className="text-front-accent" />
                 <p className="font-display text-lg font-medium text-front-ink">Renewal reminders</p>
             </div>
-            <p className="mt-1 text-sm text-front-muted">Get notified before your subscription is due, so payment never catches you off guard.</p>
+            <p className="mt-1 text-sm text-front-muted">
+                Get an email before your subscription is due. Emails about the grace period and read-only mode are always sent.
+            </p>
 
             <div className="mt-5 space-y-4">
                 <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
@@ -82,10 +85,11 @@ export default function ReminderSettingsCard({ subscription }) {
                 <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
                     <div>
                         <p className="text-sm font-medium text-front-ink">SMS reminders</p>
-                        <p className="text-xs text-front-muted">Sent to your registered phone number</p>
+                        <p className="text-xs text-front-muted">Coming soon. For now, reminders go by email.</p>
                     </div>
                     <Toggle
-                        checked={sms}
+                        disabled
+                        checked={false}
                         onChange={(v) => {
                             setSms(v);
                             save({ sms: v });

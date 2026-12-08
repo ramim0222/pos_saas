@@ -4,16 +4,27 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToStore;
 use App\Support\Plans;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * The store's subscription.
+ *
+ * Lifecycle: trial or active → grace (GRACE_DAYS of full access after the
+ * period ends unpaid) → suspended (read-only). A payment makes it active.
+ * current_period_end is the renewal date: access is paid up to, not
+ * including, that day.
+ */
 class Subscription extends Model
 {
     use BelongsToStore;
 
     protected $fillable = [
         'plan',
+        'pending_plan',
         'billing_cycle',
+        'pending_billing_cycle',
         'amount',
         'status',
         'current_period_start',
@@ -23,6 +34,8 @@ class Subscription extends Model
         'reminder_email',
         'reminder_sms',
         'reminder_days_before',
+        'reminded_for',
+        'notified_status',
     ];
 
     protected function casts(): array
@@ -33,6 +46,7 @@ class Subscription extends Model
             'current_period_end' => 'date',
             'trial_ends_at' => 'date',
             'grace_ends_at' => 'date',
+            'reminded_for' => 'date',
             'reminder_email' => 'boolean',
             'reminder_sms' => 'boolean',
         ];
@@ -46,11 +60,83 @@ class Subscription extends Model
         return static::firstOrCreate([], [
             'plan' => Plans::TRIAL_PLAN,
             'billing_cycle' => 'monthly',
-            'amount' => Plans::price(Plans::TRIAL_PLAN, 'monthly'),
+            'amount' => Plans::price(Plans::TRIAL_PLAN, 'monthly') ?? 0,
             'status' => 'trial',
-            'current_period_start' => now(),
-            'current_period_end' => now()->addDays(Plans::TRIAL_DAYS),
-            'trial_ends_at' => now()->addDays(Plans::TRIAL_DAYS),
+            'current_period_start' => today(),
+            'current_period_end' => today()->addDays(Plans::TRIAL_DAYS),
+            'trial_ends_at' => today()->addDays(Plans::TRIAL_DAYS),
         ]);
+    }
+
+    /**
+     * Moves the status on when dates have passed. Safe to call on every
+     * request: it only writes when something changes. Access checks call it
+     * too, so a store is never left open because the scheduler didn't run.
+     */
+    public function advance(?CarbonInterface $today = null): bool
+    {
+        $today = Carbon::instance($today ?? today())->startOfDay();
+        $before = $this->status;
+
+        if (in_array($this->status, ['trial', 'active'], true) && $today->gte($this->current_period_end)) {
+            $this->status = 'grace';
+            $this->grace_ends_at = $this->current_period_end->copy()->addDays(Plans::GRACE_DAYS);
+        }
+
+        if ($this->status === 'grace' && $this->grace_ends_at && $today->gte($this->grace_ends_at)) {
+            $this->status = 'suspended';
+        }
+
+        if ($this->status === $before) {
+            return false;
+        }
+
+        $this->save();
+
+        return true;
+    }
+
+    public function isReadOnly(): bool
+    {
+        return $this->status === 'suspended';
+    }
+
+    /** The plan the next renewal pays for: a scheduled change, or the current plan. */
+    public function renewalPlan(): string
+    {
+        return $this->pending_plan ?: $this->plan;
+    }
+
+    public function renewalCycle(): string
+    {
+        return $this->pending_billing_cycle ?: $this->billing_cycle;
+    }
+
+    /**
+     * Whole taka due for the next renewal. Plans priced by sales renew at the
+     * agreed amount stored on the subscription.
+     */
+    public function renewalPrice(): ?int
+    {
+        $plan = $this->renewalPlan();
+
+        if (! Plans::isSelfServe($plan)) {
+            return $this->amount > 0 ? (int) ceil((float) $this->amount) : null;
+        }
+
+        return Plans::price($plan, $this->renewalCycle());
+    }
+
+    /** Days until the period (trial or paid) or the grace period ends. */
+    public function daysLeft(?CarbonInterface $today = null): ?int
+    {
+        $today = Carbon::instance($today ?? today())->startOfDay();
+        $until = match ($this->status) {
+            'trial', 'active' => $this->current_period_end,
+            'grace' => $this->grace_ends_at,
+            default => null,
+        };
+
+        return $until ? (int) max(0, $today->diffInDays($until, false)) : null;
     }
 }

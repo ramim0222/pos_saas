@@ -42,7 +42,7 @@ const BILLING_FAQS = [
     },
 ];
 
-export default function Pricing({ canLogin, canRegister }) {
+export default function Pricing({ canLogin, canRegister, plans }) {
     return (
         <>
             <Head title="Pricing — Dokan" />
@@ -55,7 +55,7 @@ export default function Pricing({ canLogin, canRegister }) {
                         title="Simple pricing, built for growing stores."
                         intro="Start on one branch, grow to twenty — pay only for what your shop actually needs, billed through bKash."
                     />
-                    <PricingCards canRegister={canRegister} />
+                    <PricingCards canRegister={canRegister} plans={plans} />
                     <PricingComparisonTable />
                     <BkashBillingExplainer />
                     <FAQ

@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Subscription;
+use App\Support\Plans;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
@@ -38,6 +40,8 @@ class HandleInertiaRequests extends Middleware
                     'id', 'name', 'email', 'phone', 'role', 'staff_status', 'email_verified_at', 'store_id',
                 ]),
                 'store' => fn () => $request->user()?->store?->only(['id', 'name']),
+                // Drives the trial / grace / read-only banner in the admin layout.
+                'subscription' => fn () => $this->subscription($request),
                 // Abilities the frontend uses to hide what the user can't open.
                 'can' => fn () => $request->user()
                     ? collect(array_keys(config('permissions.abilities')))
@@ -54,6 +58,23 @@ class HandleInertiaRequests extends Middleware
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
             ],
+        ];
+    }
+
+    private function subscription(Request $request): ?array
+    {
+        if (! $request->user()?->store_id) {
+            return null;
+        }
+
+        $subscription = $request->attributes->get('subscription') ?? Subscription::current();
+
+        return [
+            'plan' => $subscription->plan,
+            'status' => $subscription->status,
+            'days_left' => $subscription->daysLeft(),
+            'read_only' => $subscription->isReadOnly(),
+            'grace_days' => Plans::GRACE_DAYS,
         ];
     }
 }

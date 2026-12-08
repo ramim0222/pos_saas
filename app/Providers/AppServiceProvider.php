@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Billing\BkashGateway;
+use App\Billing\BkashTokenizedGateway;
+use App\Billing\FakeBkashGateway;
 use App\Listeners\RecordLogin;
+use App\Models\Plan;
 use App\Models\User;
 use App\Support\CurrentStore;
 use Illuminate\Auth\Events\Login;
@@ -19,7 +23,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Plans, loaded once per request or queued job (see App\Support\Plans).
+        $this->app->scoped('plans.all', fn () => Plan::query()->orderBy('sort_order')->orderBy('id')->get()->keyBy('name'));
+
+        $this->app->singleton(BkashGateway::class, function ($app) {
+            $config = $app['config']['services.bkash'];
+
+            return match ($config['driver'] ?? null) {
+                'tokenized' => new BkashTokenizedGateway($config),
+                'fake' => $app->isProduction()
+                    ? throw new \RuntimeException('The fake bKash driver cannot run in production.')
+                    : new FakeBkashGateway,
+                default => throw new \RuntimeException('Online bKash checkout is not configured (BKASH_DRIVER).'),
+            };
+        });
     }
 
     /**

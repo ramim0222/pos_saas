@@ -6,15 +6,15 @@ import PaymentHistoryTable from "@/Components/Admin/PaymentHistoryTable";
 import ManualPaymentSection from "@/Components/Admin/ManualPaymentSection";
 import ReminderSettingsCard from "@/Components/Admin/ReminderSettingsCard";
 
-export default function Index({ subscription, plans, payments, manualSubmissions }) {
+export default function Index({ subscription, renewal, upgrades, plans, onlineCheckout, manualNumber, payments, manualSubmissions }) {
     return (
         <AdminLayout title="Billing" topbarTitle="Subscription & Billing" topbarSubtitle="Manage your plan and bKash payments">
             <div className="space-y-6">
-                <CurrentPlanCard subscription={subscription} justPaid={false} />
-                <PayNowSection subscription={subscription} />
-                <PlanComparisonSection subscription={subscription} plans={plans} />
+                <CurrentPlanCard subscription={subscription} />
+                <PayNowSection subscription={subscription} renewal={renewal} onlineCheckout={onlineCheckout} />
+                <PlanComparisonSection subscription={subscription} plans={plans} upgrades={upgrades} onlineCheckout={onlineCheckout} />
                 <PaymentHistoryTable payments={payments} />
-                <ManualPaymentSection manualSubmissions={manualSubmissions} />
+                <ManualPaymentSection manualSubmissions={manualSubmissions} manualNumber={manualNumber} amountDue={renewal.amount} />
                 <ReminderSettingsCard subscription={subscription} />
             </div>
         </AdminLayout>

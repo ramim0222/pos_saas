@@ -17,8 +17,11 @@ use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\StaffController as AdminStaffController;
 use App\Http\Controllers\Admin\SupplierController as AdminSupplierController;
 use App\Http\Controllers\Auth\InvitationController;
+use App\Http\Controllers\Billing\BkashCallbackController;
+use App\Http\Controllers\Billing\FakeBkashController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ProfileController;
+use App\Support\Plans;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -26,6 +29,7 @@ Route::get('/', function () {
     return Inertia::render('Front/Home', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
+        'plans' => Plans::forDisplay(),
     ]);
 })->name('home');
 
@@ -40,6 +44,7 @@ Route::get('/pricing', function () {
     return Inertia::render('Front/Pricing', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
+        'plans' => Plans::forDisplay(),
     ]);
 })->name('pricing');
 
@@ -49,6 +54,14 @@ Route::get('/about', function () {
         'canRegister' => Route::has('register'),
     ]);
 })->name('about');
+
+// bKash returns the owner here after its payment screen. No session needed:
+// the payment is confirmed with bKash itself.
+Route::get('/billing/bkash/callback', BkashCallbackController::class)->name('billing.bkash.callback');
+
+// The local stand-in for bKash's payment screen; 404 unless BKASH_DRIVER=fake outside production.
+Route::get('/billing/bkash/fake/{paymentId}', [FakeBkashController::class, 'show'])->name('billing.bkash.fake');
+Route::post('/billing/bkash/fake/{paymentId}', [FakeBkashController::class, 'decide'])->name('billing.bkash.fake.decide');
 
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
@@ -70,7 +83,7 @@ Route::middleware(['guest', 'signed'])->group(function () {
  * area is then limited by role (config/permissions.php). Records from other
  * stores are invisible here: models are store-scoped, so their IDs 404.
  */
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store', 'subscription'])->group(function () {
     // Sends each role to its own home if it can't see the dashboard.
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
@@ -198,6 +211,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store']
         Route::post('/pay-now', [AdminBillingController::class, 'payNow'])->name('pay-now');
         Route::post('/change-plan', [AdminBillingController::class, 'changePlan'])->name('change-plan');
         Route::post('/manual-payment', [AdminBillingController::class, 'submitManualPayment'])->name('manual-payment');
+        Route::get('/manual-payment/{submission}/screenshot', [AdminBillingController::class, 'screenshot'])->name('manual-payment.screenshot');
+        Route::get('/invoices/{payment}', [AdminBillingController::class, 'invoice'])->name('invoice');
         Route::post('/reminders', [AdminBillingController::class, 'updateReminders'])->name('reminders');
     });
 

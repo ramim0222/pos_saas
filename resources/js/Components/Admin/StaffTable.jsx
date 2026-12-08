@@ -73,7 +73,7 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                     )}
                                 </td>
                                 <td className="px-4 py-3">
-                                    <StatusBadge status={member.status === "invited" ? "pending" : member.status} />
+                                    <StatusBadge status={member.status} />
                                 </td>
                                 <td className="px-4 py-3 text-sm text-front-muted">
                                     {isPending ? `Invited ${member.invited_at}` : (member.last_login_at ?? "Never")}

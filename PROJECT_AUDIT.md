@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 8 Dec 2026 (latest): Phase 3 is done (uncommitted, on `kimi`).** There is now a till: barcode scanning, cart, held carts, customers, split payments, points, dues, receipts on 58 or 80 mm paper, refunds, exchanges, and shifts that reconcile the cash drawer. Cashiers land on it after signing in. All money math is in one `SaleService`. Tests: 102 pass, including `SalesEngineTest.php`. See the Phase 3 notes in section 4.
+> **Update 8 Dec 2026 (latest): Phase 4 is done (uncommitted, on `kimi`).** Plans now live in a `plans` table. Online renewals and upgrades go through bKash Tokenized Checkout, and a payment counts only once bKash confirms it server-to-server. Subscriptions move from trial or active, to a 7-day grace period, to read-only, with email reminders. Paying early keeps your days, upgrades are prorated, and downgrades wait for renewal. Every payment has an invoice, and manual payments are approved with `php artisan billing:manual`. Tests: 122 pass, including `BillingTest.php`. A real bKash sandbox run still needs merchant sandbox credentials in `.env`. See the Phase 4 notes in section 4.
+>
+> **Update 8 Dec 2026 (earlier): Phase 3 is done (committed in `7a93fbd`).** There is now a till: barcode scanning, cart, held carts, customers, split payments, points, dues, receipts on 58 or 80 mm paper, refunds, exchanges, and shifts that reconcile the cash drawer. Cashiers land on it after signing in. All money math is in one `SaleService`. Tests: 102 pass, including `SalesEngineTest.php`. See the Phase 3 notes in section 4.
 >
 > **Update 8 Dec 2026 (later still): Phase 2 is done (committed in `5eb2f38`).** All stock changes now go through one `StockService`, and `php artisan stock:check` proves every stock level equals the sum of its movements. Costs are real (weighted average), and there are screens for categories, brands, units, barcode labels, stock counts, transfer requests and batches. Tests: 81 pass, including `StockFoundationTest.php`. See the Phase 2 notes in section 4.
 >
@@ -76,7 +78,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | B4 ✔ | **[Fixed]** **"Pay via bKash" is fake.** It marks the subscription paid with a random transaction ID and no money moves. | Enterprise active until Dec 2027 for nothing | [BillingController.php:67](app/Http/Controllers/Admin/BillingController.php) |
 | B5 ✔ | **[Fixed]** **Plan upgrade is free and instant.** | Pro became Enterprise with no payment | [BillingController.php:98](app/Http/Controllers/Admin/BillingController.php) |
 | B6 ✔ | **[Fixed]** **Yearly price is wrong.** The discounted *monthly* figure is charged for a whole year: Starter ৳833 instead of ৳9,990, Pro ৳2,083 instead of ৳24,990. | Billed ৳5,583 for a year of Enterprise | [BillingController.php:19](app/Http/Controllers/Admin/BillingController.php) |
-| B7 ✔ | **Expired or suspended stores keep full access.** | Products page returned 200 | No middleware or scheduler |
+| B7 ✔ | **[Fixed]** **Expired or suspended stores keep full access.** | Products page returned 200 | No middleware or scheduler |
 | B8 ✔ | **[Fixed]** **Deleting a product deletes its sales history.** | 104 sale lines became 87; reported revenue fell ৳81,435 to ৳71,303 | Cascade in `create_sale_items_table` |
 | B9 ✔ | **[Fixed]** **Owner deleting their profile wipes billing.** | Subscription, payments and settings all gone; the store data stays, ownerless | `ProfileController::destroy` |
 | B10 ✔ | **[Fixed]** **Plan limits use the first subscription in the database**, so one customer's plan controls everyone's. | Changing store 1 to Starter limited a different store | [StaffController.php:44](app/Http/Controllers/Admin/StaffController.php), [BranchController.php:35](app/Http/Controllers/Admin/BranchController.php) |
@@ -123,12 +125,12 @@ The store back office looks good and covers a lot of ground. The three things th
 | B41 | Tax, currency, date format, timezone, receipt text and notifications are saved but unused; ৳ is hardcoded on 61 lines. The app runs in UTC, so "today" is 6 hours off for Dhaka. |
 | B42 ✔ | Any text is accepted as a timezone. Duplicate customer phone numbers are allowed. |
 | B43 ✔ | "Export data" contains only counts. The "daily backup" date comes from the seeder. |
-| B44 | Paying early discards remaining days. Downgrades apply at once, although the screen says at renewal. |
+| B44 | **[Fixed]** Paying early discards remaining days. Downgrades apply at once, although the screen says at renewal. |
 | B45 ✔ | **[Fixed]** Last login is never updated; the activity log only records staff changes. |
 | B46 | **[Partly fixed]** Success messages are never shared with the frontend, and many failures (PO send/cancel, transfers, branch toggles) show nothing. |
 | B47 ✔ | **[Fixed]** CSV exports allow formula injection. |
 | B48 ✔ | The contact form has no rate limit (30 posts accepted) and nobody can read the messages. |
-| B49 | **[Partly fixed]** Manual payment screenshots are stored publicly. |
+| B49 | **[Fixed]** Manual payment screenshots are stored publicly. |
 | B50 ✔ | **[Partly fixed: Inventory]** Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
 
 ### Low: cleanup
@@ -240,14 +242,63 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 **Still open:** B41 (timezone and currency: times show in UTC, ৳ is fixed; Phase 6), B29 (cashier service minutes are still invented; Phase 6), B50 outside Inventory, B38, B26, B7, B44 and the rest without a [Fixed] tag. Cash refunds made by someone without an open shift aren't tied to any drawer. The till loads the whole catalogue at once, which suits hundreds of products, not tens of thousands. Quantities are still whole numbers.
 
-### Phase 4: Billing (6–8 days)
-- [ ] `plans` table as the single source for price and limits
-- [ ] bKash Tokenized Checkout: create, execute, server-side query, safe against replay
-- [ ] Scheduler: trial → active → grace → suspended, with reminders
-- [ ] Access middleware (B7), correct renewal and proration (B44), invoices
-- [ ] Private screenshot storage and approval flow (B49)
+### Phase 4: Billing (6–8 days) ✅ done 8 Dec 2026
+- [x] `plans` table as the single source for price and limits
+- [x] bKash Tokenized Checkout: create, execute, server-side query, safe against replay
+- [x] Scheduler: trial → active → grace → suspended, with reminders
+- [x] Access middleware (B7), correct renewal and proration (B44), invoices
+- [x] Private screenshot storage and approval flow (B49)
 
 **Done when:** a sandbox payment activates a plan, and an expired store is restricted.
+- ✅ **Expired store restricted.** Tested in `BillingTest.php` and by hand in a browser on MariaDB. The read-only banner shows, and adding a customer is refused with a message.
+- ✅ **Payment activates a plan,** with one gap. The full flow was tested against a faked bKash API using the real gateway code, and by hand with the local stand-in (`BKASH_DRIVER=fake`):
+  - a renewal;
+  - a replayed return link, which changed nothing;
+  - renewing a read-only store on a cheaper plan, which reopened it from today;
+  - a prorated upgrade.
+  - ⏳ **Gap:** a run against bKash's own sandbox still needs merchant sandbox credentials (`BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`).
+
+**How it works now:**
+- **Plans.**
+  - The `plans` table holds prices (whole taka), branch and staff limits, feature lists, and whether a plan is self-serve. `App\Support\Plans` reads it, once per request.
+  - The landing page, the pricing page, the billing screen and the branch and staff limits all use it.
+  - Enterprise has no price and is sold by sales; it renews at the amount stored on the store's subscription.
+- **Lifecycle.**
+  - `current_period_end` is the renewal date. When it passes, a trial or a paid plan goes into a 7-day grace period with full access, then becomes read-only (`suspended`).
+  - Every admin request moves the status on (`Subscription::advance()`), so a missed scheduler run never keeps a store open.
+  - Read-only means GET requests work, so you can view and export. Writes are refused with a message (402 for the till), except billing and closing a shift.
+  - A banner tells staff when the trial ends soon, during grace, and when read-only.
+- **Checkout.** bKash Tokenized Checkout is behind `App\Billing\BkashGateway`: `BkashTokenizedGateway` is the real driver, `FakeBkashGateway` the local stand-in.
+  - "Pay with bKash" records a pending payment with its bKash paymentID and sends the owner to bKash.
+  - The return URL (`/billing/bkash/callback`) never trusts its own `status=success`. It calls execute, and if that fails it queries bKash.
+  - The payment is applied only when bKash reports it Completed, for exactly the amount asked, with a transaction ID not used before.
+  - The payment row is locked, so a replayed or simultaneous return applies once.
+  - The fake driver is refused in production.
+- **Renewals and plan changes (B44).**
+  - **During the trial:** any plan, free, applied at once. Paying early starts the paid period when the trial ends.
+  - **Active:** paying early adds a full period after the renewal date. An upgrade is paid now, as the price difference × days left ÷ days in a cycle, rounded up. It applies at once, and the renewal date stays.
+  - **Downgrades and cycle changes:** wait for the next renewal, which is charged at the new price. Picking the current plan again cancels the change.
+  - **Grace:** renewing counts from the old renewal date, since the grace days were used.
+  - **Read-only:** renewing counts from today.
+- **Invoices.** Each paid payment gets `BILL-000123` and a printable A4 invoice at `/admin/billing/invoices/{id}`. Earlier paid payments were numbered by the migration.
+- **Scheduler.** `billing:run` runs hourly. It needs `php artisan schedule:run` from cron every minute on the server. It:
+  - moves subscriptions on;
+  - emails the owner once before renewal (following their reminder setting), and once on entering grace and once on going read-only;
+  - checks with bKash about checkouts the owner never returned from, and closes them after an hour.
+- **Manual payments (B49).**
+  - The bKash number comes from `BKASH_MANUAL_NUMBER`; the screen hides the form when it is empty.
+  - A transaction ID can be claimed only once across all stores.
+  - Screenshots stay on the private disk, and only the owner can open them, through `/admin/billing/manual-payment/{id}/screenshot`.
+  - The platform team reviews with `php artisan billing:manual`: it lists pending payments, `--approve` renews (amounts below the price are refused unless `--allow-short`), and `--reject="reason"` shows the reason to the owner.
+  - The Phase 5 platform admin will replace the command with a screen.
+- **Setup.** `.env.example` lists `BKASH_DRIVER` (`tokenized`, `fake` or empty for off), `BKASH_BASE_URL` (sandbox by default), the four bKash credentials and `BKASH_MANUAL_NUMBER`. Without a driver, online checkout is off and the page points to manual payment.
+- **Data move.** Checked on MariaDB 10.4: seed the Phase 3 schema → migrate → rollback → migrate.
+
+**Still open:**
+- SMS reminders: the toggle says "coming soon".
+- Dates use the server's UTC day (B41, Phase 6).
+- "Up to 500 products" and "POS terminals" in plan features aren't enforced; branch and staff limits are.
+- Editing plans, custom Enterprise prices and the manual-payment screen wait for the Phase 5 platform admin.
 
 ### Phase 5: Super admin (5–7 days)
 - [ ] Separate `/platform` area with its own guard and 2FA
@@ -298,4 +349,5 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 3. ~~Build the `stores` table and isolation tests before any new feature (Phase 1).~~ Done 8 Dec 2026.
 4. ~~Stock foundation (Phase 2).~~ Done 8 Dec 2026.
 5. ~~Sales engine and POS (Phase 3).~~ Done 8 Dec 2026.
-6. Next: Phase 4, billing.
+6. ~~Billing (Phase 4).~~ Done 8 Dec 2026. Before charging real shops, get bKash merchant credentials and do one sandbox payment.
+7. Next: Phase 5, super admin.

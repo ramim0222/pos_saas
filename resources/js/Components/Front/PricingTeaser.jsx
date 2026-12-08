@@ -9,22 +9,26 @@ import { FrontButton } from "@/Components/Front/Button";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const TIERS = [
-    { name: "Starter", price: "৳ 999", note: "per month", featured: false },
-    { name: "Pro", price: "৳ 2,499", note: "per month", featured: true },
-    { name: "Enterprise", price: "Custom", note: "talk to us", featured: false },
-];
+const limit = (n) => (n === null || n === undefined ? "Unlimited" : n === 1 ? "1" : `Up to ${n}`);
 
-const ROWS = [
-    { label: "Branches", values: ["1", "Up to 5", "Unlimited"] },
-    { label: "Staff accounts", values: ["2", "15", "Unlimited"] },
-    { label: "Offline POS", values: [true, true, true] },
-    { label: "bKash auto-reminders", values: [true, true, true] },
-    { label: "Priority support", values: [false, true, true] },
-];
-
-export default function PricingTeaser() {
+export default function PricingTeaser({ plans = [] }) {
     const rootRef = useRef(null);
+
+    // Prices and limits come from the plans table (the server).
+    const TIERS = plans.map((plan) => ({
+        name: plan.name,
+        price: plan.custom ? "Custom" : `৳ ${plan.monthly.toLocaleString("en-US")}`,
+        note: plan.custom ? "talk to us" : "per month",
+        featured: plan.featured,
+    }));
+
+    const ROWS = [
+        { label: "Branches", values: plans.map((p) => limit(p.branches)) },
+        { label: "Staff accounts", values: plans.map((p) => (p.staff === null ? "Unlimited" : String(p.staff))) },
+        { label: "Offline POS", values: plans.map(() => true) },
+        { label: "bKash auto-reminders", values: plans.map(() => true) },
+        { label: "Priority support", values: plans.map((p, i) => p.custom || i > 0) },
+    ];
 
     useGSAP(
         () => {

@@ -47,8 +47,10 @@ class BillingSeeder extends Seeder
 
         foreach ($history as $entry) {
             $start = Carbon::now()->subMonthsNoOverflow($entry['monthsAgo'])->startOfMonth();
-            BillingPayment::create([
+            $payment = BillingPayment::create([
                 'plan' => 'Pro',
+                'purpose' => 'renewal',
+                'billing_cycle' => 'monthly',
                 'amount' => 2499,
                 'period_start' => $start,
                 'period_end' => $start->copy()->addDays(30),
@@ -59,6 +61,10 @@ class BillingSeeder extends Seeder
                 'created_at' => $start,
                 'updated_at' => $start,
             ]);
+
+            if ($entry['status'] === 'paid') {
+                $payment->update(['invoice_number' => 'BILL-'.str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT)]);
+            }
         }
     }
 }

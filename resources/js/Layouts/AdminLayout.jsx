@@ -20,6 +20,7 @@ import {
 import Sidebar from "@/Components/Admin/Sidebar";
 import Topbar from "@/Components/Admin/Topbar";
 import Toaster from "@/Components/Admin/Toaster";
+import SubscriptionBanner from "@/Components/Admin/SubscriptionBanner";
 
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, can: "dashboard.view" },
@@ -72,7 +73,10 @@ export default function AdminLayout({
                     title={topbarTitle ?? title ?? "Overview"}
                     subtitle={topbarSubtitle}
                 />
-                <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+                <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                    <SubscriptionBanner />
+                    {children}
+                </main>
             </div>
 
             <Toaster />

@@ -18,7 +18,7 @@ if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
 }
 
-export default function Home({ canLogin, canRegister }) {
+export default function Home({ canLogin, canRegister, plans }) {
     return (
         <>
             <Head title="Dokan — Store management &amp; POS for your shop" />
@@ -31,7 +31,7 @@ export default function Home({ canLogin, canRegister }) {
                     <FeaturesShowcase />
                     <HowItWorks />
                     <ProductShowcase />
-                    <PricingTeaser />
+                    <PricingTeaser plans={plans} />
                     <Testimonials />
                     <FAQ />
                     <FinalCTA canRegister={canRegister} />

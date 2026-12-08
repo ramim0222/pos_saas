@@ -1,19 +1,43 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { CalendarClock, CheckCircle2 } from "lucide-react";
+import { CalendarClock, Repeat } from "lucide-react";
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const STATUS_META = {
-    trial: { label: (days) => `Trial — ${days} day${days === 1 ? "" : "s"} left`, className: "bg-front-accent/15 text-front-accent" },
+    trial: { label: (s) => `Trial — ${plural(s.days_left ?? 0, "day")} left`, className: "bg-front-accent/15 text-front-accent" },
     active: { label: () => "Active", className: "bg-front-green/15 text-front-green" },
-    grace: { label: (days) => `Grace period — ${days} day${days === 1 ? "" : "s"} left`, className: "bg-amber-400/15 text-amber-500" },
-    suspended: { label: () => "Suspended", className: "bg-red-400/15 text-red-400" },
+    grace: { label: (s) => `Grace period — ${plural(s.days_left ?? 0, "day")} left`, className: "bg-amber-400/15 text-amber-500" },
+    suspended: { label: () => "Read-only", className: "bg-red-400/15 text-red-400" },
 };
 
-export default function CurrentPlanCard({ subscription, justPaid }) {
+function periodLine(s) {
+    switch (s.status) {
+        case "trial":
+            return <>Free trial until <strong className="font-medium text-front-ink">{s.current_period_end}</strong></>;
+        case "active":
+            return <>Paid until <strong className="font-medium text-front-ink">{s.current_period_end}</strong> (renewal date)</>;
+        case "grace":
+            return (
+                <>
+                    Ended <strong className="font-medium text-front-ink">{s.current_period_end}</strong>. Everything keeps working
+                    until <strong className="font-medium text-front-ink">{s.grace_ends_at}</strong>, then the store becomes read-only.
+                </>
+            );
+        default:
+            return (
+                <>
+                    Read-only since <strong className="font-medium text-front-ink">{s.grace_ends_at ?? s.current_period_end}</strong>.
+                    You can view and export everything; renew to sell and make changes again.
+                </>
+            );
+    }
+}
+
+export default function CurrentPlanCard({ subscription }) {
     const rootRef = useRef(null);
     const badgeRef = useRef(null);
-    const checkRef = useRef(null);
 
     useGSAP(
         () => {
@@ -25,28 +49,13 @@ export default function CurrentPlanCard({ subscription, justPaid }) {
     useGSAP(
         () => {
             if (!badgeRef.current) return;
-            gsap.fromTo(
-                badgeRef.current,
-                { opacity: 0, y: -4 },
-                { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" },
-            );
+            gsap.fromTo(badgeRef.current, { opacity: 0, y: -4 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" });
         },
         { scope: rootRef, dependencies: [subscription.status, subscription.days_left] },
     );
 
-    useGSAP(
-        () => {
-            if (!justPaid || !checkRef.current) return;
-            gsap.fromTo(
-                checkRef.current,
-                { scale: 0, opacity: 0, rotate: -20 },
-                { scale: 1, opacity: 1, rotate: 0, duration: 0.55, ease: "back.out(2.2)" },
-            );
-        },
-        { scope: rootRef, dependencies: [justPaid] },
-    );
-
     const meta = STATUS_META[subscription.status] ?? STATUS_META.active;
+    const pending = subscription.pending_plan || subscription.pending_billing_cycle;
 
     return (
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
@@ -59,28 +68,25 @@ export default function CurrentPlanCard({ subscription, justPaid }) {
                     </p>
                 </div>
 
-                <div className="flex flex-col items-end gap-2">
-                    <span
-                        ref={badgeRef}
-                        className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-medium ${meta.className}`}
-                    >
-                        {meta.label(subscription.days_left)}
-                    </span>
-                    {justPaid && (
-                        <span ref={checkRef} className="flex items-center gap-1.5 text-xs font-medium text-front-green">
-                            <CheckCircle2 size={14} />
-                            Payment confirmed
-                        </span>
-                    )}
-                </div>
+                <span ref={badgeRef} className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-medium ${meta.className}`}>
+                    {meta.label(subscription)}
+                </span>
             </div>
 
-            <div className="mt-6 flex items-center gap-2 rounded-xl border border-front-line bg-front-bg px-4 py-3 text-sm text-front-ink/85">
-                <CalendarClock size={16} className="shrink-0 text-front-muted" />
-                <span>
-                    Current period: <span className="font-medium text-front-ink">{subscription.current_period_start}</span> –{" "}
-                    <span className="font-medium text-front-ink">{subscription.current_period_end}</span>
-                </span>
+            <div className="mt-6 space-y-2">
+                <div className="flex items-start gap-2 rounded-xl border border-front-line bg-front-bg px-4 py-3 text-sm text-front-ink/85">
+                    <CalendarClock size={16} className="mt-0.5 shrink-0 text-front-muted" />
+                    <span>{periodLine(subscription)}</span>
+                </div>
+                {pending && (
+                    <div className="flex items-start gap-2 rounded-xl border border-front-line bg-front-bg px-4 py-3 text-sm text-front-ink/85">
+                        <Repeat size={16} className="mt-0.5 shrink-0 text-front-muted" />
+                        <span>
+                            From your next renewal: <strong className="font-medium text-front-ink">{subscription.pending_plan ?? subscription.plan}</strong>,
+                            billed {subscription.pending_billing_cycle ?? subscription.billing_cycle}.
+                        </span>
+                    </div>
+                )}
             </div>
         </div>
     );

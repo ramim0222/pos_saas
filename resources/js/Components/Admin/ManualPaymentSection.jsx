@@ -8,12 +8,10 @@ import InputLabel from "@/Components/InputLabel";
 import { FrontButton } from "@/Components/Front/Button";
 import StatusBadge from "@/Components/Admin/StatusBadge";
 
-const BKASH_NUMBER = "01711-223344";
-
-export default function ManualPaymentSection({ manualSubmissions }) {
+export default function ManualPaymentSection({ manualSubmissions, manualNumber, amountDue }) {
     const rootRef = useRef(null);
     const [transactionId, setTransactionId] = useState("");
-    const [amount, setAmount] = useState("");
+    const [amount, setAmount] = useState(amountDue ? String(amountDue) : "");
     const [notes, setNotes] = useState("");
     const [screenshot, setScreenshot] = useState(null);
     const [processing, setProcessing] = useState(false);
@@ -28,7 +26,7 @@ export default function ManualPaymentSection({ manualSubmissions }) {
     );
 
     const copyNumber = () => {
-        navigator.clipboard?.writeText(BKASH_NUMBER.replace("-", ""));
+        navigator.clipboard?.writeText(manualNumber.replace(/[^0-9]/g, ""));
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1800);
     };
@@ -47,7 +45,7 @@ export default function ManualPaymentSection({ manualSubmissions }) {
                 onFinish: () => setProcessing(false),
                 onSuccess: () => {
                     setTransactionId("");
-                    setAmount("");
+                    setAmount(amountDue ? String(amountDue) : "");
                     setNotes("");
                     setScreenshot(null);
                 },
@@ -63,13 +61,20 @@ export default function ManualPaymentSection({ manualSubmissions }) {
         <div ref={rootRef} id="manual-payment" className="scroll-mt-20 rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <p className="font-display text-lg font-medium text-front-ink">Manual bKash payment</p>
             <p className="mt-1 text-sm text-front-muted">
-                Send the renewal amount with bKash Send Money, then submit the transaction ID. We verify payments within one business day.
+                Send the renewal amount with bKash Send Money, then submit the transaction ID. We verify payments within one business
+                day, and your subscription is renewed when we do.
             </p>
 
+            {!manualNumber ? (
+                <p className="mt-5 rounded-xl border border-front-line bg-front-bg px-5 py-4 text-sm text-front-muted">
+                    Manual payments aren't set up yet. Contact support to pay this way.
+                </p>
+            ) : (
+            <>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-front-line bg-front-bg px-5 py-4">
                 <div>
                     <p className="text-xs text-front-muted uppercase">Send payment to (bKash — Send Money)</p>
-                    <p className="mt-1 font-display text-xl font-semibold tabular-figures text-front-ink">{BKASH_NUMBER}</p>
+                    <p className="mt-1 font-display text-xl font-semibold tabular-figures text-front-ink">{manualNumber}</p>
                 </div>
                 <button
                     type="button"
@@ -159,18 +164,38 @@ export default function ManualPaymentSection({ manualSubmissions }) {
                     </FrontButton>
                 </div>
             </form>
+            </>
+            )}
 
             {manualSubmissions.length > 0 && (
                 <div className="mt-6 border-t border-front-line pt-5">
                     <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">Submitted for review</p>
                     <div className="space-y-2">
                         {manualSubmissions.map((sub) => (
-                            <div key={sub.id} className="flex items-center justify-between rounded-lg border border-front-line px-3.5 py-2.5">
-                                <div>
+                            <div key={sub.id} className="flex items-center justify-between gap-3 rounded-lg border border-front-line px-3.5 py-2.5">
+                                <div className="min-w-0">
                                     <p className="text-sm text-front-ink/90">
                                         {sub.transaction_id} · ৳ {sub.amount.toLocaleString("en-US")}
                                     </p>
-                                    <p className="text-xs text-front-muted">Submitted {sub.submitted_at}</p>
+                                    <p className="text-xs text-front-muted">
+                                        Submitted {sub.submitted_at}
+                                        {sub.has_screenshot && (
+                                            <>
+                                                {" · "}
+                                                <a
+                                                    href={route("admin.billing.manual-payment.screenshot", sub.id)}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="underline hover:text-front-ink"
+                                                >
+                                                    View screenshot
+                                                </a>
+                                            </>
+                                        )}
+                                    </p>
+                                    {sub.status === "rejected" && sub.review_note && (
+                                        <p className="mt-0.5 text-xs text-red-400">Not accepted: {sub.review_note}</p>
+                                    )}
                                 </div>
                                 <StatusBadge status={sub.status} />
                             </div>

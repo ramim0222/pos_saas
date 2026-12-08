@@ -72,8 +72,17 @@ function storeWithData(string $tag): array
         ]);
 
         Subscription::current();
+        $invoice = \App\Models\BillingPayment::create([
+            'invoice_number' => "BILL-{$tag}", 'plan' => 'Starter', 'purpose' => 'renewal', 'billing_cycle' => 'monthly',
+            'amount' => 999, 'method' => 'bkash', 'status' => 'paid', 'paid_at' => now(),
+            'period_start' => now(), 'period_end' => now()->addMonth(), 'transaction_id' => "TRX{$tag}",
+        ]);
+        $submission = \App\Models\ManualPaymentSubmission::create([
+            'user_id' => $owner->id, 'transaction_id' => "MAN{$tag}", 'amount' => 999,
+            'screenshot_path' => "manual-payments/{$tag}.png", 'status' => 'pending',
+        ]);
 
-        return compact('store', 'owner', 'staff', 'branch', 'other', 'product', 'variant', 'supplier', 'po', 'poItem', 'group', 'customer', 'sale', 'transfer', 'brand', 'shift', 'held');
+        return compact('store', 'owner', 'staff', 'branch', 'other', 'product', 'variant', 'supplier', 'po', 'poItem', 'group', 'customer', 'sale', 'transfer', 'brand', 'shift', 'held', 'invoice', 'submission');
     });
 }
 
@@ -91,6 +100,7 @@ test('every admin URL that takes an ID returns 404 for another store\'s record',
         // Catalog routes take a list type plus an id; store B's brand must 404.
         'type' => 'brands', 'id' => $b['brand'],
         'shift' => $b['shift'], 'heldCart' => $b['held'],
+        'payment' => $b['invoice'], 'submission' => $b['submission'],
     ];
 
     $checked = 0;

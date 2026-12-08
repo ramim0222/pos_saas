@@ -8,57 +8,34 @@ import PricingCard from "@/Components/Front/PricingCard";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const TIERS = [
-    {
-        name: "Starter",
-        description: "For a single counter finding its feet.",
-        monthlyPrice: 999,
-        yearlyMonthlyPrice: 833,
-        yearlyBilledTotal: 9990,
-        features: [
-            "1 branch",
-            "2 staff accounts",
-            "Up to 500 products",
-            "1 POS terminal",
-            "Email support",
-        ],
-        ctaLabel: "Start free trial",
-        ctaHref: "/register",
-    },
-    {
-        name: "Pro",
-        description: "For shops running more than one branch.",
-        monthlyPrice: 2499,
-        yearlyMonthlyPrice: 2083,
-        yearlyBilledTotal: 24990,
-        features: [
-            "Up to 5 branches",
-            "15 staff accounts",
-            "Unlimited products",
-            "Up to 5 POS terminals",
-            "Priority support — phone and email",
-        ],
-        featured: true,
-        ctaLabel: "Start free trial",
-        ctaHref: "/register",
-    },
-    {
-        name: "Enterprise",
-        description: "For chains that need it built around them.",
-        custom: true,
-        features: [
-            "Unlimited branches",
-            "Unlimited staff accounts",
-            "Unlimited products",
-            "Unlimited POS terminals",
-            "Dedicated account manager",
-        ],
-        ctaLabel: "Contact sales",
-        ctaHref: "mailto:hello@dokan.app",
-    },
-];
+// Prices, limits and feature lists come from the plans table (the server).
+function toTier(plan) {
+    if (plan.custom) {
+        return {
+            name: plan.name,
+            description: plan.description,
+            custom: true,
+            features: plan.features,
+            featured: plan.featured,
+            ctaLabel: "Contact sales",
+            ctaHref: "mailto:hello@dokan.app",
+        };
+    }
 
-export default function PricingCards({ canRegister }) {
+    return {
+        name: plan.name,
+        description: plan.description,
+        monthlyPrice: plan.monthly,
+        yearlyMonthlyPrice: Math.round(plan.yearly / 12),
+        yearlyBilledTotal: plan.yearly,
+        features: plan.features,
+        featured: plan.featured,
+        ctaLabel: "Start free trial",
+        ctaHref: "/register",
+    };
+}
+export default function PricingCards({ canRegister, plans = [] }) {
+    const tiers = plans.map(toTier);
     const rootRef = useRef(null);
     const [billing, setBilling] = useState("monthly");
 
@@ -84,7 +61,7 @@ export default function PricingCards({ canRegister }) {
                 </div>
 
                 <div className="grid gap-8 lg:grid-cols-3 lg:gap-6">
-                    {TIERS.map((tier) => (
+                    {tiers.map((tier) => (
                         <div key={tier.name} data-pricing-card>
                             <PricingCard {...tier} billing={billing} canRegister={canRegister} />
                         </div>
