@@ -75,25 +75,50 @@ class Subscription extends Model
      */
     public function advance(?CarbonInterface $today = null): bool
     {
-        $today = Carbon::instance($today ?? today())->startOfDay();
-        $before = $this->status;
+        [$status, $graceEndsAt] = $this->statusOn($today);
 
-        if (in_array($this->status, ['trial', 'active'], true) && $today->gte($this->current_period_end)) {
-            $this->status = 'grace';
-            $this->grace_ends_at = $this->current_period_end->copy()->addDays(Plans::GRACE_DAYS);
-        }
-
-        if ($this->status === 'grace' && $this->grace_ends_at && $today->gte($this->grace_ends_at)) {
-            $this->status = 'suspended';
-        }
-
-        if ($this->status === $before) {
+        if ($status === $this->status) {
             return false;
         }
 
+        $this->status = $status;
+        $this->grace_ends_at = $graceEndsAt;
         $this->save();
 
         return true;
+    }
+
+    /**
+     * The status and grace end the subscription has on $today, without
+     * saving. Lets reports across stores show the truth for stores nobody
+     * has opened lately.
+     *
+     * @return array{0: string, 1: ?Carbon}
+     */
+    public function statusOn(?CarbonInterface $today = null): array
+    {
+        $today = Carbon::instance($today ?? today())->startOfDay();
+        $status = $this->status;
+        $graceEndsAt = $this->grace_ends_at;
+
+        if (in_array($status, ['trial', 'active'], true) && $today->gte($this->current_period_end)) {
+            $status = 'grace';
+            $graceEndsAt = $this->current_period_end->copy()->addDays(Plans::GRACE_DAYS);
+        }
+
+        if ($status === 'grace' && $graceEndsAt && $today->gte($graceEndsAt)) {
+            $status = 'suspended';
+        }
+
+        return [$status, $graceEndsAt];
+    }
+
+    /** What the store pays per month at its current price (yearly spread over 12). */
+    public function monthlyValue(): float
+    {
+        $amount = (float) $this->amount;
+
+        return $this->billing_cycle === 'yearly' ? $amount / 12 : $amount;
     }
 
     public function isReadOnly(): bool

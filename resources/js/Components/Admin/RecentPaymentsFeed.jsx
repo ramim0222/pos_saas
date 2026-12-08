@@ -34,7 +34,10 @@ export default function RecentPaymentsFeed({ payments }) {
             <p className="font-display text-lg font-medium text-front-ink">
                 Recent payments
             </p>
-            <p className="mb-5 text-xs text-front-muted">Latest bKash subscription renewals</p>
+            <p className="mb-5 text-xs text-front-muted">Latest subscription payments</p>
+            {payments.length === 0 && (
+                <p className="rounded-lg border border-dashed border-front-line px-4 py-6 text-center text-sm text-front-muted">No payments yet.</p>
+            )}
 
             <div className="divide-y divide-front-line">
                 {payments.map((payment) => {

@@ -445,6 +445,63 @@ class BillingService
 
     /* --------------------------------------------------------------- helpers */
 
+    /**
+     * The platform team sets a subscription by hand: comp or extend a store,
+     * agree a custom (Enterprise) price, or make it read-only. Clears any
+     * scheduled change and resets reminders. Returns [before, after] for the
+     * audit log.
+     *
+     * $data: plan, billing_cycle, status (trial|active|suspended),
+     * current_period_end (for trial/active), amount (plans priced by sales).
+     *
+     * @return array{0: array, 1: array}
+     */
+    public function override(Subscription $subscription, array $data, ?CarbonInterface $today = null): array
+    {
+        $today = Carbon::instance($today ?? today())->startOfDay();
+        $fields = ['plan', 'billing_cycle', 'amount', 'status', 'current_period_start', 'current_period_end', 'trial_ends_at', 'grace_ends_at', 'pending_plan', 'pending_billing_cycle'];
+        $snapshot = fn () => collect($subscription->only($fields))
+            ->map(fn ($value) => $value instanceof CarbonInterface ? $value->toDateString() : $value)
+            ->all();
+
+        return DB::transaction(function () use ($subscription, $data, $today, $snapshot) {
+            $before = $snapshot();
+            $plan = $data['plan'];
+            $cycle = $data['billing_cycle'];
+            $status = $data['status'];
+            $changedTerms = $plan !== $subscription->plan || $cycle !== $subscription->billing_cycle || $status !== $subscription->status;
+
+            $subscription->fill([
+                'plan' => $plan,
+                'billing_cycle' => $cycle,
+                'amount' => Plans::isSelfServe($plan) ? (Plans::price($plan, $cycle) ?? 0) : $data['amount'],
+                'status' => $status,
+                'pending_plan' => null,
+                'pending_billing_cycle' => null,
+                'reminded_for' => null,
+                'notified_status' => null,
+            ]);
+
+            if ($status === 'suspended') {
+                $subscription->current_period_end = $subscription->current_period_end?->min($today) ?? $today;
+                $subscription->grace_ends_at = $today;
+            } else {
+                $end = Carbon::parse($data['current_period_end'])->startOfDay();
+                $subscription->current_period_end = $end;
+                $subscription->grace_ends_at = null;
+                $subscription->trial_ends_at = $status === 'trial' ? $end : $subscription->trial_ends_at;
+
+                if ($changedTerms || ! $subscription->current_period_start) {
+                    $subscription->current_period_start = $today;
+                }
+            }
+
+            $subscription->save();
+
+            return [$before, $snapshot()];
+        });
+    }
+
     private function renewalStart(Subscription $subscription, Carbon $today): Carbon
     {
         $subscription->advance($today);

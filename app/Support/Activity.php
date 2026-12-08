@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Platform\Impersonation;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -24,7 +25,7 @@ class Activity
             'store_id' => $user->store_id,
             'user_id' => $user->id,
             'action' => $action,
-            'description' => mb_strimwidth($description, 0, 250, '…'),
+            'description' => mb_strimwidth($description.Impersonation::suffix(), 0, 250, '…'),
             'ip_address' => request()?->ip(),
         ]);
     }

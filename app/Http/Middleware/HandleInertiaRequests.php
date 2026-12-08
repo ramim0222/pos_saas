@@ -2,9 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ContactMessage;
+use App\Models\ManualPaymentSubmission;
 use App\Models\Subscription;
+use App\Platform\Impersonation;
 use App\Support\Plans;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -33,8 +37,14 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        if ($request->routeIs('platform.*')) {
+            return $this->sharePlatform($request);
+        }
+
         return [
             ...parent::share($request),
+            // Set while a platform admin is signed in as this store's owner.
+            'impersonation' => fn () => $this->impersonation(),
             'auth' => [
                 'user' => fn () => $request->user()?->only([
                     'id', 'name', 'email', 'phone', 'role', 'staff_status', 'email_verified_at', 'store_id',
@@ -59,6 +69,39 @@ class HandleInertiaRequests extends Middleware
                 'location' => $request->url(),
             ],
         ];
+    }
+
+    /** The platform admin: its own user and counters, no store abilities. */
+    private function sharePlatform(Request $request): array
+    {
+        return [
+            ...parent::share($request),
+            'auth' => [
+                'user' => fn () => Auth::guard('platform')->user()?->only(['id', 'name', 'email', 'role']),
+            ],
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
+            ],
+            'platform' => fn () => Auth::guard('platform')->check() ? [
+                'pendingPayments' => ManualPaymentSubmission::acrossStores()->where('status', 'pending')->count(),
+                'unreadMessages' => ContactMessage::whereNull('read_at')->whereNull('archived_at')->count(),
+            ] : null,
+            'ziggy' => fn () => [
+                ...(new Ziggy)->toArray(),
+                'location' => $request->url(),
+            ],
+        ];
+    }
+
+    private function impersonation(): ?array
+    {
+        $session = Impersonation::current();
+
+        return $session ? [
+            'admin' => $session['admin_name'],
+            'store' => $session['store_name'],
+            'minutes_left' => max(0, (int) ceil(($session['expires_at'] - now()->timestamp) / 60)),
+        ] : null;
     }
 
     private function subscription(Request $request): ?array

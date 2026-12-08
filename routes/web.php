@@ -64,7 +64,7 @@ Route::get('/billing/bkash/fake/{paymentId}', [FakeBkashController::class, 'show
 Route::post('/billing/bkash/fake/{paymentId}', [FakeBkashController::class, 'decide'])->name('billing.bkash.fake.decide');
 
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:contact');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -259,3 +259,4 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
 });
 
 require __DIR__.'/auth.php';
+require __DIR__.'/platform.php';

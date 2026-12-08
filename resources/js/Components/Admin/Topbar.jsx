@@ -7,6 +7,9 @@ export default function Topbar({
     setMobileOpen,
     title = "Overview",
     subtitle,
+    accountHref,
+    accountLabel = "Profile",
+    logoutHref,
 }) {
     const user = usePage().props.auth?.user;
     const name = user?.name ?? "Admin";
@@ -57,14 +60,14 @@ export default function Topbar({
                         contentClasses="bg-front-surface border border-front-line py-1"
                     >
                         <Dropdown.Link
-                            href={route("profile.edit")}
+                            href={accountHref ?? route("profile.edit")}
                             className="!flex !items-center !gap-2 !text-front-muted hover:!bg-front-bg hover:!text-front-ink"
                         >
                             <User size={14} />
-                            Profile
+                            {accountLabel}
                         </Dropdown.Link>
                         <Dropdown.Link
-                            href={route("logout")}
+                            href={logoutHref ?? route("logout")}
                             method="post"
                             as="button"
                             className="!flex !w-full !items-center !gap-2 !text-front-muted hover:!bg-front-bg hover:!text-front-ink"

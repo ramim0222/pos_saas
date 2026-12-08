@@ -26,6 +26,7 @@ import OpenShift from "@/Components/Pos/OpenShift";
 import PaymentDialog from "@/Components/Pos/PaymentDialog";
 import { errorMessage, newClientRef } from "@/Components/Pos/PosDialog";
 import SubscriptionBanner from "@/Components/Admin/SubscriptionBanner";
+import SupportSessionBanner from "@/Components/Admin/SupportSessionBanner";
 import SalesDialog from "@/Components/Pos/SalesDialog";
 import { CashDialog, CloseShiftDialog } from "@/Components/Pos/ShiftDialogs";
 import { formatMoney, priceCart } from "@/lib/money";
@@ -373,6 +374,7 @@ function Till({ shift, catalog, categories, heldCarts, recentSales, settings, sy
                 </nav>
             </header>
 
+            <SupportSessionBanner />
             <SubscriptionBanner compact />
 
             <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1">

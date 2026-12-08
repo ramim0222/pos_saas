@@ -7,7 +7,7 @@ import { ArrowUpRight, Wallet } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export default function BillingPipelineWidget({ pipeline }) {
+export default function BillingPipelineWidget({ pipeline, href }) {
     const rootRef = useRef(null);
 
     useGSAP(
@@ -26,8 +26,8 @@ export default function BillingPipelineWidget({ pipeline }) {
     const rows = [
         { label: "Renewals due this week", value: pipeline.dueThisWeek },
         { label: "In grace period", value: pipeline.inGracePeriod, tone: "warning" },
-        { label: "Overdue", value: pipeline.overdue, tone: "danger" },
-        { label: "Failed payments", value: pipeline.failedPayments, tone: "danger" },
+        { label: "Read-only (unpaid)", value: pipeline.overdue, tone: "danger" },
+        { label: "Failed payments, last 30 days", value: pipeline.failedPayments, tone: "danger" },
     ];
 
     return (
@@ -67,10 +67,10 @@ export default function BillingPipelineWidget({ pipeline }) {
             </div>
 
             <Link
-                href="/admin/billing"
+                href={href}
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-front-accent hover:underline"
             >
-                Go to Billing
+                Go to payments
                 <ArrowUpRight size={14} />
             </Link>
         </div>

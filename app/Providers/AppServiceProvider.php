@@ -10,6 +10,10 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Support\CurrentStore;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -58,5 +62,16 @@ class AppServiceProvider extends ServiceProvider
             ->findOrFail($value));
 
         Event::listen(Login::class, RecordLogin::class);
+
+        // The public contact form (B48): a few messages a minute per visitor, and a daily cap.
+        RateLimiter::for('contact', fn (Request $request) => [
+            Limit::perMinute(3)->by($request->ip())->response($this->contactLimitResponse(...)),
+            Limit::perDay(20)->by($request->ip())->response($this->contactLimitResponse(...)),
+        ]);
+    }
+
+    private function contactLimitResponse(): RedirectResponse
+    {
+        return back()->withInput()->withErrors(['message' => 'You have sent several messages already. Please wait a while and try again, or email us.']);
     }
 }

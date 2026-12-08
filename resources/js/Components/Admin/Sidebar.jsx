@@ -65,7 +65,8 @@ export default function Sidebar({
         { scope: asideRef, dependencies: [mobileOpen] },
     );
 
-    const isCurrent = (href) => url === href || url.startsWith(`${href}/`);
+    const path = url.split("?")[0];
+    const isCurrent = (item) => path === item.href || (!item.exact && path.startsWith(`${item.href}/`));
 
     return (
         <>
@@ -107,7 +108,7 @@ export default function Sidebar({
 
                     <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
                         {navItems.map((item) => {
-                            const active = isCurrent(item.href);
+                            const active = isCurrent(item);
                             return (
                                 <Link
                                     key={item.href}
@@ -119,8 +120,13 @@ export default function Sidebar({
                                     }`}
                                 >
                                     <item.icon size={17} className="shrink-0" />
-                                    <span data-nav-label className="whitespace-nowrap">
+                                    <span data-nav-label className="flex flex-1 items-center justify-between gap-2 whitespace-nowrap">
                                         {item.label}
+                                        {item.badge > 0 && (
+                                            <span className="rounded-full bg-front-accent px-1.5 py-0.5 text-[10px] leading-none font-semibold text-front-accent-ink tabular-nums">
+                                                {item.badge}
+                                            </span>
+                                        )}
                                     </span>
                                 </Link>
                             );

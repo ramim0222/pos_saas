@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { router } from "@inertiajs/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { History, LogIn, Pencil, RefreshCcw, ShieldAlert, UserPlus } from "lucide-react";
+import { History, LifeBuoy, LogIn, Pencil, RefreshCcw, ShieldAlert, UserPlus } from "lucide-react";
 
 const ACTION_META = {
     login: { icon: LogIn, className: "text-front-green" },
@@ -10,6 +10,7 @@ const ACTION_META = {
     "staff.manage": { icon: Pencil, className: "text-front-accent" },
     "staff.suspend": { icon: ShieldAlert, className: "text-red-400" },
     "staff.accept_invite": { icon: RefreshCcw, className: "text-front-green" },
+    "support.access": { icon: LifeBuoy, className: "text-amber-400" },
 };
 
 export default function ActivityLogPanel({ logs, staff, filterUser }) {

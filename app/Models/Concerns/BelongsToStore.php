@@ -5,6 +5,7 @@ namespace App\Models\Concerns;
 use App\Models\Scopes\StoreScope;
 use App\Models\Store;
 use App\Support\CurrentStore;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -22,6 +23,12 @@ trait BelongsToStore
                 $model->store_id = CurrentStore::id();
             }
         });
+    }
+
+    /** Every store's rows: for the platform admin, which acts for no store. */
+    public static function acrossStores(): Builder
+    {
+        return static::withoutGlobalScope(StoreScope::class);
     }
 
     public function store(): BelongsTo

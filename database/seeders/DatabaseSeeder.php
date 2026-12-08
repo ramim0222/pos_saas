@@ -49,5 +49,8 @@ class DatabaseSeeder extends Seeder
 
         // A second, separate store to check that stores can't see each other.
         $this->call(SecondStoreSeeder::class);
+
+        // The Dokan team's own sign-in for /platform (B26).
+        $this->call(PlatformAdminSeeder::class);
     }
 }

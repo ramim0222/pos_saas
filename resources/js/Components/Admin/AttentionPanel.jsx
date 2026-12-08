@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { AlertTriangle, Send } from "lucide-react";
+import { Link } from "@inertiajs/react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -53,7 +54,7 @@ export default function AttentionPanel({ stores }) {
                         Needs attention
                     </p>
                     <p className="text-xs text-front-muted">
-                        Stores in grace period or overdue on renewal
+                        Stores in their grace period or read-only
                     </p>
                 </div>
                 <span className="rounded-full bg-front-accent/10 px-2.5 py-1 text-xs font-medium text-front-accent">
@@ -62,6 +63,11 @@ export default function AttentionPanel({ stores }) {
             </div>
 
             <div className="space-y-3">
+                {stores.length === 0 && (
+                    <p className="rounded-lg border border-dashed border-front-line px-4 py-6 text-center text-sm text-front-muted">
+                        Every store is paid up.
+                    </p>
+                )}
                 {stores.map((store, i) => (
                     <div
                         key={store.id}
@@ -80,17 +86,17 @@ export default function AttentionPanel({ stores }) {
                             <p className="text-xs text-front-muted">
                                 {store.plan} · ৳ {store.dueAmount.toLocaleString("en-US")} ·{" "}
                                 {store.status === "overdue"
-                                    ? "Payment overdue"
-                                    : `${store.daysLeft} day${store.daysLeft === 1 ? "" : "s"} left`}
+                                    ? "Read-only until paid"
+                                    : `${store.daysLeft} day${store.daysLeft === 1 ? "" : "s"} of grace left`}
                             </p>
                         </div>
-                        <button
-                            type="button"
+                        <Link
+                            href={store.href}
                             className="flex shrink-0 items-center gap-1.5 rounded-full border border-front-line px-3 py-1.5 text-xs font-medium text-front-ink transition-colors hover:border-front-accent hover:text-front-accent"
                         >
-                            <Send size={12} />
-                            Send reminder
-                        </button>
+                            Open
+                            <ArrowRight size={12} />
+                        </Link>
                     </div>
                 ))}
             </div>

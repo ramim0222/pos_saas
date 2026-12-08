@@ -13,4 +13,12 @@ class ContactMessage extends Model
         'subject',
         'message',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'read_at' => 'datetime',
+            'archived_at' => 'datetime',
+        ];
+    }
 }

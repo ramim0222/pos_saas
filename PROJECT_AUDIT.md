@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 8 Dec 2026 (latest): Phase 4 is done (uncommitted, on `kimi`).** Plans now live in a `plans` table. Online renewals and upgrades go through bKash Tokenized Checkout, and a payment counts only once bKash confirms it server-to-server. Subscriptions move from trial or active, to a 7-day grace period, to read-only, with email reminders. Paying early keeps your days, upgrades are prorated, and downgrades wait for renewal. Every payment has an invoice, and manual payments are approved with `php artisan billing:manual`. Tests: 122 pass, including `BillingTest.php`. A real bKash sandbox run still needs merchant sandbox credentials in `.env`. See the Phase 4 notes in section 4.
+> **Update 8 Dec 2026 (latest): Phase 5 is done (uncommitted, on `kimi`).** The Dokan team now has its own area at `/platform`, with separate accounts, a required authenticator app (2FA) and recovery codes. It shows real platform numbers and lists every store with its subscription. The team can change a subscription, approve or reject manual bKash payments, edit plans, read the contact inbox and manage the team. Support can sign in as a store owner for up to 60 minutes, with a reason; the owner sees it in their activity log, and passwords, payments, plan and staff changes are blocked meanwhile. Everything the team does goes to an audit log that can't be edited. The contact form is rate-limited. Tests: 152 pass, including `PlatformTest.php`. See the Phase 5 notes in section 4.
+>
+> **Update 8 Dec 2026 (earlier): Phase 4 is done (committed in `504fd0e`).** Plans now live in a `plans` table. Online renewals and upgrades go through bKash Tokenized Checkout, and a payment counts only once bKash confirms it server-to-server. Subscriptions move from trial or active, to a 7-day grace period, to read-only, with email reminders. Paying early keeps your days, upgrades are prorated, and downgrades wait for renewal. Every payment has an invoice, and manual payments are approved with `php artisan billing:manual`. Tests: 122 pass, including `BillingTest.php`. A real bKash sandbox run still needs merchant sandbox credentials in `.env`. See the Phase 4 notes in section 4.
 >
 > **Update 8 Dec 2026 (earlier): Phase 3 is done (committed in `7a93fbd`).** There is now a till: barcode scanning, cart, held carts, customers, split payments, points, dues, receipts on 58 or 80 mm paper, refunds, exchanges, and shifts that reconcile the cash drawer. Cashiers land on it after signing in. All money math is in one `SaleService`. Tests: 102 pass, including `SalesEngineTest.php`. See the Phase 3 notes in section 4.
 >
@@ -96,13 +98,13 @@ The store back office looks good and covers a lot of ground. The three things th
 | B17 ✔ | **[Fixed]** Product export shows 0 stock for variant products. | [ProductController.php:190](app/Http/Controllers/Admin/ProductController.php) |
 | B18 ✔ | **[Fixed]** Adding variants to a simple product keeps its old stock (20 + 4 = 24). | [ProductController.php:342](app/Http/Controllers/Admin/ProductController.php) |
 | B19 ✔ | **[Fixed]** Editing an existing variant's stock is silently ignored. | [ProductController.php:303](app/Http/Controllers/Admin/ProductController.php) |
-| B20 ✔ | **[Fixed]** After login, owners see a fake **platform** dashboard whose Tenants, Subscriptions, Plans, Support and Team links are 404s. | [Dashboard.jsx](resources/js/Pages/Admin/Dashboard.jsx), `DashboardController` |
+| B20 ✔ | **[Fixed]** After login, owners see a fake **platform** dashboard whose Tenants, Subscriptions, Plans, Support and Team links are 404s. Owners got a real store dashboard in Phase 0; the platform dashboard became real in Phase 5. | [Dashboard.jsx](resources/js/Pages/Admin/Dashboard.jsx), `DashboardController` |
 | B21 ✔ | **[Fixed]** Short transfers fail silently: asking for 500 moved 5; approving a request for 30 with 0 stock is marked "approved". | [InventoryController.php:162](app/Http/Controllers/Admin/InventoryController.php), [BranchController.php:107](app/Http/Controllers/Admin/BranchController.php) |
 | B22 | **[Fixed]** Stock updates take no row locks, so concurrent sales, refunds or receipts can double-apply. Transfer approval has no transaction. | All stock code |
 | B23 ✔ | **[Fixed]** Duplicate stock rows are allowed for products without variants (a NULL bypasses the unique key). | `create_stock_levels_table` |
 | B24 | **[Fixed]** Staff invites send no email. The only way in is a "Simulate accepted invite" button, and the password is random and never shown. | [StaffController.php:157](app/Http/Controllers/Admin/StaffController.php) |
 | B25 | **[Fixed]** Transfer requests can be approved but never created; batches can be viewed but never added. Both exist only in the seeder. | None |
-| B26 ✔ | A fresh seed creates no platform admin: the seeder looks up `admin@dokan.app`, which nothing creates. | `StaffSeeder` |
+| B26 ✔ | **[Fixed]** A fresh seed creates no platform admin: the seeder looks up `admin@dokan.app`, which nothing creates. | `StaffSeeder` |
 
 ### Medium: wrong numbers or weak validation
 
@@ -129,7 +131,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | B45 ✔ | **[Fixed]** Last login is never updated; the activity log only records staff changes. |
 | B46 | **[Partly fixed]** Success messages are never shared with the frontend, and many failures (PO send/cancel, transfers, branch toggles) show nothing. |
 | B47 ✔ | **[Fixed]** CSV exports allow formula injection. |
-| B48 ✔ | The contact form has no rate limit (30 posts accepted) and nobody can read the messages. |
+| B48 ✔ | **[Fixed]** The contact form has no rate limit (30 posts accepted) and nobody can read the messages. |
 | B49 | **[Fixed]** Manual payment screenshots are stored publicly. |
 | B50 ✔ | **[Partly fixed: Inventory]** Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
 
@@ -298,12 +300,58 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - SMS reminders: the toggle says "coming soon".
 - Dates use the server's UTC day (B41, Phase 6).
 - "Up to 500 products" and "POS terminals" in plan features aren't enforced; branch and staff limits are.
-- Editing plans, custom Enterprise prices and the manual-payment screen wait for the Phase 5 platform admin.
+- ~~Editing plans, custom Enterprise prices and the manual-payment screen wait for the Phase 5 platform admin.~~ Done in Phase 5.
 
-### Phase 5: Super admin (5–7 days)
-- [ ] Separate `/platform` area with its own guard and 2FA
-- [ ] Tenants, subscriptions, plans, manual payment approval, contact/support inbox, team
-- [ ] Real platform numbers replace the mock (B20); audited impersonation
+### Phase 5: Super admin (5–7 days) ✅ done 8 Dec 2026
+- [x] Separate `/platform` area with its own guard and 2FA
+- [x] Tenants, subscriptions, plans, manual payment approval, contact/support inbox, team
+- [x] Real platform numbers replace the mock (B20); audited impersonation
+- [x] Also fixed: no platform admin after seeding (B26); contact form with no rate limit and no reader (B48)
+
+**Done when:** the Dokan team can run the platform from a browser, and every action is on record.
+- ✅ Tested in `PlatformTest.php` (30 tests): sign-in, 2FA and replayed codes, recovery codes, roles, store isolation, subscription changes, payment approval and rejection, plans, inbox, team rules, impersonation limits and expiry, the contact rate limit.
+- ✅ Checked by hand in a browser on MariaDB:
+  - first sign-in forced authenticator setup;
+  - overview, stores, a subscription change;
+  - signing in as an owner, the banner, ending the session;
+  - approving a manual payment;
+  - plans, inbox, team, audit log.
+- ✅ Data move checked on MariaDB 10.4 (migrate → rollback → migrate). An old `users` row with role `platform_admin` moves to `platform_admins` and back.
+
+**How it works now:**
+- **Accounts.**
+  - Platform staff live in `platform_admins`, not `users`, and sign in at `/platform/login` with the `platform` guard. A store login can't open `/platform`, and a platform login sees no store data.
+  - Two roles: **admin** (everything) and **support** (read everything, review payments, answer the inbox, sign in as owners).
+  - Create the first admin with `php artisan platform:admin you@example.com --link`, which emails a link to set the password. `--reset-2fa` clears a lost authenticator.
+  - The seeder adds `admin@dokan.app` and `support@dokan.app` with password `password` for local use only.
+- **2FA.**
+  - An authenticator app is required. Until it is set up, every platform page leads to the setup page.
+  - Codes can't be reused within their 30-second window. 8 one-time recovery codes are shown once and can be regenerated with the password.
+  - Sign-in is limited to 5 tries per 5 minutes per email and IP, and the code step to 5 tries.
+  - Passwords are at least 12 characters. Reset links are sent through a separate password broker.
+- **Overview.** Stores, paying stores, monthly recurring revenue, money collected this month against the same days last month, a 7/30-day payment trend, plan mix, stores that need attention, recent payments and the busiest stores. All figures come from the database.
+- **Stores.**
+  - Search and filter by status and plan; each store page shows the owner, subscription, usage, people, payments, manual submissions and the audit trail.
+  - Admins can set plan, cycle, status, renewal date and a custom price (custom only for plans that aren't self-serve), with a required reason. "Read-only now" suspends at once.
+- **Payments.** Manual bKash payments are approved or rejected on screen, with the screenshot opened privately. Approving below the price needs a tick. The `billing:manual` command still works.
+- **Plans.** Admins edit prices, limits, features, description, order and the self-serve and featured flags. The trial plan must stay self-serve. New prices apply from each store's next renewal.
+- **Inbox.** Contact form messages, with unread, read and archived. The form takes 3 posts a minute and 20 a day per IP.
+- **Team.** Admins add members (an email invite sets the password), change roles, disable accounts, send reset links and reset 2FA. You can't change your own account here, and the last active admin can't be removed.
+- **Signing in as an owner.**
+  - Needs a reason. The session lasts 60 minutes, then ends by itself.
+  - An amber banner shows on every store page and the till, with "End session".
+  - Blocked meanwhile: profile, password and email changes; paying, changing plan and manual payments; all staff changes.
+  - It doesn't count as the owner's sign-in and doesn't touch their "remember me".
+  - The platform audit log and the store's own activity log both record the start and the end, and store activity done meanwhile is tagged "(by Dokan support: name)".
+  - Signing out of the store, or the platform account being disabled, ends it.
+- **Audit log.** Sign-ins, 2FA changes, subscription changes with before and after, payments, plan edits, team changes and support sessions, with the IP. Entries can't be edited.
+- **Also fixed:** the shared dialog's backdrop covered the dialog under Tailwind 4, so a click inside could close it. This also affected the product import/export dialog.
+
+**Still open:**
+- No platform-wide lockout for abuse: suspending a store means setting it to read-only.
+- A platform password reset doesn't ask for the authenticator code, though the next sign-in does.
+- The "intended page" after sign-in is shared between store and platform logins; platform sign-in only follows it if it points inside `/platform`.
+- Times show in UTC (B41, Phase 6).
 
 ### Phase 6: Dashboard, reports, settings (6–7 days)
 - [ ] Store dashboard: today's sales, profit, low stock, expiring items
@@ -350,4 +398,5 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 4. ~~Stock foundation (Phase 2).~~ Done 8 Dec 2026.
 5. ~~Sales engine and POS (Phase 3).~~ Done 8 Dec 2026.
 6. ~~Billing (Phase 4).~~ Done 8 Dec 2026. Before charging real shops, get bKash merchant credentials and do one sandbox payment.
-7. Next: Phase 5, super admin.
+7. ~~Super admin (Phase 5).~~ Done 8 Dec 2026. Create the real platform admin with `php artisan platform:admin you@example.com --link` and set up the authenticator on first sign-in.
+8. Next: Phase 6, dashboard, reports and settings.

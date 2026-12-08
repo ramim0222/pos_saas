@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Link } from "@inertiajs/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -35,16 +36,20 @@ export default function TopStoresTable({ stores }) {
     return (
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6">
             <p className="font-display text-lg font-medium text-front-ink">
-                Top stores by revenue
+                Busiest stores
             </p>
             <p className="mb-5 text-xs text-front-muted">
-                Ranked by this month's subscription value
+                POS sales in the last 30 days, against the 30 before
             </p>
+            {stores.length === 0 && (
+                <p className="rounded-lg border border-dashed border-front-line px-4 py-6 text-center text-sm text-front-muted">No sales in the last 30 days.</p>
+            )}
 
             <div className="space-y-1">
                 {stores.map((store, i) => (
-                    <div
+                    <Link
                         key={store.id}
+                        href={store.href}
                         data-store-row
                         className="flex items-center gap-4 rounded-lg px-2 py-2.5 hover:bg-front-bg"
                     >
@@ -79,7 +84,7 @@ export default function TopStoresTable({ stores }) {
                                 {Math.abs(store.trend)}%
                             </p>
                         </div>
-                    </div>
+                    </Link>
                 ))}
             </div>
         </div>

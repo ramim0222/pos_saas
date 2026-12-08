@@ -25,11 +25,6 @@ class StaffSeeder extends Seeder
             $owner->branches()->sync($branches->values());
         }
 
-        $platformAdmin = User::where('email', 'admin@dokan.app')->first();
-        if ($platformAdmin && $platformAdmin->role !== 'platform_admin') {
-            $platformAdmin->update(['role' => 'platform_admin']);
-        }
-
         $rima = User::where('email', 'rima@dokan.app')->first();
         if ($rima && $rima->role !== 'manager') {
             $rima->update([

@@ -9,9 +9,10 @@ use Illuminate\Console\Command;
 use RuntimeException;
 
 /**
- * Reviews manual bKash payments until the platform admin (Phase 5) has a
- * screen for it. Check each transaction against the bKash merchant
- * statement before approving.
+ * Reviews manual bKash payments from the command line. The platform admin
+ * (/platform/payments) does the same on screen and records who did it.
+ * Check each transaction against the bKash merchant statement before
+ * approving.
  *
  *   php artisan billing:manual                       list pending submissions
  *   php artisan billing:manual 12 --approve          renew the store's subscription

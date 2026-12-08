@@ -21,6 +21,7 @@ import Sidebar from "@/Components/Admin/Sidebar";
 import Topbar from "@/Components/Admin/Topbar";
 import Toaster from "@/Components/Admin/Toaster";
 import SubscriptionBanner from "@/Components/Admin/SubscriptionBanner";
+import SupportSessionBanner from "@/Components/Admin/SupportSessionBanner";
 
 const NAV_ITEMS = [
     { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, can: "dashboard.view" },
@@ -68,6 +69,7 @@ export default function AdminLayout({
             />
 
             <div className="flex min-w-0 flex-1 flex-col">
+                <SupportSessionBanner />
                 <Topbar
                     setMobileOpen={setMobileOpen}
                     title={topbarTitle ?? title ?? "Overview"}
