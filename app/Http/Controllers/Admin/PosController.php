@@ -9,18 +9,17 @@ use App\Models\Subscription;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\HeldCart;
-use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Shift;
-use App\Models\StockLevel;
 use App\Models\StoreSetting;
 use App\Services\SaleService;
 use App\Services\ShiftService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\StoreRule;
+use App\Support\TillCatalog;
 use App\Support\Local;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,8 +31,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The till. The page loads once with the catalogue for the shift's branch;
- * pricing, checkout, customers, held carts and returns then go over JSON so
+ * The till. Its products come from catalog() and are kept on the device, so
+ * the page itself stays small; pricing, checkout, customers, held carts and returns then go over JSON so
  * the cashier never waits on a page reload.
  */
 class PosController extends Controller
@@ -47,7 +46,7 @@ class PosController extends Controller
         return Inertia::render('Admin/Pos/Index', [
             'branches' => BranchAccess::branches(activeOnly: true),
             'shift' => $shift ? $this->shiftData($shift) : null,
-            'catalog' => $shift ? $this->catalog($shift->branch_id) : [],
+            // The products come from catalog() below and are kept on the device.
             'categories' => $shift ? ProductCategory::orderBy('name')->get(['id', 'name']) : [],
             'heldCarts' => $shift ? $this->heldCarts($shift) : [],
             'recentSales' => $shift ? $this->recentSales($shift) : [],
@@ -417,34 +416,25 @@ class PosController extends Controller
         ]);
     }
 
-    private function catalog(int $branchId): array
+    /**
+     * The till's products for its shift's branch: everything, or only what
+     * changed since the device's copy (TillCatalog).
+     */
+    public function catalog(Request $request, TillCatalog $catalog): JsonResponse
     {
-        $stock = StockLevel::where('branch_id', $branchId)->get(['product_id', 'variant_id', 'quantity'])
-            ->mapWithKeys(fn ($l) => [$l->product_id.':'.($l->variant_id ?? 0) => $l->quantity]);
+        $shift = ShiftService::current($request->user());
+        abort_unless($shift, 409, 'Open a shift first.');
 
-        return Product::with(['variants:id,product_id,name,sku,price', 'images' => fn ($q) => $q->orderBy('sort_order')])
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Product $p) => [
-                'id' => $p->id,
-                'name' => $p->name,
-                'sku' => $p->sku,
-                'barcode' => $p->barcode,
-                'price' => (float) $p->price,
-                'tax_class' => $p->tax_class,
-                'category_id' => $p->category_id,
-                'image' => $p->images->first()?->url,
-                'stock' => (int) ($stock[$p->id.':0'] ?? 0),
-                'variants' => $p->variants->map(fn ($v) => [
-                    'id' => $v->id,
-                    'name' => $v->name,
-                    'sku' => $v->sku,
-                    'price' => (float) ($v->price ?? $p->price),
-                    'stock' => (int) ($stock[$p->id.':'.$v->id] ?? 0),
-                ])->values(),
-            ])
-            ->all();
+        $since = null;
+        if ((int) $request->query('branch') === $shift->branch_id && $request->filled('since')) {
+            try {
+                $since = Carbon::parse((string) $request->query('since'));
+            } catch (\Throwable) {
+                $since = null;
+            }
+        }
+
+        return response()->json($catalog->feed($shift->branch_id, $since))->header('Cache-Control', 'no-store');
     }
 
     private function shiftData(Shift $shift): array

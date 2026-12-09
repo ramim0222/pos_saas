@@ -35,11 +35,16 @@ import { plural, t } from "@/lib/i18n";
 import { formatMoney, priceCart, toPaisa, toTaka } from "@/lib/money";
 import { isNetworkError, isOnline, markOffline, markOnline, queueSale, removeSale, retrySale, syncOfflineSales, useOfflineSales, useOnline } from "@/lib/offlineSales";
 import { cacheTill } from "@/lib/pwa";
+import { useTillCatalog } from "@/lib/tillCatalog";
 import useCan from "@/lib/useCan";
 
 const AUTO_PRINT_KEY = "pos.autoPrint";
 // flash is reloaded too, so an old status message isn't shown again as a toast.
-const LIVE_PROPS = ["shift", "catalog", "heldCarts", "recentSales", "flash"];
+// The products aren't a page prop: they live on the device (lib/tillCatalog).
+const LIVE_PROPS = ["shift", "heldCarts", "recentSales", "flash"];
+
+// Tiles drawn at once. Searching narrows the rest; drawing 30,000 would freeze the till.
+const MAX_TILES = 200;
 
 const keyOf = (productId, variantId) => `${productId}:${variantId ?? 0}`;
 
@@ -60,7 +65,7 @@ function lineFor(product, variant, quantity = 1, discount = 0) {
     };
 }
 
-export default function PosIndex({ branches, shift, catalog, categories, heldCarts, recentSales, settings }) {
+export default function PosIndex({ branches, shift, categories, heldCarts, recentSales, settings }) {
     const can = useCan();
     const { auth } = usePage().props;
     const symbol = settings.currency_symbol;
@@ -76,10 +81,10 @@ export default function PosIndex({ branches, shift, catalog, categories, heldCar
         );
     }
 
-    return <Till {...{ shift, catalog, categories, heldCarts, recentSales, settings, symbol, can, adminHref, userName: auth?.user?.name, userId: auth?.user?.id }} />;
+    return <Till {...{ shift, categories, heldCarts, recentSales, settings, symbol, can, adminHref, userName: auth?.user?.name, userId: auth?.user?.id, storeId: auth?.user?.store_id }} />;
 }
 
-function Till({ shift, catalog, categories, heldCarts, recentSales, settings, symbol, can, adminHref, userName, userId }) {
+function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can, adminHref, userName, userId, storeId }) {
     const [cart, setCart] = useState([]);
     const [cartDiscount, setCartDiscount] = useState("");
     const [customer, setCustomer] = useState(null);
@@ -100,6 +105,8 @@ function Till({ shift, catalog, categories, heldCarts, recentSales, settings, sy
     /* ---------- Offline ---------- */
 
     const online = useOnline();
+    const { products, refresh: refreshCatalog } = useTillCatalog({ storeId, branchId: shift.branch_id, online });
+    const catalog = products ?? [];
     const queued = useOfflineSales(userId);
     const [syncing, setSyncing] = useState(false);
     const waiting = queued.filter((s) => s.status === "pending").length;
@@ -115,7 +122,9 @@ function Till({ shift, catalog, categories, heldCarts, recentSales, settings, sy
 
     // Reloading needs the server; offline, the till keeps what it has.
     const refresh = () => {
-        if (isOnline()) router.reload({ only: LIVE_PROPS });
+        if (!isOnline()) return;
+        router.reload({ only: LIVE_PROPS });
+        refreshCatalog(true);
     };
 
     // Keep a copy of this page so the till can open with no connection.
@@ -164,17 +173,19 @@ function Till({ shift, catalog, categories, heldCarts, recentSales, settings, sy
 
     const visible = useMemo(() => {
         const term = query.trim().toLowerCase();
-        return catalog.filter((p) => {
-            if (category && p.category_id !== category) return false;
-            if (!term) return true;
-            return (
-                p.name.toLowerCase().includes(term) ||
-                p.sku?.toLowerCase().includes(term) ||
-                p.barcode?.toLowerCase().includes(term) ||
-                p.variants.some((v) => v.sku?.toLowerCase().includes(term) || v.name.toLowerCase().includes(term))
-            );
-        });
+        return catalog.filter((p) => (!category || p.category_id === category) && (!term || p.search.includes(term)));
     }, [catalog, query, category]);
+
+    // Barcodes and SKUs for the scanner: one lookup instead of a pass over the catalogue.
+    const codes = useMemo(() => {
+        const map = new Map();
+        for (const p of catalog) {
+            if (p.barcode) map.set(p.barcode.toLowerCase(), [p, null]);
+            if (p.sku && !p.variants.length && !map.has(p.sku.toLowerCase())) map.set(p.sku.toLowerCase(), [p, null]);
+            for (const v of p.variants) if (v.sku && !map.has(v.sku.toLowerCase())) map.set(v.sku.toLowerCase(), [p, v]);
+        }
+        return map;
+    }, [catalog]);
 
     const stockOf = (product) =>
         product.variants.length
@@ -206,18 +217,11 @@ function Till({ shift, catalog, categories, heldCarts, recentSales, settings, sy
     const onSearchEnter = () => {
         const term = query.trim().toLowerCase();
         if (!term) return;
-        for (const p of catalog) {
-            if (p.barcode?.toLowerCase() === term || (p.sku?.toLowerCase() === term && !p.variants.length)) {
-                add(p);
-                setQuery("");
-                return;
-            }
-            const v = p.variants.find((v) => v.sku?.toLowerCase() === term);
-            if (v) {
-                add(p, v);
-                setQuery("");
-                return;
-            }
+        const match = codes.get(term);
+        if (match) {
+            add(match[0], match[1]);
+            setQuery("");
+            return;
         }
         if (visible.length === 1) {
             add(visible[0]);
@@ -560,11 +564,19 @@ function Till({ shift, catalog, categories, heldCarts, recentSales, settings, sy
                     </div>
 
                     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                        {visible.length === 0 ? (
+                        {products === null ? (
+                            <p className="py-16 text-center text-sm text-front-muted">{t("Loading products…")}</p>
+                        ) : visible.length === 0 ? (
                             <p className="py-16 text-center text-sm text-front-muted">{catalog.length ? t("No products match.") : t("No active products yet.")}</p>
                         ) : (
+                            <>
+                            {visible.length > MAX_TILES && (
+                                <p className="mb-3 text-xs text-front-muted">
+                                    {t("Showing {shown} of {count} products. Search or pick a category to narrow it down.", { shown: MAX_TILES, count: visible.length.toLocaleString("en-US") })}
+                                </p>
+                            )}
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                                {visible.map((p) => {
+                                {visible.slice(0, MAX_TILES).map((p) => {
                                     const stock = stockOf(p) - (p.variants.length ? p.variants.reduce((s, v) => s + (inCart[keyOf(p.id, v.id)] ?? 0), 0) : inCart[keyOf(p.id)] ?? 0);
                                     return (
                                         <button
@@ -596,6 +608,7 @@ function Till({ shift, catalog, categories, heldCarts, recentSales, settings, sy
                                     );
                                 })}
                             </div>
+                            </>
                         )}
                     </div>
                 </section>

@@ -4,8 +4,9 @@
  * - Built assets (/build/*) are cached when installed and on each visit, so
  *   every page's code is on the device. Their names change with each build.
  * - The till page (/admin/pos) is fetched from the network first and the copy
- *   kept, so it can open offline with its last catalogue. No other page is
- *   stored: they may hold reports or customer data.
+ *   kept, so it can open offline. Its products are kept separately, in
+ *   IndexedDB (resources/js/lib/tillCatalog.js). No other page is stored:
+ *   they may hold reports or customer data.
  * - Offline, other store pages fall back to the till, and anything else to
  *   /offline.html.
  * - Signing out deletes the stored till page.

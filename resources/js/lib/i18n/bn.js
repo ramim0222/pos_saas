@@ -278,4 +278,7 @@ export default {
         "{count}টি অফলাইন বিক্রি এখনো পাঠানো হয়নি। এটি এই ডিভাইসে থাকবে, পরের বার এখানে সাইন ইন করলে পাঠানো হবে। লগ আউট করবেন?",
     "{count} offline sales haven't been sent yet. They stay on this device and are sent the next time you sign in here. Log out?":
         "{count}টি অফলাইন বিক্রি এখনো পাঠানো হয়নি। এগুলো এই ডিভাইসে থাকবে, পরের বার এখানে সাইন ইন করলে পাঠানো হবে। লগ আউট করবেন?",
+    "Loading products…": "পণ্য লোড হচ্ছে…",
+    "Showing {shown} of {count} products. Search or pick a category to narrow it down.":
+        "{count}টি পণ্যের মধ্যে {shown}টি দেখানো হচ্ছে। খুঁজুন বা একটি বিভাগ বেছে নিন।",
 };

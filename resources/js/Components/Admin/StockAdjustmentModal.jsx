@@ -8,6 +8,8 @@ import InputLabel from "@/Components/InputLabel";
 import FrontSelect from "@/Components/Front/FrontSelect";
 import FrontTextarea from "@/Components/Front/FrontTextarea";
 import { FrontButton } from "@/Components/Front/Button";
+import ProductSearchSelect from "@/Components/Admin/ProductSearchSelect";
+import { stockAt, useProduct } from "@/lib/inventoryProducts";
 
 const REASONS = [
     { value: "damage", label: "Damage" },
@@ -16,24 +18,10 @@ const REASONS = [
     { value: "other", label: "Other" },
 ];
 
-function findQuantity(stockLevels, productId, variantId, branchId) {
-    if (!productId || !branchId) return 0;
-    return stockLevels
-        .filter(
-            (l) =>
-                l.product_id === Number(productId) &&
-                (l.variant_id ?? null) === (variantId ? Number(variantId) : null) &&
-                l.branch_id === Number(branchId),
-        )
-        .reduce((sum, l) => sum + l.quantity, 0);
-}
-
 export default function StockAdjustmentModal({
     open,
     onClose,
-    products,
     branches,
-    stockLevels,
     defaultBranch,
     presetProduct,
 }) {
@@ -41,7 +29,8 @@ export default function StockAdjustmentModal({
     const panelRef = useRef(null);
     const resultRef = useRef(null);
 
-    const [productId, setProductId] = useState("");
+    const [product, setProduct] = useProduct(presetProduct?.id, open);
+    const productId = product?.id ?? "";
     const [variantId, setVariantId] = useState("");
     const [branchId, setBranchId] = useState("");
     const [type, setType] = useState("add");
@@ -53,7 +42,6 @@ export default function StockAdjustmentModal({
 
     useEffect(() => {
         if (!open) return;
-        setProductId(presetProduct?.id ? String(presetProduct.id) : "");
         setVariantId("");
         setBranchId(defaultBranch && defaultBranch !== "all" ? String(defaultBranch) : String(branches[0]?.id ?? ""));
         setType("add");
@@ -72,32 +60,31 @@ export default function StockAdjustmentModal({
         { scope: rootRef, dependencies: [open] },
     );
 
-    const selectedProduct = products.find((p) => p.id === Number(productId));
-    const currentStock = findQuantity(stockLevels, productId, variantId, branchId);
+    const selectedProduct = product;
+    const currentStock = stockAt(product, variantId, branchId);
     const qty = Number(quantity) || 0;
     const resultingStock = type === "add" ? currentStock + qty : Math.max(0, currentStock - qty);
 
     useGSAP(
         () => {
-            if (!resultRef.current) return;
-            const counter = { value: Number(resultRef.current.textContent) || currentStock };
+            const el = resultRef.current;
+            if (!el) return;
+            // The dialog can close mid-count; write to the element only while it is on the page.
+            const show = (value) => {
+                if (el.isConnected) el.textContent = value;
+            };
+            const counter = { value: Number(el.textContent) || currentStock };
             const tween = gsap.to(counter, {
                 value: resultingStock,
                 duration: 0.35,
                 ease: "power2.out",
-                onUpdate: () => {
-                    resultRef.current.textContent = Math.round(counter.value);
-                },
-                onComplete: () => {
-                    resultRef.current.textContent = resultingStock;
-                },
+                onUpdate: () => show(Math.round(counter.value)),
+                onComplete: () => show(resultingStock),
             });
 
             // Safety net: guarantees correctness even if the tween never
             // gets to progress (e.g. a throttled/backgrounded tab).
-            const fallback = window.setTimeout(() => {
-                resultRef.current.textContent = resultingStock;
-            }, 600);
+            const fallback = window.setTimeout(() => show(resultingStock), 600);
 
             return () => {
                 tween.kill();
@@ -153,22 +140,15 @@ export default function StockAdjustmentModal({
                 <form id="adjustment-form" onSubmit={submit} noValidate className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
                     <div>
                         <InputLabel value="Product" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
-                        <FrontSelect
-                            value={productId}
-                            onChange={(e) => {
-                                setProductId(e.target.value);
+                        <ProductSearchSelect
+                            value={product}
+                            onChange={(p) => {
+                                setProduct(p);
                                 setVariantId("");
                             }}
                             className="mt-2"
-                            required
-                        >
-                            <option value="">Select a product</option>
-                            {products.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                    {p.name} ({p.sku})
-                                </option>
-                            ))}
-                        </FrontSelect>
+                        />
+                        {errors.product_id && <p className="mt-2 text-sm text-red-400">{errors.product_id}</p>}
                     </div>
 
                     {selectedProduct?.variants?.length > 0 && (

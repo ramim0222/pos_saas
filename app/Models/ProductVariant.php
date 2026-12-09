@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductVariant extends Model
 {
+    /** A change here is a change to the product, for tills keeping a copy (TillCatalog). */
+    protected $touches = ['product'];
+
     use BelongsToStore;
 
     protected $fillable = [

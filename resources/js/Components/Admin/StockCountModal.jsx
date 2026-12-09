@@ -8,8 +8,10 @@ import InputLabel from "@/Components/InputLabel";
 import FrontSelect from "@/Components/Front/FrontSelect";
 import FrontTextarea from "@/Components/Front/FrontTextarea";
 import { FrontButton } from "@/Components/Front/Button";
+import { stockAt, useProductSearch } from "@/lib/inventoryProducts";
 
-const SHOWN_LIMIT = 150;
+// Products fetched per search; each can be several lines (one per variant).
+const SEARCH_LIMIT = 50;
 
 // One line per sellable item: the product itself, or each of its variants.
 function countLines(products) {
@@ -21,12 +23,13 @@ function countLines(products) {
                   variantId: v.id,
                   label: `${p.name} — ${v.name}`,
                   sku: v.sku,
+                  product: p,
               }))
-            : [{ key: `${p.id}:0`, productId: p.id, variantId: null, label: p.name, sku: p.sku }],
+            : [{ key: `${p.id}:0`, productId: p.id, variantId: null, label: p.name, sku: p.sku, product: p }],
     );
 }
 
-export default function StockCountModal({ open, onClose, products, branches, stockLevels, defaultBranch }) {
+export default function StockCountModal({ open, onClose, branches, defaultBranch }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
 
@@ -34,6 +37,8 @@ export default function StockCountModal({ open, onClose, products, branches, sto
     const [notes, setNotes] = useState("");
     const [search, setSearch] = useState("");
     const [counts, setCounts] = useState({});
+    // Every line typed into, so counts survive a new search.
+    const [touched, setTouched] = useState({});
     const [sentKeys, setSentKeys] = useState([]);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState({});
@@ -45,9 +50,12 @@ export default function StockCountModal({ open, onClose, products, branches, sto
         setNotes("");
         setSearch("");
         setCounts({});
+        setTouched({});
         setSentKeys([]);
         setErrors({});
     }, [open, branches, defaultBranch]);
+
+    const { results, loading } = useProductSearch(search, { enabled: open, limit: SEARCH_LIMIT });
 
     useGSAP(
         () => {
@@ -58,33 +66,23 @@ export default function StockCountModal({ open, onClose, products, branches, sto
         { scope: rootRef, dependencies: [open] },
     );
 
-    const lines = useMemo(() => countLines(products), [products]);
-
-    const systemQty = useMemo(() => {
-        const map = {};
-        stockLevels
-            .filter((l) => String(l.branch_id) === String(branchId))
-            .forEach((l) => {
-                map[`${l.product_id}:${l.variant_id ?? 0}`] = l.quantity;
-            });
-        return map;
-    }, [stockLevels, branchId]);
+    const found = useMemo(() => countLines(results), [results]);
 
     if (!open) return null;
 
-    const term = search.trim().toLowerCase();
-    const matching = term
-        ? lines.filter((l) => l.label.toLowerCase().includes(term) || (l.sku ?? "").toLowerCase().includes(term))
-        : lines;
-    const shown = matching.slice(0, SHOWN_LIMIT);
-    const entered = lines.filter((l) => counts[l.key] !== undefined && counts[l.key] !== "");
-    const changed = entered.filter((l) => Number(counts[l.key]) !== (systemQty[l.key] ?? 0));
+    const system = (l) => stockAt(l.product, l.variantId, branchId);
+    const entered = Object.values(touched).filter((l) => counts[l.key] !== undefined && counts[l.key] !== "");
+    const changed = entered.filter((l) => Number(counts[l.key]) !== system(l));
+    // What has been counted stays on top; the search results follow.
+    const enteredKeys = new Set(entered.map((l) => l.key));
+    const shown = [...entered, ...found.filter((l) => !enteredKeys.has(l.key))];
 
     const changeBranch = (value) => {
         // System quantities differ per branch, so counts typed for another branch don't carry over.
         if (entered.length && !confirm("Switching branch clears the counts you've entered. Continue?")) return;
         setBranchId(value);
         setCounts({});
+        setTouched({});
     };
 
     const submit = (e) => {
@@ -179,9 +177,9 @@ export default function StockCountModal({ open, onClose, products, branches, sto
                             </thead>
                             <tbody className="divide-y divide-front-line">
                                 {shown.map((l) => {
-                                    const system = systemQty[l.key] ?? 0;
+                                    const systemQty = system(l);
                                     const value = counts[l.key] ?? "";
-                                    const diff = value === "" ? null : Number(value) - system;
+                                    const diff = value === "" ? null : Number(value) - systemQty;
                                     const error = lineError(l.key);
                                     return (
                                         <tr key={l.key}>
@@ -190,13 +188,16 @@ export default function StockCountModal({ open, onClose, products, branches, sto
                                                 <p className="text-xs text-front-muted">{l.sku}</p>
                                                 {error && <p className="text-xs text-red-400">{error}</p>}
                                             </td>
-                                            <td className="px-3 py-2 text-right text-front-muted tabular-nums">{system}</td>
+                                            <td className="px-3 py-2 text-right text-front-muted tabular-nums">{systemQty}</td>
                                             <td className="px-3 py-2 text-right">
                                                 <input
                                                     type="number"
                                                     min="0"
                                                     value={value}
-                                                    onChange={(e) => setCounts((prev) => ({ ...prev, [l.key]: e.target.value }))}
+                                                    onChange={(e) => {
+                                                        setCounts((prev) => ({ ...prev, [l.key]: e.target.value }));
+                                                        setTouched((prev) => (prev[l.key] ? prev : { ...prev, [l.key]: l }));
+                                                    }}
                                                     aria-label={`Counted quantity of ${l.label}`}
                                                     className="w-20 rounded-lg border border-front-line bg-front-bg px-2 py-1 text-right text-sm text-front-ink outline-none focus:border-front-accent"
                                                 />
@@ -214,15 +215,15 @@ export default function StockCountModal({ open, onClose, products, branches, sto
                                 {shown.length === 0 && (
                                     <tr>
                                         <td colSpan={4} className="px-3 py-6 text-center text-front-muted">
-                                            No items match.
+                                            {loading ? "Searching…" : "No items match."}
                                         </td>
                                     </tr>
                                 )}
                             </tbody>
                         </table>
-                        {matching.length > SHOWN_LIMIT && (
+                        {results.length >= SEARCH_LIMIT && (
                             <p className="px-3 py-2 text-center text-xs text-front-muted">
-                                Showing {SHOWN_LIMIT} of {matching.length}. Search to find the rest; counts you've entered are kept.
+                                Showing the first {SEARCH_LIMIT} products. Search to find the rest; counts you've entered are kept.
                             </p>
                         )}
                     </div>

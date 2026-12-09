@@ -14,7 +14,10 @@ use App\Services\StockService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\StoreRule;
+use App\Support\CurrentStore;
 use App\Support\Local;
+use App\Support\Paging;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,29 +35,39 @@ class InventoryController extends Controller
             $branchId = 'all';
         }
 
-        $products = Product::query()
-            ->select(['id', 'name', 'sku', 'category_id', 'reorder_point', 'cost_price', 'updated_at'])
-            ->with(['category:id,name', 'variants:id,product_id,name,sku,cost_price', 'stockLevels' => function ($query) use ($branchId) {
-                $query->select(['id', 'product_id', 'variant_id', 'branch_id', 'quantity']);
-                if (($ids = BranchAccess::ids()) !== null) {
-                    $query->whereIn('branch_id', $ids);
-                }
-                if ($branchId !== 'all') {
-                    $query->where('branch_id', $branchId);
-                }
-            }])
-            ->orderBy('name')
-            ->get();
+        // Stock per product at the branches in view, summed in the database.
+        $stockByProduct = $this->stockInView($branchId)
+            ->selectRaw('sl.product_id, SUM(sl.quantity) as stock')
+            ->groupBy('sl.product_id');
+        $stock = 'COALESCE(st.stock, 0)';
+        $status = "CASE WHEN {$stock} <= 0 THEN 'out' WHEN {$stock} <= products.reorder_point THEN 'low' ELSE 'in_stock' END";
+        $withStock = fn () => Product::query()->leftJoinSub($stockByProduct, 'st', 'st.product_id', '=', 'products.id');
 
-        // One grouped query instead of one per product (B50).
+        $search = $request->string('search')->trim()->toString();
+        $statusFilter = in_array($request->query('status'), ['in_stock', 'low', 'out'], true) ? $request->query('status') : null;
+
+        $page = $withStock()
+            ->select(['products.id', 'products.name', 'products.sku', 'products.category_id', 'products.reorder_point', 'products.cost_price', 'products.updated_at'])
+            ->selectRaw("{$stock} as stock, {$status} as stock_status")
+            ->with('category:id,name')
+            ->withExists('variants')
+            ->when($search, fn ($q) => $q->where(fn ($q) => $q->where('products.name', 'like', "%{$search}%")
+                ->orWhere('products.sku', 'like', "%{$search}%")
+                ->orWhere('products.barcode', 'like', "%{$search}%")))
+            ->when($statusFilter, fn ($q) => $q->whereRaw("{$status} = ?", [$statusFilter]))
+            ->orderBy('products.name')->orderBy('products.id')
+            ->paginate(Paging::PER_PAGE)->withQueryString();
+
+        // When each product on this page last moved (B50).
         $lastMoved = BranchAccess::apply(StockMovement::query())
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
+            ->whereIn('product_id', $page->getCollection()->pluck('id'))
             ->groupBy('product_id')
             ->selectRaw('product_id, max(created_at) as last_at')
             ->pluck('last_at', 'product_id');
 
-        $rows = $products->map(function (Product $product) use ($branchId, $branches, $lastMoved) {
-            $stock = (int) $product->stockLevels->sum('quantity');
+        $branchLabel = $branchId === 'all' ? 'All branches' : $branches->firstWhere('id', (int) $branchId)?->name;
+        $rows = $page->getCollection()->map(function (Product $product) use ($lastMoved, $branchLabel) {
             $lastAt = $lastMoved->get($product->id);
 
             return [
@@ -62,36 +75,35 @@ class InventoryController extends Controller
                 'name' => $product->name,
                 'sku' => $product->sku,
                 'category' => $product->category?->name,
-                'has_variants' => $product->variants->isNotEmpty(),
+                'has_variants' => (bool) $product->variants_exists,
                 'reorder_point' => $product->reorder_point,
-                'stock' => $stock,
-                'status' => $stock <= 0 ? 'out' : ($stock <= $product->reorder_point ? 'low' : 'in_stock'),
+                'stock' => (int) $product->stock,
+                'status' => $product->stock_status,
                 'updated_at' => ($lastAt ? \Illuminate\Support\Carbon::parse($lastAt) : $product->updated_at)->diffForHumans(),
                 'cost_price' => $product->cost_price !== null ? (float) $product->cost_price : null,
-                'branch_label' => $branchId === 'all' ? 'All branches' : $branches->firstWhere('id', (int) $branchId)?->name,
+                'branch_label' => $branchLabel,
             ];
         });
 
+        $counts = $withStock()->toBase()
+            ->selectRaw('COUNT(*) as skus')
+            ->selectRaw("SUM(CASE WHEN {$stock} <= 0 THEN 1 ELSE 0 END) as out_of_stock")
+            ->selectRaw("SUM(CASE WHEN {$stock} > 0 AND {$stock} <= products.reorder_point THEN 1 ELSE 0 END) as low_stock")
+            ->selectRaw("SUM(CASE WHEN {$stock} > 0 AND products.cost_price IS NULL AND NOT EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = products.id AND pv.cost_price IS NOT NULL) THEN 1 ELSE 0 END) as uncosted")
+            ->first();
+
         $summary = [
-            'total_skus' => $products->count(),
-            // Valued at average cost, not selling price (B28). Items with no known cost are counted separately.
-            'total_stock_value' => (int) round($products->sum(fn (Product $p) => $p->stockLevels->sum(
-                fn (StockLevel $l) => max(0, $l->quantity) * (float) ($p->variants->firstWhere('id', $l->variant_id)?->cost_price ?? $p->cost_price ?? 0)
-            ))),
-            'uncosted_items' => $products->filter(fn (Product $p) => $p->total_stock > 0 && $p->cost_price === null
-                && $p->variants->every(fn ($v) => $v->cost_price === null))->count(),
-            'low_stock' => $rows->where('status', 'low')->count(),
-            'out_of_stock' => $rows->where('status', 'out')->count(),
+            'total_skus' => (int) $counts->skus,
+            // Valued at average cost, not selling price (B28): the variant's cost, else the product's.
+            // Items with no known cost are counted separately.
+            'total_stock_value' => (int) round((float) $this->stockInView($branchId)
+                ->join('products as p', fn ($j) => $j->on('p.id', '=', 'sl.product_id')->whereNull('p.deleted_at'))
+                ->leftJoin('product_variants as pv', 'pv.id', '=', 'sl.variant_id')
+                ->sum(DB::raw('CASE WHEN sl.quantity > 0 THEN sl.quantity ELSE 0 END * COALESCE(pv.cost_price, p.cost_price, 0)'))),
+            'uncosted_items' => (int) $counts->uncosted,
+            'low_stock' => (int) $counts->low_stock,
+            'out_of_stock' => (int) $counts->out_of_stock,
         ];
-
-        // The same products (already loaded with their variants) for the adjust and transfer pickers.
-        $pickerProducts = $products->map(fn (Product $p) => [
-            'id' => $p->id,
-            'name' => $p->name,
-            'sku' => $p->sku,
-            'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'sku' => $v->sku]),
-        ]);
-
         $history = BranchAccess::apply(StockMovement::query())->with(['product:id,name', 'variant:id,name', 'branch:id,name', 'relatedBranch:id,name', 'user:id,name'])
             ->when($branchId !== 'all', fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
@@ -109,16 +121,6 @@ class InventoryController extends Controller
                 'notes' => $m->notes,
                 'user' => $m->user?->name ?? 'System',
                 'created_at' => Local::at($m->created_at)->format('d M, g:i A'),
-            ]);
-
-        $stockLevels = BranchAccess::apply(StockLevel::query())
-            ->select('product_id', 'variant_id', 'branch_id', 'quantity')
-            ->get()
-            ->map(fn (StockLevel $level) => [
-                'product_id' => $level->product_id,
-                'variant_id' => $level->variant_id,
-                'branch_id' => $level->branch_id,
-                'quantity' => $level->quantity,
             ]);
 
         $batches = BranchAccess::apply(ProductBatch::query())->with(['product:id,name', 'branch:id,name'])
@@ -172,11 +174,62 @@ class InventoryController extends Controller
             'selectedBranch' => $branchId,
             'summary' => $summary,
             'rows' => $rows,
-            'products' => $pickerProducts,
+            'pagination' => Paging::meta($page),
+            'filters' => ['search' => $search, 'status' => $statusFilter],
             'history' => $history,
             'batches' => $batches,
-            'stockLevels' => $stockLevels,
         ]);
+    }
+
+    /** Stock rows at the branches the user may see (all, or the one picked). */
+    private function stockInView(string|int $branchId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('stock_levels as sl')
+            ->where('sl.store_id', CurrentStore::id())
+            ->when(BranchAccess::ids() !== null, fn ($q) => $q->whereIn('sl.branch_id', BranchAccess::ids()))
+            ->when($branchId !== 'all', fn ($q) => $q->where('sl.branch_id', (int) $branchId));
+    }
+
+    /**
+     * Products for the adjust, transfer, request and count dialogs, found as
+     * the user types (or by id), with their stock at each branch they can see.
+     */
+    public function products(Request $request): JsonResponse
+    {
+        $search = $request->string('search')->trim()->toString();
+        $ids = array_filter(array_map('intval', (array) $request->query('ids', [])));
+
+        $products = Product::query()
+            ->with(['variants:id,product_id,name,sku'])
+            ->when($ids, fn ($q) => $q->whereIn('id', array_slice($ids, 0, 50)))
+            ->when(! $ids && $search, function ($q) use ($search) {
+                $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('sku', 'like', "%{$search}%")
+                    ->orWhere('barcode', $search)
+                    ->orWhereHas('variants', fn ($v) => $v->where('sku', $search)));
+            })
+            // Exact codes first, so a scanned barcode is the top match.
+            ->when(! $ids && $search, fn ($q) => $q->orderByRaw('CASE WHEN barcode = ? OR sku = ? THEN 0 ELSE 1 END', [$search, $search]))
+            ->orderBy('name')
+            ->limit($ids ? 50 : max(1, min(50, (int) $request->query('limit', 20))))
+            ->get(['id', 'name', 'sku', 'barcode']);
+
+        $levels = BranchAccess::apply(StockLevel::query())
+            ->whereIn('product_id', $products->pluck('id'))
+            ->get(['product_id', 'variant_id', 'branch_id', 'quantity'])
+            ->groupBy('product_id');
+
+        return response()->json($products->map(fn (Product $p) => [
+            'id' => $p->id,
+            'name' => $p->name,
+            'sku' => $p->sku,
+            'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'sku' => $v->sku])->values(),
+            'stock' => ($levels[$p->id] ?? collect())->map(fn (StockLevel $l) => [
+                'variant_id' => $l->variant_id,
+                'branch_id' => $l->branch_id,
+                'quantity' => (int) $l->quantity,
+            ])->values(),
+        ]));
     }
 
     public function adjust(Request $request): RedirectResponse

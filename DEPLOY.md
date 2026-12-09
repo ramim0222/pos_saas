@@ -11,6 +11,8 @@ it all once before starting.
 - The `mysql` and `mysqldump` client tools (for backups)
 - Composer 2, and Node 20+ only on the machine that builds the frontend
 - Nginx (or Apache) with a TLS certificate. Let's Encrypt via certbot is fine.
+- Compression on for JSON as well as HTML (Nginx: `gzip on; gzip_types application/json text/css application/javascript;`).
+  A till's first catalogue download is about 190 bytes per product before compression (5.6 MB at 30,000 products).
 - Time zone does not matter: the app stores UTC and converts to each store's zone.
 
 Create a database and a user that can only reach it:

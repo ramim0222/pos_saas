@@ -165,6 +165,9 @@ class ProductController extends Controller
             $this->syncExistingImages($product, $validated['existing_images'] ?? []);
             $this->storeNewImages($product, $request->file('images', []));
             $this->recordVariantOpeningStock($product, $newVariants, $validated, $request);
+            // Variants and images are partly changed with plain queries; mark the
+            // product changed so tills download it again (TillCatalog).
+            $product->touch();
         });
 
         Activity::log('product.update', "Updated product {$product->name}");

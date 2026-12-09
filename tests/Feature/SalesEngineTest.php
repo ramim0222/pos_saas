@@ -375,8 +375,11 @@ test('a cashier lands on the till, opens a shift, sells, and closes', function (
     $this->post(route('admin.pos.shift.open'), ['branch_id' => $t->main->id, 'opening_float' => 500])->assertSessionHasNoErrors();
     $this->get(route('admin.pos.index'))->assertInertia(fn ($page) => $page
         ->where('shift.branch', 'Main')
-        ->has('catalog', 2)
-        ->where('catalog.0.stock', 50));
+        ->missing('catalog'));
+    $this->getJson(route('admin.pos.catalog'))->assertOk()
+        ->assertJsonPath('full', true)
+        ->assertJsonCount(2, 'products')
+        ->assertJsonPath('products.0.stock', 50);
 
     $cart = ['items' => [['product_id' => $t->rice->id, 'quantity' => 1]]];
     $this->postJson(route('admin.pos.quote'), $cart)->assertOk()->assertJsonPath('total', 105);

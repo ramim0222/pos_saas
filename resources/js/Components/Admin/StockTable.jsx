@@ -17,7 +17,7 @@ function StatusBadge({ status }) {
     );
 }
 
-export default function StockTable({ rows, onAdjust, onTransfer, onViewHistory }) {
+export default function StockTable({ rows, filtered = false, onAdjust, onTransfer, onViewHistory }) {
     const rootRef = useRef(null);
 
     useGSAP(
@@ -30,6 +30,14 @@ export default function StockTable({ rows, onAdjust, onTransfer, onViewHistory }
         },
         { scope: rootRef, dependencies: [rows], revertOnUpdate: true },
     );
+
+    if (rows.length === 0 && filtered) {
+        return (
+            <div className="rounded-2xl border border-dashed border-front-line bg-front-surface px-6 py-12 text-center text-sm text-front-muted">
+                No products match.
+            </div>
+        );
+    }
 
     if (rows.length === 0) {
         return (

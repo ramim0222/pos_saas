@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductImage extends Model
 {
+    /** A change here is a change to the product, for tills keeping a copy (TillCatalog). */
+    protected $touches = ['product'];
+
     protected $fillable = [
         'product_id',
         'path',

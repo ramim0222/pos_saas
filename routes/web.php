@@ -125,6 +125,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
 
     Route::prefix('inventory')->name('inventory.')->group(function () {
         Route::get('/', [AdminInventoryController::class, 'index'])->name('index')->middleware('can:inventory.view');
+        Route::get('/products', [AdminInventoryController::class, 'products'])->name('products')->middleware('can:inventory.view');
 
         Route::middleware('can:inventory.manage')->group(function () {
             Route::post('/adjust', [AdminInventoryController::class, 'adjust'])->name('adjust');
@@ -182,6 +183,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
         Route::post('/shift', 'openShift')->name('shift.open');
         Route::post('/shift/cash', 'cash')->name('shift.cash');
         Route::post('/shift/close', 'closeShift')->name('shift.close');
+        Route::get('/catalog', 'catalog')->name('catalog');
         Route::post('/quote', 'quote')->name('quote');
         Route::post('/checkout', 'checkout')->name('checkout');
         Route::post('/sync', 'sync')->name('sync');

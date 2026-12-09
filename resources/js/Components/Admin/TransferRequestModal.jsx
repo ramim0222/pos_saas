@@ -8,6 +8,8 @@ import InputLabel from "@/Components/InputLabel";
 import FrontSelect from "@/Components/Front/FrontSelect";
 import FrontTextarea from "@/Components/Front/FrontTextarea";
 import { FrontButton } from "@/Components/Front/Button";
+import ProductSearchSelect from "@/Components/Admin/ProductSearchSelect";
+import { useProduct } from "@/lib/inventoryProducts";
 
 const labelClass = "!text-xs !font-medium !tracking-wide !text-front-muted uppercase";
 
@@ -16,11 +18,11 @@ const labelClass = "!text-xs !font-medium !tracking-wide !text-front-muted upper
  * (where the stock goes); `allBranches` are every active branch it can come from.
  * The sending side approves it on the Branches page.
  */
-export default function TransferRequestModal({ open, onClose, products, branches, allBranches, presetProduct }) {
+export default function TransferRequestModal({ open, onClose, branches, allBranches, presetProduct }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
 
-    const [productId, setProductId] = useState("");
+    const [product, setProduct] = useProduct(presetProduct?.id, open);
     const [variantId, setVariantId] = useState("");
     const [toBranchId, setToBranchId] = useState("");
     const [fromBranchId, setFromBranchId] = useState("");
@@ -32,7 +34,6 @@ export default function TransferRequestModal({ open, onClose, products, branches
     useEffect(() => {
         if (!open) return;
         const to = String(branches[0]?.id ?? "");
-        setProductId(presetProduct?.id ? String(presetProduct.id) : "");
         setVariantId("");
         setToBranchId(to);
         setFromBranchId(String(allBranches.find((b) => String(b.id) !== to)?.id ?? ""));
@@ -52,7 +53,6 @@ export default function TransferRequestModal({ open, onClose, products, branches
 
     if (!open) return null;
 
-    const product = products.find((p) => p.id === Number(productId));
     const sources = allBranches.filter((b) => String(b.id) !== toBranchId);
 
     const submit = (e) => {
@@ -63,7 +63,7 @@ export default function TransferRequestModal({ open, onClose, products, branches
         router.post(
             route("admin.inventory.transfer-requests.store"),
             {
-                product_id: productId,
+                product_id: product?.id ?? "",
                 variant_id: variantId || null,
                 from_branch_id: fromBranchId,
                 to_branch_id: toBranchId,
@@ -105,21 +105,14 @@ export default function TransferRequestModal({ open, onClose, products, branches
                 <form id="transfer-request-form" onSubmit={submit} noValidate className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
                     <div>
                         <InputLabel value="Product" className={labelClass} />
-                        <FrontSelect
-                            value={productId}
-                            onChange={(e) => {
-                                setProductId(e.target.value);
+                        <ProductSearchSelect
+                            value={product}
+                            onChange={(p) => {
+                                setProduct(p);
                                 setVariantId("");
                             }}
                             className="mt-2"
-                        >
-                            <option value="">Select a product</option>
-                            {products.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                    {p.name} ({p.sku})
-                                </option>
-                            ))}
-                        </FrontSelect>
+                        />
                         {error("product_id")}
                     </div>
 

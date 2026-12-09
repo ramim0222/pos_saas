@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
-import { ArrowRight, ClipboardCheck, Inbox, Info } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Inbox, Info, Search } from "lucide-react";
 
 import AdminLayout from "@/Layouts/AdminLayout";
 import InventoryPageHeader from "@/Components/Admin/InventoryPageHeader";
@@ -12,7 +12,15 @@ import StockCountModal from "@/Components/Admin/StockCountModal";
 import TransferRequestModal from "@/Components/Admin/TransferRequestModal";
 import StockHistoryPanel from "@/Components/Admin/StockHistoryPanel";
 import BatchExpiryTable from "@/Components/Admin/BatchExpiryTable";
+import Pagination from "@/Components/Admin/Pagination";
 import useCan from "@/lib/useCan";
+
+const STATUSES = [
+    { value: "", label: "All stock" },
+    { value: "low", label: "Low stock" },
+    { value: "out", label: "Out of stock" },
+    { value: "in_stock", label: "In stock" },
+];
 
 const REQUEST_STATUS = {
     pending: "bg-front-accent/15 text-front-accent",
@@ -88,10 +96,10 @@ export default function Index({
     selectedBranch,
     summary,
     rows,
-    products,
+    pagination,
+    filters,
     history,
     batches,
-    stockLevels,
     transferRequests,
     recentCounts,
 }) {
@@ -105,13 +113,25 @@ export default function Index({
     const [presetProduct, setPresetProduct] = useState(null);
     const [historyFilterProduct, setHistoryFilterProduct] = useState(null);
 
-    const changeBranch = (branch) => {
-        router.get(
-            route("admin.inventory.index"),
-            { branch },
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
+    const [search, setSearch] = useState(filters?.search ?? "");
+    const status = filters?.status ?? "";
+
+    // Filters go to the server; the table shows one page of products at a time.
+    const load = (params) => {
+        const query = { branch: selectedBranch, search: search || undefined, status: status || undefined, ...params };
+        Object.keys(query).forEach((k) => (query[k] === "" || query[k] === undefined) && delete query[k]);
+        router.get(route("admin.inventory.index"), query, { preserveState: true, preserveScroll: true, replace: true });
     };
+
+    const debounceRef = useRef(null);
+    useEffect(() => {
+        if (search === (filters?.search ?? "")) return;
+        window.clearTimeout(debounceRef.current);
+        debounceRef.current = window.setTimeout(() => load({ search }), 300);
+        return () => window.clearTimeout(debounceRef.current);
+    }, [search]);
+
+    const changeBranch = (branch) => load({ branch });
 
     const openWith = (setOpen) => (row) => {
         setPresetProduct(row ? { id: row.id } : null);
@@ -156,12 +176,40 @@ export default function Index({
                     </p>
                 )}
 
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative min-w-56 flex-1">
+                        <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-front-muted" />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search name, SKU or barcode"
+                            aria-label="Search stock"
+                            className="w-full rounded-full border border-front-line bg-front-surface py-2 pr-4 pl-9 text-sm text-front-ink outline-none focus:border-front-accent"
+                        />
+                    </div>
+                    <select
+                        value={status}
+                        onChange={(e) => load({ status: e.target.value })}
+                        aria-label="Filter by stock status"
+                        className="rounded-full border border-front-line bg-front-surface px-4 py-2 text-sm text-front-ink outline-none focus:border-front-accent"
+                    >
+                        {STATUSES.map((s) => (
+                            <option key={s.value} value={s.value}>
+                                {s.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
                 <StockTable
                     rows={rows}
+                    filtered={Boolean(filters?.search || filters?.status)}
                     onAdjust={canManage ? openWith(setAdjustmentOpen) : null}
                     onTransfer={canTransfer ? openWith(setTransferOpen) : null}
                     onViewHistory={viewHistory}
                 />
+                <Pagination meta={pagination} noun="products" />
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <TransferRequestList requests={transferRequests} />
@@ -182,9 +230,7 @@ export default function Index({
             <StockAdjustmentModal
                 open={adjustmentOpen}
                 onClose={() => setAdjustmentOpen(false)}
-                products={products}
                 branches={branches}
-                stockLevels={stockLevels}
                 defaultBranch={selectedBranch}
                 presetProduct={presetProduct}
             />
@@ -192,7 +238,6 @@ export default function Index({
             <StockTransferModal
                 open={transferOpen}
                 onClose={() => setTransferOpen(false)}
-                products={products}
                 branches={branches}
                 presetProduct={presetProduct}
             />
@@ -200,7 +245,6 @@ export default function Index({
             <TransferRequestModal
                 open={requestOpen}
                 onClose={() => setRequestOpen(false)}
-                products={products}
                 branches={branches}
                 allBranches={allBranches}
                 presetProduct={presetProduct}
@@ -209,9 +253,7 @@ export default function Index({
             <StockCountModal
                 open={countOpen}
                 onClose={() => setCountOpen(false)}
-                products={products}
                 branches={branches}
-                stockLevels={stockLevels}
                 defaultBranch={selectedBranch}
             />
         </AdminLayout>

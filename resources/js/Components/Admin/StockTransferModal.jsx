@@ -8,14 +8,16 @@ import InputLabel from "@/Components/InputLabel";
 import FrontSelect from "@/Components/Front/FrontSelect";
 import FrontTextarea from "@/Components/Front/FrontTextarea";
 import { FrontButton } from "@/Components/Front/Button";
+import ProductSearchSelect from "@/Components/Admin/ProductSearchSelect";
+import { useProduct } from "@/lib/inventoryProducts";
 
 let lineIdCounter = 0;
 function emptyLine() {
     lineIdCounter += 1;
-    return { clientId: `line-${lineIdCounter}`, productId: "", variantId: "", quantity: "" };
+    return { clientId: `line-${lineIdCounter}`, product: null, variantId: "", quantity: "" };
 }
 
-export default function StockTransferModal({ open, onClose, products, branches, presetProduct }) {
+export default function StockTransferModal({ open, onClose, branches, presetProduct }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
 
@@ -27,19 +29,21 @@ export default function StockTransferModal({ open, onClose, products, branches, 
     const [errors, setErrors] = useState({});
     // clientIds of the lines sent, in order, so items.N errors land on the right line.
     const [sentIds, setSentIds] = useState([]);
+    const [preset] = useProduct(presetProduct?.id, open);
 
     useEffect(() => {
         if (!open) return;
         setFromBranchId(String(branches[0]?.id ?? ""));
         setToBranchId(String(branches[1]?.id ?? branches[0]?.id ?? ""));
         setNotes("");
-        setItems([
-            presetProduct?.id
-                ? { ...emptyLine(), productId: String(presetProduct.id) }
-                : emptyLine(),
-        ]);
+        setItems([emptyLine()]);
         setErrors({});
     }, [open, presetProduct, branches]);
+
+    // Opened from a row: start with that product once it has loaded.
+    useEffect(() => {
+        if (preset) setItems((prev) => (prev.length === 1 && !prev[0].product ? [{ ...prev[0], product: preset }] : prev));
+    }, [preset]);
 
     useGSAP(
         () => {
@@ -64,7 +68,7 @@ export default function StockTransferModal({ open, onClose, products, branches, 
         setErrors({});
         setProcessing(true);
 
-        const sent = items.filter((it) => it.productId && it.quantity);
+        const sent = items.filter((it) => it.product && it.quantity);
         setSentIds(sent.map((it) => it.clientId));
 
         router.post(
@@ -74,7 +78,7 @@ export default function StockTransferModal({ open, onClose, products, branches, 
                 to_branch_id: toBranchId,
                 notes,
                 items: sent.map((it) => ({
-                        product_id: it.productId,
+                        product_id: it.product.id,
                         variant_id: it.variantId || null,
                         quantity: it.quantity,
                     })),
@@ -153,7 +157,7 @@ export default function StockTransferModal({ open, onClose, products, branches, 
 
                         <div className="space-y-3">
                             {items.map((item) => {
-                                const product = products.find((p) => p.id === Number(item.productId));
+                                const product = item.product;
                                 const sentIndex = sentIds.indexOf(item.clientId);
                                 const lineErrors = sentIndex === -1 ? [] : ["product_id", "variant_id", "quantity"]
                                     .map((field) => errors[`items.${sentIndex}.${field}`])
@@ -161,18 +165,12 @@ export default function StockTransferModal({ open, onClose, products, branches, 
                                 return (
                                     <div key={item.clientId} className="rounded-lg border border-front-line p-3">
                                         <div className="grid grid-cols-6 gap-2">
-                                            <FrontSelect
-                                                value={item.productId}
-                                                onChange={(e) => updateItem(item.clientId, { productId: e.target.value, variantId: "" })}
+                                            <ProductSearchSelect
+                                                value={item.product}
+                                                onChange={(p) => updateItem(item.clientId, { product: p, variantId: "" })}
+                                                placeholder="Find product"
                                                 className="col-span-3"
-                                            >
-                                                <option value="">Select product</option>
-                                                {products.map((p) => (
-                                                    <option key={p.id} value={p.id}>
-                                                        {p.name}
-                                                    </option>
-                                                ))}
-                                            </FrontSelect>
+                                            />
                                             <FrontSelect
                                                 value={item.variantId}
                                                 onChange={(e) => updateItem(item.clientId, { variantId: e.target.value })}

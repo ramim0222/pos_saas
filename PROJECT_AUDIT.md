@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): Phase 9 is done (uncommitted, on `kimi`).** A platform admin can delete a store, with a reason and the name typed to confirm. Everything goes, including staff accounts and uploaded files; its payments are archived and the audit log names it. If any table still holds the store's data, the deletion stops and nothing is removed. With `STORE_PRUNE_ENABLED=true`, unpaid stores are warned by email at 60 and 83 days read-only and deleted at 90. Tests: 199 pass, including `StoreDeletionTest.php`. See the Phase 9 notes in section 4.
+> **Update 10 Dec 2026 (latest): Phase 10 is done (uncommitted, on `kimi`).** The till keeps its products on the device (IndexedDB) and after the first download asks only for what changed, so a till with 30,000 products opens from the device copy in about 0.4 s and a barcode scan is one lookup. The inventory page pages, searches and filters in the database, its cards come from aggregate queries, and the adjust, transfer, request and count dialogs search the server as you type. Measured at 30,000 products, every Phase 10 target is met. Tests: 206 pass, including `CataloguesTest.php`. See the Phase 10 notes in section 4.
+
+> **Update 10 Dec 2026 (earlier): Phase 9 is done (committed in `44afaf3`).** A platform admin can delete a store, with a reason and the name typed to confirm. Everything goes, including staff accounts and uploaded files; its payments are archived and the audit log names it. If any table still holds the store's data, the deletion stops and nothing is removed. With `STORE_PRUNE_ENABLED=true`, unpaid stores are warned by email at 60 and 83 days read-only and deleted at 90. Tests: 199 pass, including `StoreDeletionTest.php`. See the Phase 9 notes in section 4.
 
 > **Update 10 Dec 2026 (earlier): Phase 8 is done except the pilot (committed in `5c82a06`).** Security headers and a nonce-based content security policy, rate limits on sign-up, password, export and payment routes, and a dependency audit in CI. Server errors are emailed, browser crashes are logged, and `/health` reports the database, scheduler, queue, backups and the last test restore. Nightly backups (database and uploaded files) with a weekly automatic test restore, and a restore command. Reports and the dashboard now add up in SQL: 90 days of reports on 30,000 sales went from 28 s to under 3 s. The public site no longer shows invented testimonials, figures, placeholder contacts or features that don't exist, and there are terms and privacy pages plus `DEPLOY.md`. Tests: 191 pass, including `LaunchTest.php`. See the Phase 8 notes in section 4.
 
@@ -489,7 +491,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - The till still loads the whole catalogue (518 KB at 3,000 products) and the inventory page every product (1.6 MB, 2.9 s). Both are fine for a pilot and need paging or search before stores with tens of thousands of products.
 - Local `.env` has `APP_NAME=pos_saas`, which shows in page titles; set it to `Dokan` (`.env.example` already does).
 
-### After launch: Phases 9–12 (planned 10 Dec 2026, not started)
+### After launch: Phases 9–12 (planned 10 Dec 2026)
 
 None of these block the pilot except Phase 9, which the privacy policy already promises. Total: 13–20 days.
 
@@ -519,13 +521,40 @@ There is no way to delete a store today, yet the privacy page says "ask us and w
 - Very large stores (several hundred thousand sales) should be deleted from the command line or a queued job rather than the web request. There's no command for a single store yet; `StoreDeletion` can be called from `php artisan tinker`.
 - Deleting doesn't remove a store's rows from the contact inbox (`contact_messages` isn't linked to stores).
 
-### Phase 10: Big catalogues (3–4 days)
-Fine for the pilot; needed before stores with more than about 10,000 products. Measured at 3,000 products: the till loads 518 KB, the inventory page 1.6 MB in 2.9 s.
-- [ ] **Till.** Keep the full catalogue on the device (offline selling needs it), but download it once and then only changes: `GET /admin/pos/catalog?since=…` returns products changed or deleted since the last download. Store it in IndexedDB instead of the page props. Stock levels come with the delta.
-- [ ] **Till search** over IndexedDB, so scanning a barcode stays instant at 50,000 products.
-- [ ] **Inventory page** paged in SQL like the products list (stock status filtered in the query). The summary cards (stock value, low, out, uncosted) become one aggregate query.
-- [ ] The adjust and transfer pickers search on the server as you type instead of receiving every product.
-- [ ] Load test again with 30,000 products: till first load under 3 s, later loads under 0.5 s, inventory under 1 s.
+### Phase 10: Big catalogues (3–4 days) ✅ done 10 Dec 2026
+Before: at 3,000 products the till loaded 518 KB and the inventory page 1.6 MB in 2.9 s.
+- [x] **Till.** The catalogue is kept on the device and downloaded once, then only changes: `GET /admin/pos/catalog?since=…` returns products changed or deleted since the last download, with stock at the till's branch. It is stored in IndexedDB instead of the page props.
+- [x] **Till search** over the device copy, so scanning a barcode stays instant at 50,000 products.
+- [x] **Inventory page** paged in SQL like the products list (stock status filtered in the query). The summary cards (stock value, low, out, uncosted) come from aggregate queries.
+- [x] The adjust, transfer, request and count dialogs search on the server as you type instead of receiving every product.
+- [x] Load test again with 30,000 products: till first load under 3 s, later loads under 0.5 s, inventory under 1 s.
+
+**Phase 10 notes**
+- **The feed (`app/Support/TillCatalog.php`).** A product is sent again when it, a variant or an image changed, or its stock at the till's branch moved. Products made inactive or deleted come back in `removed`. Plain queries, not models: 30,000 hydrated models take seconds.
+  - The cursor handed back is the download's start minus 60 s, so a change saved late in a slow transaction is picked up next time. The price: a few products are sent twice.
+  - The whole catalogue is sent again if the device copy is older than 24 hours, is for another branch, or a delta would hold more than 2,000 products. That also repairs anything a delta could miss, such as a bulk change made with a plain query.
+  - Variants and images now touch their product, and saving a product touches it once more after its variants and images are synced (some of those use plain queries).
+- **On the device (`resources/js/lib/tillCatalog.js`).** One IndexedDB row per product, keyed by store and branch, so a sale rewrites a handful of rows rather than the whole catalogue. The till opens from the device copy, then asks for changes: right away, after each sale, when the connection returns and every minute. Offline it uses the copy alone. Without IndexedDB (some private windows) it downloads everything each time.
+- **Till screen.** Search text is lower-cased once per product, barcodes and SKUs sit in one lookup table, and at most 200 tiles are drawn, with "Showing 200 of 30,000 products" above them (also in Bangla).
+- **Inventory (`InventoryController`).** Stock per product is summed in a subquery and joined; status, search and paging happen in SQL. Stock value uses the variant's cost, else the product's. The page no longer sends every stock level in the store. `GET /admin/inventory/products` serves the dialogs: up to 20 matches (50 by id), exact barcode or SKU first, with stock only at the branches the user may see.
+- **Measured on MariaDB, 30,000 products (3,000 with three variants), 2 branches,** in-process, median of 3:
+
+  | Request | Time | Size |
+  |---|---|---|
+  | Till page (no products now) | 22 ms | 19 KB |
+  | Till catalogue, first download | 436 ms | 5.6 MB (before gzip) |
+  | Till catalogue, nothing changed | 91 ms | 0.1 KB |
+  | Till catalogue, 50 stock changes | 94 ms | 9 KB |
+  | Inventory, page 1 / page 300 / low stock | 622 / 648 / 721 ms | 29 KB |
+  | Dialog search, barcode / name | 63 / 77 ms | under 4 KB |
+
+  In the browser: the first download took 1.7 s through `artisan serve` with the debug bar on. A reload showed products straight from the device copy (reading 30,000 rows takes about 0.4 s), and a search keystroke takes about 2 ms. A sale lowered the product's stock on the device copy within seconds. A barcode scan added the product, and a count typed in the count dialog survived a new search and saved correctly.
+- **Fixed on the way.** Closing the stock adjustment panel while its "resulting" number was still counting crashed the page. It now writes the number only while the element is on the page.
+
+**Still open:**
+- The first download is 5.6 MB uncompressed at 30,000 products; turn on gzip for JSON (`DEPLOY.md` section 1). Fields could be shortened later if that isn't enough.
+- The inventory page takes 0.6–0.7 s at 30,000 products: under the target, but it is the slowest page left. Stock per product kept in a column would make it faster.
+- `PurchaseOrderFormPanel` and `LoyaltyRing` animate numbers the way the adjustment panel did. They haven't crashed in testing, but they could if closed mid-count.
 
 ### Phase 11: Offline till, second round (3–4 days), optional
 - [ ] Move waiting sales from `localStorage` to IndexedDB and ask the browser to keep the storage (`navigator.storage.persist()`), so the browser is less likely to clear it when the disk is short of space.
@@ -552,7 +581,8 @@ Today only the till, the menus and the top bar are translated (`bn.js`, about 28
 | Sellable online | 0–6 | 42–54 |
 | Everything advertised, launched | 0–8 | 54–70 |
 | Store deletion | 9 | 1–2 |
-| Big catalogues, offline round two, full Bangla | 10–12 | 12–18 |
+| Big catalogues | 10 | ✅ done |
+| Offline round two, full Bangla | 11–12 | 9–14 |
 
 ## 5. Decisions needed from you
 
@@ -578,4 +608,5 @@ Today only the till, the menus and the top bar are translated (`bn.js`, about 28
 9. ~~Offline till and Bangla (Phase 7).~~ Done 9 Dec 2026. The app only installs over HTTPS, so serve production on HTTPS.
 10. ~~Launch hardening (Phase 8).~~ Done 10 Dec 2026. Follow `DEPLOY.md` to set up the server, then run the pilot.
 11. ~~Deleting a store (Phase 9).~~ Done 10 Dec 2026. Decide when to set `STORE_PRUNE_ENABLED=true`.
-12. Next: the pilot. Phases 10–12 can follow what it shows.
+12. ~~Big catalogues (Phase 10).~~ Done 10 Dec 2026. Turn on gzip for JSON on the server.
+13. Next: the pilot. Phases 11–12 can follow what it shows.
