@@ -10,7 +10,7 @@ const NOTES = [
     {
         icon: WifiOff,
         title: "Offline-first at the till",
-        copy: "Sales keep going through a dropped connection. Everything syncs back once you're online — nothing is lost in between.",
+        copy: "Cash sales keep going through a dropped connection and are kept on the device until they sync back once you're online.",
     },
     {
         icon: Printer,

@@ -28,6 +28,11 @@ jobs:
       - name: Install JS dependencies
         run: npm ci
 
+      - name: Check dependencies for known vulnerabilities
+        run: |
+          composer audit --no-interaction
+          npm audit --audit-level=high
+
       - name: Build assets
         run: npm run build
 

@@ -9,7 +9,6 @@ import FeaturesShowcase from "@/Components/Front/FeaturesShowcase";
 import HowItWorks from "@/Components/Front/HowItWorks";
 import ProductShowcase from "@/Components/Front/ProductShowcase";
 import PricingTeaser from "@/Components/Front/PricingTeaser";
-import Testimonials from "@/Components/Front/Testimonials";
 import FAQ from "@/Components/Front/FAQ";
 import FinalCTA from "@/Components/Front/FinalCTA";
 import Footer from "@/Components/Front/Footer";
@@ -32,7 +31,6 @@ export default function Home({ canLogin, canRegister, plans }) {
                     <HowItWorks />
                     <ProductShowcase />
                     <PricingTeaser plans={plans} />
-                    <Testimonials />
                     <FAQ />
                     <FinalCTA canRegister={canRegister} />
                 </main>

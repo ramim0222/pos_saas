@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(prepend: [
+            \App\Http\Middleware\SecurityHeaders::class,
+        ]);
         $middleware->web(append: [
             \App\Http\Middleware\EnsureAccountIsActive::class,
             \App\Http\Middleware\HandleImpersonation::class,
@@ -30,5 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('platform.*') ? route('platform.dashboard') : '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Server errors also go to the ops address (config/monitoring.php).
+        $exceptions->report(function (Throwable $e) {
+            app(\App\Ops\ErrorAlerts::class)->notify($e);
+        });
     })->create();

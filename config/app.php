@@ -42,6 +42,13 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
+    | Content Security Policy (App\Http\Middleware\SecurityHeaders). On by
+    | default outside local development; the Vite dev server always skips it.
+    */
+
+    'csp' => (bool) env('CSP_ENABLED', env('APP_ENV', 'production') !== 'local'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------

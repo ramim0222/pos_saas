@@ -49,7 +49,7 @@ const CATEGORIES = [
             "Fast search, split payments, and a hold-and-resume queue — designed for the moments when three customers are waiting at once.",
         bullets: [
             "Search or scan to find any item in seconds",
-            "Keep selling offline, sync automatically when back online",
+            "Keep taking cash sales offline, sync automatically when back online",
             "Split a single sale across cash, card, and bKash",
             "Hold a sale and resume it later without losing the cart",
             "Print receipts on standard thermal printers",
@@ -78,12 +78,12 @@ const CATEGORIES = [
         eyebrow: "Customer management",
         title: "Recognize a regular the moment they reach the counter.",
         description:
-            "Loyalty points, purchase history, and pricing tiers travel with the customer — not just the sale.",
+            "Loyalty points, purchase history, and group discounts travel with the customer — not just the sale.",
         bullets: [
             "Loyalty points that add up automatically at checkout",
             "Full purchase history per customer",
-            "Customer groups with their own pricing tiers",
-            "Wholesale and retail pricing side by side",
+            "Customer groups (e.g. wholesale) with their own discount",
+            "Group discounts applied automatically at the till",
             "Quick lookup by phone number at the till",
         ],
         layout: "split-right",
@@ -94,12 +94,12 @@ const CATEGORIES = [
         eyebrow: "Multi-branch support",
         title: "Run five branches like they're one shop.",
         description:
-            "Central control with branch-level detail — approve transfers, set prices, and see every location without switching accounts.",
+            "Central control with branch-level detail — approve transfers, track stock, and see every location without switching accounts.",
         bullets: [
             "One dashboard for every branch you run",
             "Request and approve inter-branch stock transfers",
             "Branch-level reporting alongside the company-wide view",
-            "Set prices centrally or per branch",
+            "Stock counted separately at every branch",
             "Add a new branch without starting from scratch",
         ],
         layout: "split-left",

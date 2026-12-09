@@ -205,6 +205,13 @@ export default function Register() {
                                 className="font-medium text-front-accent hover:underline"
                             >
                                 Terms of Service
+                            </Link>{" "}
+                            and{" "}
+                            <Link
+                                href="/privacy"
+                                className="font-medium text-front-accent hover:underline"
+                            >
+                                Privacy Policy
                             </Link>
                         </span>
                     </label>

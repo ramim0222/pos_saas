@@ -22,11 +22,11 @@ const BILLING_FAQS = [
     },
     {
         q: "Can I switch plans later?",
-        a: "Yes, upgrade or downgrade anytime from your account. Changes take effect on your next billing cycle, and upgrades mid-cycle are prorated.",
+        a: "Yes, from Billing in your account. An upgrade starts as soon as you pay the difference for the days left in your current period. A downgrade takes effect when your current period ends.",
     },
     {
         q: "Is there a free trial?",
-        a: "Every plan starts with a free trial — no card required. You can explore the full feature set before deciding to subscribe.",
+        a: "Every store starts with a 14-day free trial — no card required. You can explore the full feature set before deciding to subscribe.",
     },
     {
         q: "Do you offer refunds?",
@@ -34,11 +34,11 @@ const BILLING_FAQS = [
     },
     {
         q: "How do I switch from monthly to yearly billing?",
-        a: "Switch anytime from your billing settings. We'll adjust your next bKash payment to reflect the new plan and any remaining credit.",
+        a: "Choose yearly in Billing and it starts at your next renewal; that renewal payment is the yearly price.",
     },
     {
-        q: "Do the prices include VAT?",
-        a: "Displayed prices are before VAT. Applicable tax is added at checkout and shown clearly before you pay.",
+        q: "Is anything added at checkout?",
+        a: "No. The price shown is the amount you pay through bKash.",
     },
 ];
 
@@ -56,7 +56,7 @@ export default function Pricing({ canLogin, canRegister, plans }) {
                         intro="Start on one branch, grow to twenty — pay only for what your shop actually needs, billed through bKash."
                     />
                     <PricingCards canRegister={canRegister} plans={plans} />
-                    <PricingComparisonTable />
+                    <PricingComparisonTable plans={plans} />
                     <BkashBillingExplainer />
                     <FAQ
                         id="billing-faq"
@@ -67,7 +67,7 @@ export default function Pricing({ canLogin, canRegister, plans }) {
                     <FinalCTA
                         canRegister={canRegister}
                         title="Pick a plan and open for business."
-                        subtitle="Start free today. Upgrade, downgrade, or cancel whenever your shop needs change."
+                        subtitle="Start free today. Upgrade or downgrade as your shop changes — no contract."
                     />
                 </main>
                 <Footer />

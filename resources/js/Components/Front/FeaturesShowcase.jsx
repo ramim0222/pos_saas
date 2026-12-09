@@ -23,7 +23,7 @@ const FEATURES = [
     },
     {
         title: "Customer loyalty",
-        copy: "Punch cards and repeat-customer tracking, built right into the checkout — no separate app to manage.",
+        copy: "Loyalty points and repeat-customer tracking, built right into the checkout — no separate app to manage.",
         Panel: LoyaltyPanel,
     },
     {

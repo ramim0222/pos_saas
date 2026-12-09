@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 9 Dec 2026 (latest): Phase 7 is done (uncommitted, on `kimi`, together with Phase 6).** Dokan installs as an app. The till keeps selling when the internet drops: sales are saved on the device, keep the price the customer paid, and are sent once, in order, when the connection returns. Anything that changed meanwhile (price, VAT, stock gone negative, a shift already closed) is recorded and flagged for a manager instead of losing the sale. Each person can switch between English and Bangla; the till and the menus and top bar on admin pages are translated. Tests: 176 pass, including `OfflineAndLanguageTest.php`. See the Phase 7 notes in section 4.
+> **Update 10 Dec 2026 (latest): Phase 8 is done except the pilot (uncommitted, on `kimi`).** Security headers and a nonce-based content security policy, rate limits on sign-up, password, export and payment routes, and a dependency audit in CI. Server errors are emailed, browser crashes are logged, and `/health` reports the database, scheduler, queue, backups and the last test restore. Nightly backups (database and uploaded files) with a weekly automatic test restore, and a restore command. Reports and the dashboard now add up in SQL: 90 days of reports on 30,000 sales went from 28 s to under 3 s. The public site no longer shows invented testimonials, figures, placeholder contacts or features that don't exist, and there are terms and privacy pages plus `DEPLOY.md`. Tests: 191 pass, including `LaunchTest.php`. See the Phase 8 notes in section 4.
+
+> **Update 9 Dec 2026 (earlier): Phase 7 is done (committed in `d5b1333`, together with Phase 6).** Dokan installs as an app. The till keeps selling when the internet drops: sales are saved on the device, keep the price the customer paid, and are sent once, in order, when the connection returns. Anything that changed meanwhile (price, VAT, stock gone negative, a shift already closed) is recorded and flagged for a manager instead of losing the sale. Each person can switch between English and Bangla; the till and the menus and top bar on admin pages are translated. Tests: 176 pass, including `OfflineAndLanguageTest.php`. See the Phase 7 notes in section 4.
 >
 > **Update 9 Dec 2026 (earlier): Phase 6 is done (uncommitted, on `kimi`).** Times are stored in UTC and shown in the store's own timezone, date format and currency, so "today" is the shop's day. The dashboard adds today's gross profit and batches about to expire. Reports share one basis (completed sales less refunds, at sale-time cost), there is a VAT report by rate with a CSV, and the invented cashier service time is gone. Low-stock alerts and a 7 am daily sales email reach a notification bell and the owner's inbox. "Export data" is now a ZIP of every table as CSV. Sales and customers are paged, and the branches and purchases pages no longer run queries per row. Tests: 167 pass, including `ReportsAndAlertsTest.php`. See the Phase 6 notes in section 4.
 >
@@ -433,11 +435,57 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - The till still needs to have been opened online once on that device (to cache it) before it can work offline.
 - Offline sales can't use loyalty points or exchanges.
 
-### Phase 8: Launch (5–6 days)
-- [ ] Rate limits, security headers, CSV escaping, penetration pass
-- [ ] Load test, error monitoring, backups with a tested restore
-- [ ] Terms, privacy, honest marketing copy, deployment guide
-- [ ] Pilot with 1–2 shops
+### Phase 8: Launch (5–6 days) ✅ done 10 Dec 2026, except the pilot
+- [x] Rate limits, security headers, CSV escaping (since Phase 0), our own security pass
+- [x] Load test, error monitoring, backups with a tested restore
+- [x] Terms, privacy, honest marketing copy, deployment guide
+- [ ] Pilot with 1–2 shops (yours to run)
+
+**Phase 8 notes**
+- **Headers (`app/Http/Middleware/SecurityHeaders.php`).**
+  - Every page: `nosniff`, `X-Frame-Options: SAMEORIGIN`, a referrer policy, a permissions policy (no camera, microphone, location, payment or USB), and a cross-origin opener policy. HSTS on HTTPS.
+  - A content security policy with a fresh nonce per page: only the app's own scripts run, nothing can be framed by another site, and forms only post back to Dokan. On whenever `APP_ENV` isn't `local` (`CSP_ENABLED` overrides). The unused Google Fonts links were removed and the offline receipt no longer uses an inline script, so nothing needs an exception.
+  - The session cookie is HTTPS-only when `APP_URL` is https. In production new passwords are checked against known breaches.
+- **Rate limits.** Sign-up 5 a minute and 20 a day per address; password reset, confirmation and change, and invitations 6 a minute; exports and product import 10 a minute per user; bKash checkout, plan changes and manual payments 10 a minute per user. Login was already limited.
+- **CI.** `composer audit` and `npm audit --audit-level=high` run on every push; both report 0.
+- **Monitoring.**
+  - Unhandled errors are emailed to `OPS_ALERT_EMAIL`, at most one per kind of error every 15 minutes, with the URL path, user and store but never what was typed.
+  - Browser crashes in production go to `POST /client-errors` and `storage/logs/browser-*.log` (same-origin scripts only, at most 5 per page).
+  - `GET /health` (hidden behind `HEALTH_TOKEN`) returns 200 or 503 with each check: database, scheduler heartbeat, queue backlog, age of the latest backup and the last test restore.
+- **Backups (`app/Ops/Backups.php`).**
+  - `backup:run` nightly at 03:30 Dhaka: a `mysqldump --single-transaction` and every uploaded file in one ZIP with a manifest of row counts. Kept 14 days; the newest is never deleted.
+  - `backup:verify` weekly: restores the latest into a separate scratch database, compares row counts with the live one and records the result for `/health`.
+  - `backup:restore` puts a backup back, with `--with-files` for uploads. It refuses the live database without `--force`.
+  - Tested on MariaDB: deleted 36 sales and a file, restored, and both came back.
+- **Load test** (3,000 products, 30,000 sales over 90 days, MariaDB on this PC).
+
+  | Page | Before | After |
+  |---|---|---|
+  | Reports, 90 days | 25–28 s | 2.8–3.4 s |
+  | Reports, this month | 4.6 s | 0.8–1.0 s |
+  | Sales and report CSVs, 90 days | 10–14 s | about 3 s |
+  | Dashboard | 1.9 s | 0.7 s |
+  | Products | 1.4 s | 0.03 s |
+  | Till (whole catalogue, 518 KB) | 0.37 s | 0.47 s |
+
+  - Reports, the dashboard and exports now sum in SQL (`app/Support/SalesFigures.php`) with the same rules as before. Every figure matched the old code except one average sale value, now 1 poisha more exact. New indexes on `sales(store_id, sold_at)` and `stock_movements(store_id, created_at)`.
+  - The products list filters by stock in SQL and loads only the page shown.
+  - Ten checkouts at once for the last 5 units: 5 sold, 5 refused, stock 0. No overselling.
+- **Honest copy.**
+  - Removed: the invented testimonials (home) and figures (about: 500+ stores, ৳12 Cr, 99.9% uptime).
+  - Contact details come from `CONTACT_*` in `.env`; unset ones are hidden instead of showing `+880 1XXX`.
+  - Fixed claims: SMS reminders (email only), "cancel anytime from settings" (no contract; don't renew), proration and VAT wording on pricing, punch cards, wholesale pricing tiers and per-branch prices, and "nothing is lost" offline (cash sales only, kept on the device).
+  - The pricing comparison table is built from the `plans` table. A migration replaces the plan features nothing enforced (500 products, POS terminals) unless an admin has already edited them.
+- **Legal and deployment.** `/terms` and `/privacy` (`resources/js/Pages/Front/Legal.jsx`) describe what the software actually does, and sign-up links both. `DEPLOY.md` covers the server, `.env`, cron, bKash, the first platform admin, monitoring, backups and restore, and a pre-launch checklist.
+
+**Still open:**
+- The pilot.
+- A lawyer should review the terms and privacy policy. They commit you to 30 days' notice of price changes, a 7-day refund, and deleting stores unpaid for 90 days. Nothing deletes those stores automatically yet.
+- Backups stay on the server unless copied elsewhere (`DEPLOY.md` section 8).
+- An independent penetration test. Ours covered headers, limits, tenancy (`TenancyTest.php`) and dependencies, not an outside attacker's view.
+- The About page team section: confirm the people are real, or remove it.
+- The till still loads the whole catalogue (518 KB at 3,000 products) and the inventory page every product (1.6 MB, 2.9 s). Both are fine for a pilot and need paging or search before stores with tens of thousands of products.
+- Local `.env` has `APP_NAME=pos_saas`, which shows in page titles; set it to `Dokan` (`.env.example` already does).
 
 ### Timeline
 
@@ -470,4 +518,4 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 7. ~~Super admin (Phase 5).~~ Done 8 Dec 2026. Create the real platform admin with `php artisan platform:admin you@example.com --link` and set up the authenticator on first sign-in.
 8. ~~Dashboard, reports and settings (Phase 6).~~ Done 9 Dec 2026. On the server, run `php artisan schedule:run` from cron every minute; it sends alerts, daily summaries and billing reminders.
 9. ~~Offline till and Bangla (Phase 7).~~ Done 9 Dec 2026. The app only installs over HTTPS, so serve production on HTTPS.
-10. Next: Phase 8, launch hardening.
+10. ~~Launch hardening (Phase 8).~~ Done 10 Dec 2026. Follow `DEPLOY.md` to set up the server, then run the pilot.

@@ -110,7 +110,7 @@ export default function PricingCard({
                     ? "Priced around your setup"
                     : billing === "yearly"
                       ? `Billed ৳${formatPrice(yearlyBilledTotal)} yearly`
-                      : "Billed monthly, cancel anytime"}
+                      : "Billed monthly, no contract"}
             </p>
 
             <ul className="mt-7 flex-1 space-y-3">

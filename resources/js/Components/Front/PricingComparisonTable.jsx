@@ -6,20 +6,7 @@ import { Check } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const COLUMNS = ["Starter", "Pro", "Enterprise"];
-
-const ROWS = [
-    { label: "Branches", values: ["1", "Up to 5", "Unlimited"] },
-    { label: "Staff accounts", values: ["2", "15", "Unlimited"] },
-    { label: "Products", values: ["Up to 500", "Unlimited", "Unlimited"] },
-    { label: "POS terminals", values: ["1", "Up to 5", "Unlimited"] },
-    { label: "Offline POS mode", values: [true, true, true] },
-    { label: "Customer loyalty", values: [false, true, true] },
-    { label: "Inter-branch transfers", values: [false, true, true] },
-    { label: "Report exports", values: [false, true, true] },
-    { label: "bKash auto-reminders", values: [true, true, true] },
-    { label: "Support level", values: ["Email", "Priority", "Dedicated manager"] },
-];
+const limit = (n) => (n === null || n === undefined ? "Unlimited" : n === 1 ? "1" : `Up to ${n}`);
 
 function Cell({ value }) {
     if (value === true) return <Check size={16} className="text-front-accent" />;
@@ -27,8 +14,21 @@ function Cell({ value }) {
     return <span className="tabular-figures text-front-ink/85">{value}</span>;
 }
 
-export default function PricingComparisonTable() {
+/** Limits come from the plans table; every other feature is in every plan. */
+export default function PricingComparisonTable({ plans = [] }) {
     const rootRef = useRef(null);
+    const COLUMNS = plans.map((p) => p.name);
+    const featured = plans.findIndex((p) => p.featured);
+    const ROWS = [
+        { label: "Branches", values: plans.map((p) => limit(p.branches)) },
+        { label: "Staff accounts", values: plans.map((p) => (p.staff === null ? "Unlimited" : String(p.staff))) },
+        { label: "Products", values: plans.map(() => "Unlimited") },
+        { label: "Offline cash sales", values: plans.map(() => true) },
+        { label: "Customer loyalty points", values: plans.map(() => true) },
+        { label: "Inter-branch transfers", values: plans.map((p) => p.branches === null || p.branches > 1) },
+        { label: "CSV exports", values: plans.map(() => true) },
+        { label: "Renewal reminders by email", values: plans.map(() => true) },
+    ];
 
     useGSAP(
         () => {
@@ -61,7 +61,7 @@ export default function PricingComparisonTable() {
                 >
                     <table className="w-full min-w-[640px] border-collapse text-left">
                         <caption className="sr-only">
-                            Feature comparison across Starter, Pro, and Enterprise plans
+                            Feature comparison across plans
                         </caption>
                         <thead>
                             <tr>
@@ -73,7 +73,7 @@ export default function PricingComparisonTable() {
                                         key={col}
                                         scope="col"
                                         className={`border-l border-front-line px-6 py-5 font-display text-base font-medium ${
-                                            i === 1
+                                            i === featured
                                                 ? "bg-front-accent/[0.07] text-front-ink"
                                                 : "text-front-muted"
                                         }`}
@@ -96,7 +96,7 @@ export default function PricingComparisonTable() {
                                         <td
                                             key={`${row.label}-${COLUMNS[i]}`}
                                             className={`border-t border-l border-front-line px-6 py-4 ${
-                                                i === 1 ? "bg-front-accent/[0.07]" : ""
+                                                i === featured ? "bg-front-accent/[0.07]" : ""
                                             }`}
                                         >
                                             <Cell value={val} />

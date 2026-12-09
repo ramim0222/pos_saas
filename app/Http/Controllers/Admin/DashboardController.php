@@ -8,9 +8,9 @@ use App\Models\ProductBatch;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
 use App\Models\StockLevel;
-use App\Support\ItemCosts;
+use App\Support\DateRange;
 use App\Support\Local;
-use App\Support\SaleLines;
+use App\Support\SalesFigures;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -161,13 +161,7 @@ class DashboardController extends Controller
      */
     private function profit(CarbonImmutable $day): array
     {
-        $sales = $this->inBranches(Sale::query())
-            ->where('status', 'completed')
-            ->whereBetween('sold_at', Local::between($day, $day))
-            ->with('items:id,sale_id,product_id,variant_id,quantity,refunded_quantity,line_total,tax,unit_cost')
-            ->get(['id']);
-
-        return SaleLines::profit(SaleLines::kept($sales), new ItemCosts);
+        return (new SalesFigures(new DateRange($day->startOfDay(), $day->endOfDay())))->profitTotals();
     }
 
     /**
@@ -212,12 +206,8 @@ class DashboardController extends Controller
     {
         $from = $today->subDays($days - 1);
 
-        $byDay = $this->inBranches(Sale::query())
-            ->where('status', 'completed')
-            ->whereBetween('sold_at', Local::between($from, $today))
-            ->get(['sold_at', 'total', 'refunded_total'])
-            ->groupBy(fn (Sale $sale) => Local::dateOf($sale->sold_at))
-            ->map(fn ($sales) => (float) $sales->sum(fn (Sale $s) => $s->netTotal()));
+        $byDay = collect((new SalesFigures(new DateRange($from->startOfDay(), $today->endOfDay())))->revenueByDay())
+            ->map(fn (array $day) => (float) $day['revenue']);
 
         $series = [];
         for ($date = $from; $date->lte($today); $date = $date->addDay()) {

@@ -1,31 +1,18 @@
 import { useRef } from "react";
+import { usePage } from "@inertiajs/react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Mail, Phone, MessageCircle, MapPin, Clock } from "lucide-react";
 
-const DETAILS = [
-    {
-        icon: Mail,
-        label: "Email",
-        value: "hello@dokan.app",
-        href: "mailto:hello@dokan.app",
-    },
-    {
-        icon: Phone,
-        label: "Phone",
-        value: "+880 9610-000000",
-        href: "tel:+8809610000000",
-    },
-    {
-        icon: MessageCircle,
-        label: "WhatsApp",
-        value: "+880 1XXX-XXXXXX",
-        href: "https://wa.me/8801XXXXXXXXX",
-    },
-];
-
+/** Only the details set in config/contact.php are shown. */
 export default function ContactDetails() {
     const rootRef = useRef(null);
+    const contact = usePage().props.contact ?? {};
+    const DETAILS = [
+        contact.email && { icon: Mail, label: "Email", value: contact.email, href: `mailto:${contact.email}` },
+        contact.phone && { icon: Phone, label: "Phone", value: contact.phone, href: contact.phone_href },
+        contact.whatsapp && { icon: MessageCircle, label: "WhatsApp", value: contact.whatsapp, href: contact.whatsapp_href },
+    ].filter(Boolean);
 
     useGSAP(
         () => {
@@ -43,33 +30,12 @@ export default function ContactDetails() {
 
     return (
         <div ref={rootRef} className="lg:pl-4">
-            <div
-                data-detail-item
-                className="front-grain relative mb-10 h-40 overflow-hidden rounded-2xl border border-front-line bg-front-surface"
-            >
-                <div
-                    className="absolute inset-0 opacity-40"
-                    style={{
-                        backgroundImage:
-                            "repeating-linear-gradient(0deg, var(--color-front-line) 0 1px, transparent 1px 24px), repeating-linear-gradient(90deg, var(--color-front-line) 0 1px, transparent 1px 24px)",
-                    }}
-                    aria-hidden="true"
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="relative flex flex-col items-center">
-                        <MapPin
-                            size={30}
-                            className="fill-front-accent text-front-accent-ink"
-                            strokeWidth={1.5}
-                        />
-                        <span className="mt-1 rounded-full border border-front-line bg-front-bg px-3 py-1 text-[0.65rem] tracking-wide text-front-muted uppercase">
-                            Gulshan, Dhaka
-                        </span>
-                    </div>
-                </div>
-            </div>
-
             <div className="space-y-6">
+                {DETAILS.length === 0 && (
+                    <p data-detail-item className="text-sm text-front-muted">
+                        Use the form and we&apos;ll reply by email.
+                    </p>
+                )}
                 {DETAILS.map(({ icon: Icon, label, value, href }) => (
                     <a
                         key={label}
@@ -93,35 +59,41 @@ export default function ContactDetails() {
                     </a>
                 ))}
 
-                <div data-detail-item className="flex items-start gap-4">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-front-line text-front-accent">
-                        <MapPin size={16} />
-                    </span>
-                    <span>
-                        <span className="block text-xs tracking-wide text-front-muted uppercase">
-                            Office
+                {contact.address?.length > 0 && (
+                    <div data-detail-item className="flex items-start gap-4">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-front-line text-front-accent">
+                            <MapPin size={16} />
                         </span>
-                        <span className="block text-sm font-medium text-front-ink/90">
-                            House 14, Road 7, Gulshan 1
-                            <br />
-                            Dhaka 1212, Bangladesh
+                        <span>
+                            <span className="block text-xs tracking-wide text-front-muted uppercase">
+                                Office
+                            </span>
+                            <span className="block text-sm font-medium text-front-ink/90">
+                                {contact.address.map((line) => (
+                                    <span key={line} className="block">
+                                        {line}
+                                    </span>
+                                ))}
+                            </span>
                         </span>
-                    </span>
-                </div>
+                    </div>
+                )}
 
-                <div data-detail-item className="flex items-start gap-4">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-front-line text-front-accent">
-                        <Clock size={16} />
-                    </span>
-                    <span>
-                        <span className="block text-xs tracking-wide text-front-muted uppercase">
-                            Business hours
+                {contact.hours && DETAILS.length > 0 && (
+                    <div data-detail-item className="flex items-start gap-4">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-front-line text-front-accent">
+                            <Clock size={16} />
                         </span>
-                        <span className="block text-sm font-medium text-front-ink/90">
-                            Sun–Thu, 10am–7pm (Dhaka time)
+                        <span>
+                            <span className="block text-xs tracking-wide text-front-muted uppercase">
+                                Business hours
+                            </span>
+                            <span className="block text-sm font-medium text-front-ink/90">
+                                {contact.hours}
+                            </span>
                         </span>
-                    </span>
-                </div>
+                    </div>
+                )}
             </div>
         </div>
     );

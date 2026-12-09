@@ -6,7 +6,6 @@ import Navbar from "@/Components/Front/Navbar";
 import PageHeader from "@/Components/Front/PageHeader";
 import OriginStory from "@/Components/Front/OriginStory";
 import ValuesSection from "@/Components/Front/ValuesSection";
-import StatsSection from "@/Components/Front/StatsSection";
 import TeamSection from "@/Components/Front/TeamSection";
 import FinalCTA from "@/Components/Front/FinalCTA";
 import Footer from "@/Components/Front/Footer";
@@ -30,7 +29,6 @@ export default function About({ canLogin, canRegister }) {
                     />
                     <OriginStory />
                     <ValuesSection />
-                    <StatsSection />
                     <TeamSection />
                     <FinalCTA
                         canRegister={canRegister}

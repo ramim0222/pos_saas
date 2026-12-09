@@ -25,8 +25,8 @@ export default function PricingTeaser({ plans = [] }) {
     const ROWS = [
         { label: "Branches", values: plans.map((p) => limit(p.branches)) },
         { label: "Staff accounts", values: plans.map((p) => (p.staff === null ? "Unlimited" : String(p.staff))) },
-        { label: "Offline POS", values: plans.map(() => true) },
-        { label: "bKash auto-reminders", values: plans.map(() => true) },
+        { label: "Offline cash sales", values: plans.map(() => true) },
+        { label: "Renewal reminders by email", values: plans.map(() => true) },
         { label: "Priority support", values: plans.map((p, i) => p.custom || i > 0) },
     ];
 

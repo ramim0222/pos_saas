@@ -11,7 +11,7 @@ const STEPS = [
     {
         no: "01",
         title: "A reminder, a few days early",
-        copy: "Before your renewal date, we send a reminder by SMS and email — no surprises at the till.",
+        copy: "Before your renewal date, we send you a reminder by email — no surprises at the till.",
     },
     {
         no: "02",

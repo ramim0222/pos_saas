@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Validation\Rules\Password;
 use App\Billing\BkashGateway;
 use App\Billing\BkashTokenizedGateway;
 use App\Billing\FakeBkashGateway;
@@ -63,11 +64,23 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(Login::class, RecordLogin::class);
 
+        // Passwords: 8 characters at least; in production also not one known from a breach
+        // (checked against Have I Been Pwned by hash prefix, so the password never leaves).
+        Password::defaults(fn () => app()->isProduction() ? Password::min(8)->uncompromised() : Password::min(8));
+
         // The public contact form (B48): a few messages a minute per visitor, and a daily cap.
         RateLimiter::for('contact', fn (Request $request) => [
             Limit::perMinute(3)->by($request->ip())->response($this->contactLimitResponse(...)),
             Limit::perDay(20)->by($request->ip())->response($this->contactLimitResponse(...)),
         ]);
+
+        // Launch hardening: sign-ups per visitor, and the heavy or money-moving actions per person.
+        RateLimiter::for('register', fn (Request $request) => [
+            Limit::perMinute(5)->by($request->ip()),
+            Limit::perDay(20)->by($request->ip()),
+        ]);
+        RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('billing', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
     }
 
     private function contactLimitResponse(): RedirectResponse

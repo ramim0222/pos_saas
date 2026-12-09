@@ -20,12 +20,12 @@ const QUESTIONS = [
     },
     {
         q: "Does the till work offline?",
-        a: "Yes. Sales keep going through a dropped connection and sync once you're back online.",
+        a: "Yes. Cash sales keep going on a device that has opened the till before, and sync once you're back online.",
         href: "/#faq",
     },
     {
         q: "Can I switch plans later?",
-        a: "Upgrade or downgrade anytime from your account, prorated on your next cycle.",
+        a: "Yes. Upgrades start once you pay the difference for the rest of the period; downgrades apply at renewal.",
         href: "/pricing#billing-faq",
     },
 ];

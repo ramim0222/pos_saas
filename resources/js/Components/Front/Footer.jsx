@@ -1,4 +1,4 @@
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { Mail, Phone } from "lucide-react";
 
 const PRODUCT_LINKS = [
@@ -19,6 +19,7 @@ const LEGAL_LINKS = [
 ];
 
 export default function Footer() {
+    const contact = usePage().props.contact ?? {};
     return (
         <footer className="border-t border-front-line bg-front-bg">
             <div className="mx-auto max-w-[1400px] px-6 py-16 lg:px-10">
@@ -38,20 +39,24 @@ export default function Footer() {
                             inventory, sales, and billing, one counter.
                         </p>
                         <div className="mt-6 flex gap-4">
-                            <a
-                                href="mailto:hello@dokan.app"
-                                aria-label="Email Dokan support"
-                                className="text-front-muted transition-colors hover:text-front-accent"
-                            >
-                                <Mail size={18} />
-                            </a>
-                            <a
-                                href="tel:+8809610000000"
-                                aria-label="Call Dokan support"
-                                className="text-front-muted transition-colors hover:text-front-accent"
-                            >
-                                <Phone size={18} />
-                            </a>
+                            {contact.email && (
+                                <a
+                                    href={`mailto:${contact.email}`}
+                                    aria-label="Email Dokan support"
+                                    className="text-front-muted transition-colors hover:text-front-accent"
+                                >
+                                    <Mail size={18} />
+                                </a>
+                            )}
+                            {contact.phone && (
+                                <a
+                                    href={contact.phone_href}
+                                    aria-label="Call Dokan support"
+                                    className="text-front-muted transition-colors hover:text-front-accent"
+                                >
+                                    <Phone size={18} />
+                                </a>
+                            )}
                         </div>
                     </div>
 

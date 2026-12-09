@@ -33,7 +33,7 @@ class ProductController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = Product::query()->with(['category', 'variants', 'images', 'stockLevels.branch']);
+        $query = Product::query();
 
         if ($search = $request->string('search')->trim()->toString()) {
             $query->where(function ($q) use ($search) {
@@ -56,33 +56,31 @@ class ProductController extends Controller
         if (in_array($sort, ['name', 'sku', 'price', 'created_at'], true)) {
             $query->orderBy($sort, $direction);
         }
+        $query->orderBy('products.id');
 
-        // Stock status depends on summed stock levels, so it is filtered after
-        // loading; the filtered collection is then paginated so counts stay right.
-        $stockStatus = $request->string('stock_status')->toString();
-        $all = $query->get()->map(fn (Product $product) => $this->transform($product));
-
-        if ($stockStatus) {
-            $all = $all->filter(function ($product) use ($stockStatus) {
-                return match ($stockStatus) {
-                    'out' => $product['total_stock'] <= 0,
-                    'low' => $product['total_stock'] > 0 && $product['is_low_stock'],
-                    'in_stock' => $product['total_stock'] > 0 && ! $product['is_low_stock'],
-                    default => true,
-                };
-            })->values();
-        }
+        // Stock status is the product's summed stock (Product::total_stock), filtered
+        // in the database so only the page being shown is loaded.
+        $stock = '(select coalesce(sum(sl.quantity), 0) from stock_levels as sl where sl.product_id = products.id)';
+        match ($request->string('stock_status')->toString()) {
+            'out' => $query->whereRaw("{$stock} <= 0"),
+            'low' => $query->whereRaw("{$stock} > 0 and {$stock} <= products.reorder_point"),
+            'in_stock' => $query->whereRaw("{$stock} > 0 and {$stock} > products.reorder_point"),
+            default => null,
+        };
 
         $perPage = 12;
-        $lastPage = max(1, (int) ceil($all->count() / $perPage));
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
         $page = min(max(1, $request->integer('page', 1)), $lastPage);
 
         return Inertia::render('Admin/Products/Index', [
-            'products' => $all->slice(($page - 1) * $perPage, $perPage)->values(),
+            'products' => $query->with(['category', 'variants', 'images', 'stockLevels.branch'])
+                ->forPage($page, $perPage)->get()
+                ->map(fn (Product $product) => $this->transform($product)),
             'pagination' => [
                 'current_page' => $page,
                 'last_page' => $lastPage,
-                'total' => $all->count(),
+                'total' => $total,
                 'per_page' => $perPage,
             ],
             'categories' => ProductCategory::orderBy('name')->get(['id', 'name']),

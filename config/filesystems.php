@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        // Backups (config/backup.php). Same server by default; point BACKUP_DISK
+        // at a cloud disk (s3) in production so a lost server doesn't take them too.
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_LOCAL_ROOT') ?: storage_path('backups'),
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

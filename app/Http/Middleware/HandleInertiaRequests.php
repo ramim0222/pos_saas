@@ -69,6 +69,8 @@ class HandleInertiaRequests extends Middleware
             'locale' => fn () => $request->user()?->store_id ? Local::forFrontend() : null,
             // Each person's own language: 'en' or 'bn' (Phase 7).
             'language' => fn () => $request->user()?->locale ?: 'en',
+            // Dokan's own contact details for the public site; empty ones are hidden.
+            'contact' => fn () => self::contact(),
             // The bell in the top bar.
             'notifications' => fn () => $request->user()?->store_id ? $this->notifications($request) : null,
             'ziggy' => fn () => [
@@ -144,6 +146,24 @@ class HandleInertiaRequests extends Middleware
             'days_left' => $subscription->daysLeft(),
             'read_only' => $subscription->isReadOnly(),
             'grace_days' => Plans::GRACE_DAYS,
+        ];
+    }
+
+    /** Phone numbers come with a dialable form for tel: and wa.me links. */
+    public static function contact(): array
+    {
+        $digits = fn (?string $number) => $number ? preg_replace('/\D+/', '', $number) : null;
+        $c = config('contact');
+
+        return [
+            'email' => $c['email'] ?: null,
+            'phone' => $c['phone'] ?: null,
+            'phone_href' => $c['phone'] ? 'tel:+'.$digits($c['phone']) : null,
+            'whatsapp' => $c['whatsapp'] ?: null,
+            'whatsapp_href' => $c['whatsapp'] ? 'https://wa.me/'.$digits($c['whatsapp']) : null,
+            'address' => $c['address'] ? array_map('trim', explode('|', $c['address'])) : [],
+            'hours' => $c['hours'] ?: null,
+            'company' => $c['company'] ?: 'Dokan',
         ];
     }
 }

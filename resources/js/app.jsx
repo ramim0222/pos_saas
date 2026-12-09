@@ -6,6 +6,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { setLanguage } from './lib/i18n';
 import { setLocale } from './lib/locale';
+import { reportClientErrors } from './lib/errors';
 import { registerServiceWorker } from './lib/pwa';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -42,3 +43,4 @@ createInertiaApp({
 });
 
 registerServiceWorker();
+reportClientErrors();

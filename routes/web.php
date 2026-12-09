@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\OpsController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
 use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
@@ -56,6 +57,15 @@ Route::get('/about', function () {
     ]);
 })->name('about');
 
+// Terms and privacy policy (resources/js/Pages/Front/Legal.jsx).
+foreach (['terms', 'privacy'] as $doc) {
+    Route::get('/'.$doc, fn () => Inertia::render('Front/Legal', [
+        'doc' => $doc,
+        'canLogin' => Route::has('login'),
+        'canRegister' => Route::has('register'),
+    ]))->name($doc);
+}
+
 // bKash returns the owner here after its payment screen. No session needed:
 // the payment is confirmed with bKash itself.
 Route::get('/billing/bkash/callback', BkashCallbackController::class)->name('billing.bkash.callback');
@@ -67,6 +77,10 @@ Route::post('/billing/bkash/fake/{paymentId}', [FakeBkashController::class, 'dec
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:contact');
 
+// Operations: an uptime monitor's check, and errors reported by browsers.
+Route::get('/health', [OpsController::class, 'health'])->name('health');
+Route::post('/client-errors', [OpsController::class, 'clientError'])->name('client-errors')->middleware('throttle:20,1');
+
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -77,7 +91,7 @@ Route::middleware('auth')->group(function () {
 // Staff invitations: the signed link in the invite email lets the person set a password.
 Route::middleware(['guest', 'signed'])->group(function () {
     Route::get('/invitation/{user}', [InvitationController::class, 'show'])->name('invitation.show');
-    Route::post('/invitation/{user}', [InvitationController::class, 'accept'])->name('invitation.accept');
+    Route::post('/invitation/{user}', [InvitationController::class, 'accept'])->name('invitation.accept')->middleware('throttle:6,1');
 });
 
 /*
@@ -95,7 +109,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
 
     Route::prefix('products')->name('products.')->group(function () {
         Route::get('/', [AdminProductController::class, 'index'])->name('index')->middleware('can:products.view');
-        Route::get('/export', [AdminProductController::class, 'export'])->name('export')->middleware('can:products.view');
+        Route::get('/export', [AdminProductController::class, 'export'])->name('export')->middleware(['can:products.view', 'throttle:exports']);
         Route::get('/labels', [AdminProductController::class, 'labels'])->name('labels')->middleware('can:products.view');
 
         Route::middleware('can:products.manage')->group(function () {
@@ -105,7 +119,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
             Route::post('/{product}/duplicate', [AdminProductController::class, 'duplicate'])->name('duplicate');
             Route::post('/bulk-destroy', [AdminProductController::class, 'bulkDestroy'])->name('bulk-destroy');
             Route::post('/bulk-category', [AdminProductController::class, 'bulkUpdateCategory'])->name('bulk-category');
-            Route::post('/import', [AdminProductController::class, 'import'])->name('import');
+            Route::post('/import', [AdminProductController::class, 'import'])->name('import')->middleware('throttle:exports');
         });
     });
 
@@ -153,7 +167,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
 
     Route::prefix('sales')->name('sales.')->group(function () {
         Route::get('/', [AdminSalesController::class, 'index'])->name('index')->middleware('can:sales.view');
-        Route::get('/export', [AdminSalesController::class, 'export'])->name('export')->middleware('can:sales.export');
+        Route::get('/export', [AdminSalesController::class, 'export'])->name('export')->middleware(['can:sales.export', 'throttle:exports']);
         Route::get('/{sale}/receipt', [AdminSalesController::class, 'receipt'])->name('receipt')->middleware('can:sales.view');
 
         Route::middleware('can:sales.refund')->group(function () {
@@ -210,14 +224,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
 
     Route::prefix('reports')->name('reports.')->middleware('can:reports.view')->group(function () {
         Route::get('/', [AdminReportsController::class, 'index'])->name('index');
-        Route::get('/export', [AdminReportsController::class, 'export'])->name('export');
+        Route::get('/export', [AdminReportsController::class, 'export'])->name('export')->middleware('throttle:exports');
     });
 
     Route::prefix('billing')->name('billing.')->middleware('can:billing.manage')->group(function () {
         Route::get('/', [AdminBillingController::class, 'index'])->name('index');
-        Route::post('/pay-now', [AdminBillingController::class, 'payNow'])->name('pay-now');
-        Route::post('/change-plan', [AdminBillingController::class, 'changePlan'])->name('change-plan');
-        Route::post('/manual-payment', [AdminBillingController::class, 'submitManualPayment'])->name('manual-payment');
+        Route::middleware('throttle:billing')->group(function () {
+            Route::post('/pay-now', [AdminBillingController::class, 'payNow'])->name('pay-now');
+            Route::post('/change-plan', [AdminBillingController::class, 'changePlan'])->name('change-plan');
+            Route::post('/manual-payment', [AdminBillingController::class, 'submitManualPayment'])->name('manual-payment');
+        });
         Route::get('/manual-payment/{submission}/screenshot', [AdminBillingController::class, 'screenshot'])->name('manual-payment.screenshot');
         Route::get('/invoices/{payment}', [AdminBillingController::class, 'invoice'])->name('invoice');
         Route::post('/reminders', [AdminBillingController::class, 'updateReminders'])->name('reminders');
@@ -245,7 +261,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
         Route::post('/loyalty', [AdminSettingsController::class, 'updateLoyalty'])->name('loyalty');
         Route::post('/localization', [AdminSettingsController::class, 'updateLocalization'])->name('localization');
         Route::post('/notifications', [AdminSettingsController::class, 'updateNotifications'])->name('notifications');
-        Route::get('/export', [AdminSettingsController::class, 'exportData'])->name('export');
+        Route::get('/export', [AdminSettingsController::class, 'exportData'])->name('export')->middleware('throttle:exports');
     });
 
     Route::prefix('branches')->name('branches.')->group(function () {

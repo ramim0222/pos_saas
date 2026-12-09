@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { usePage } from "@inertiajs/react";
 import { MessageCircle } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
@@ -10,9 +11,11 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function AltContactOptions() {
     const rootRef = useRef(null);
+    const contact = usePage().props.contact ?? {};
 
     useGSAP(
         () => {
+            if (!rootRef.current) return;
             gsap.from(rootRef.current, {
                 opacity: 0,
                 y: 16,
@@ -23,6 +26,9 @@ export default function AltContactOptions() {
         },
         { scope: rootRef },
     );
+
+    // Shown only when a WhatsApp number is set (config/contact.php).
+    if (!contact.whatsapp_href) return null;
 
     return (
         <section className="border-t border-front-line bg-front-bg py-16 lg:py-20">
@@ -48,7 +54,7 @@ export default function AltContactOptions() {
                     <FrontButton
                         render={
                             <a
-                                href="https://wa.me/8801XXXXXXXXX"
+                                href={contact.whatsapp_href}
                                 target="_blank"
                                 rel="noreferrer"
                             />

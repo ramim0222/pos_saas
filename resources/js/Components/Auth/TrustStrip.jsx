@@ -3,7 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Check } from "lucide-react";
 
-const POINTS = ["14-day free trial", "No credit card required", "Cancel anytime"];
+const POINTS = ["14-day free trial", "No credit card required", "No contract"];
 
 export default function TrustStrip() {
     const rootRef = useRef(null);

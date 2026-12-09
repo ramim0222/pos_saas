@@ -14,11 +14,11 @@ const FAQS = [
     },
     {
         q: "What happens to sales if the internet goes down?",
-        a: "The till keeps working. Sales are saved on the device and sync to your account automatically once the connection returns — no lost transactions, no manual re-entry.",
+        a: "The till keeps taking cash sales on a device that has already opened it once. Those sales are saved on the device and sync to your account automatically when the connection returns. Card, bKash and credit sales, refunds and new customers need a connection.",
     },
     {
         q: "Is our sales and customer data secure?",
-        a: "Every store's data is scoped and isolated from every other store on the platform, and it's backed up regularly. Staff only see what their role allows.",
+        a: "Every store's data is kept separate from every other store on the platform, and the database is backed up daily, with restores tested weekly. Staff only see what their role allows.",
     },
     {
         q: "We're switching from paper registers — is setup difficult?",
@@ -30,7 +30,7 @@ const FAQS = [
     },
     {
         q: "What if I need to cancel?",
-        a: "Cancel anytime from your account settings. You keep access until the end of the period you've already paid for, and you can export your data before you go.",
+        a: "There's no contract: if you don't renew, your account stays usable until the end of the period you paid for, plus a short grace period. You can export your products, sales and reports as CSV at any time.",
     },
 ];
 

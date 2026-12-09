@@ -121,12 +121,15 @@ table{width:100%;border-collapse:collapse;margin-top:6px}td{vertical-align:top;p
 <body><h1>${escape(settings.store_name)}</h1><p>${escape(sale.branch)}</p><p>${escape(t("Receipt"))} ${escape(sale.local_number)} · ${escape(new Date(sale.sold_at).toLocaleString())}</p>
 <p><small>${escape(t("Made offline. The invoice number is given when the till reconnects."))}</small></p>
 <table>${lines}<tr class="t"><td>${escape(t("Total"))}</td><td class="r">${money(sale.total)}</td></tr>${payments}${sale.change > 0 ? `<tr><td>${escape(t("Change"))}</td><td class="r">${money(sale.change)}</td></tr>` : ""}</table>
-<p style="margin-top:8px">${escape(t("Thank you!"))}</p><script>window.onload=()=>{window.print()}</script></body></html>`;
+<p style="margin-top:8px">${escape(t("Thank you!"))}</p></body></html>`;
 
     const win = window.open("", "_blank", "width=420,height=640");
     if (!win) return false;
     win.document.open();
     win.document.write(html);
     win.document.close();
+    // Printed from here: the receipt window runs no script of its own (CSP).
+    win.focus();
+    win.print();
     return true;
 }

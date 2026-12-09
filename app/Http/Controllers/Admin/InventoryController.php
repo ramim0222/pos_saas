@@ -33,7 +33,9 @@ class InventoryController extends Controller
         }
 
         $products = Product::query()
-            ->with(['category', 'variants', 'stockLevels' => function ($query) use ($branchId) {
+            ->select(['id', 'name', 'sku', 'category_id', 'reorder_point', 'cost_price', 'updated_at'])
+            ->with(['category:id,name', 'variants:id,product_id,name,sku,cost_price', 'stockLevels' => function ($query) use ($branchId) {
+                $query->select(['id', 'product_id', 'variant_id', 'branch_id', 'quantity']);
                 if (($ids = BranchAccess::ids()) !== null) {
                     $query->whereIn('branch_id', $ids);
                 }
@@ -82,7 +84,8 @@ class InventoryController extends Controller
             'out_of_stock' => $rows->where('status', 'out')->count(),
         ];
 
-        $pickerProducts = Product::with('variants')->orderBy('name')->get()->map(fn (Product $p) => [
+        // The same products (already loaded with their variants) for the adjust and transfer pickers.
+        $pickerProducts = $products->map(fn (Product $p) => [
             'id' => $p->id,
             'name' => $p->name,
             'sku' => $p->sku,
