@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { PackageCheck, Pencil, Send, X, XCircle } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
+import { money } from "@/lib/locale";
 
 export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit, onSend, onReceive, onCancel }) {
     const rootRef = useRef(null);
@@ -66,7 +67,7 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                         <div>
                             <p className="text-xs text-front-muted uppercase">Total</p>
                             <p className="mt-1 text-sm font-medium text-front-ink tabular-figures">
-                                ৳ {order.total_amount.toLocaleString("en-US")}
+                                {money(order.total_amount)}
                             </p>
                         </div>
                         <div>
@@ -119,10 +120,10 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                                                 </span>
                                             </td>
                                             <td className="px-3 py-2.5 tabular-figures text-front-muted">
-                                                ৳ {item.unit_cost.toLocaleString("en-US")}
+                                                {money(item.unit_cost)}
                                             </td>
                                             <td className="px-3 py-2.5 font-medium tabular-figures text-front-ink/90">
-                                                ৳ {item.line_total.toLocaleString("en-US")}
+                                                {money(item.line_total)}
                                             </td>
                                         </tr>
                                     ))}

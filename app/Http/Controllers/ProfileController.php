@@ -41,6 +41,15 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit');
     }
 
+    /** English or Bangla, for this person only. */
+    public function language(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['locale' => ['required', 'in:en,bn']]);
+        $request->user()->forceFill(['locale' => $validated['locale']])->save();
+
+        return back();
+    }
+
     /**
      * Delete the user's account.
      */

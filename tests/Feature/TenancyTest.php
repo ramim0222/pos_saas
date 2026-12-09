@@ -148,10 +148,24 @@ test('index pages and exports never show another store\'s data', function () {
         $response = $this->actingAs($this->a['owner'])->get(route($page));
         $response->assertOk();
 
+        $base = $response->baseResponse;
+        if ($base instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse) {
+            // The data export is a ZIP: read every file inside it.
+            $zip = new ZipArchive;
+            $zip->open($base->getFile()->getPathname());
+            $body = '';
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $body .= $zip->getFromIndex($i);
+            }
+            $zip->close();
+            expect($body)->toContain('Alpha');
+        } elseif ($base instanceof \Symfony\Component\HttpFoundation\StreamedResponse) {
+            $body = $response->streamedContent();
+        } else {
+            $body = $response->getContent();
+        }
+
         foreach (['Bravo Store', 'Bravo Branch', 'Bravo Product', 'Bravo Supplier', 'Bravo Customer', 'Bravo Group', 'Bravo Cashier', 'Bravo Owner'] as $secret) {
-            $body = $response->baseResponse instanceof \Symfony\Component\HttpFoundation\StreamedResponse
-                ? $response->streamedContent()
-                : $response->getContent();
             expect($body)->not->toContain($secret, "{$page} leaked {$secret}");
         }
     }

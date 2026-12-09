@@ -3,6 +3,7 @@ import axios from "axios";
 import { Printer, Repeat, RotateCcw, Search } from "lucide-react";
 
 import PosDialog, { errorMessage, fieldClass, ghostButton, labelClass, primaryButton } from "@/Components/Pos/PosDialog";
+import { t } from "@/lib/i18n";
 import { formatMoney, METHOD_LABELS, toPaisa, toTaka } from "@/lib/money";
 
 /**
@@ -43,8 +44,8 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
         setError("");
         try {
             const { data } = await axios.post(route("admin.pos.sales.return", sale.id), { lines, reason, method, restock });
-            const paid = data.refund.payments.map((p) => `${formatMoney(p.amount, symbol)} ${METHOD_LABELS[p.method] ?? p.method}`).join(" + ");
-            onRefunded(`Refunded ${formatMoney(data.refund.amount, symbol)} on ${sale.sale_number}: ${paid}.`);
+            const paid = data.refund.payments.map((p) => `${formatMoney(p.amount, symbol)} ${t(METHOD_LABELS[p.method] ?? p.method)}`).join(" + ");
+            onRefunded(t("Refunded {amount} on {number}: {paid}.", { amount: formatMoney(data.refund.amount, symbol), number: sale.sale_number, paid }));
         } catch (e) {
             setError(errorMessage(e));
             setBusy(false);
@@ -52,7 +53,7 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
     };
 
     return (
-        <PosDialog title="Sales & returns" subtitle="Reprint a receipt, refund items, or exchange them." onClose={onClose} width="max-w-2xl">
+        <PosDialog title={t("Sales & returns")} subtitle={t("Reprint a receipt, refund items, or exchange them.")} onClose={onClose} width="max-w-2xl">
             <div className="space-y-4">
                 <form
                     onSubmit={(e) => {
@@ -67,19 +68,19 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                             data-autofocus
                             value={number}
                             onChange={(e) => setNumber(e.target.value)}
-                            placeholder="Sale number, e.g. INV-8123"
-                            aria-label="Sale number"
+                            placeholder={t("Sale number, e.g. INV-8123")}
+                            aria-label={t("Sale number")}
                             className={`${fieldClass} pl-9`}
                         />
                     </div>
                     <button type="submit" className={primaryButton}>
-                        Find
+                        {t("Find")}
                     </button>
                 </form>
 
                 {!sale && recentSales.length > 0 && (
                     <div>
-                        <p className={labelClass}>This shift</p>
+                        <p className={labelClass}>{t("This shift")}</p>
                         <ul className="divide-y divide-front-line rounded-xl border border-front-line">
                             {recentSales.map((s) => (
                                 <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
@@ -87,7 +88,7 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                                         <span className="block text-sm text-front-ink">{s.sale_number}</span>
                                         <span className="block text-xs text-front-muted">
                                             {s.sold_at}
-                                            {s.status !== "completed" ? ` · ${s.status}` : ""}
+                                            {s.status !== "completed" ? ` · ${t(s.status)}` : ""}
                                         </span>
                                     </button>
                                     <span className="flex items-center gap-3">
@@ -96,7 +97,7 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                                             href={`${s.receipt_url}?print=1`}
                                             target="_blank"
                                             rel="noreferrer"
-                                            aria-label={`Reprint ${s.sale_number}`}
+                                            aria-label={t("Reprint {number}", { number: s.sale_number })}
                                             className="rounded-lg p-1.5 text-front-muted hover:bg-front-surface hover:text-front-ink"
                                         >
                                             <Printer size={15} />
@@ -116,11 +117,11 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                                 <p className="text-xs text-front-muted">
                                     {sale.sold_at} · {formatMoney(sale.total, symbol)}
                                     {sale.customer ? ` · ${sale.customer.name}` : ""}
-                                    {sale.status !== "completed" ? ` · ${sale.status}` : ""}
+                                    {sale.status !== "completed" ? ` · ${t(sale.status)}` : ""}
                                 </p>
                             </div>
                             <a href={`${sale.receipt_url}?print=1`} target="_blank" rel="noreferrer" className={`${ghostButton} flex items-center gap-1.5`}>
-                                <Printer size={14} /> Reprint
+                                <Printer size={14} /> {t("Reprint")}
                             </a>
                         </div>
 
@@ -129,9 +130,9 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                                 <table className="w-full text-sm">
                                     <thead className="text-xs text-front-muted uppercase">
                                         <tr>
-                                            <th className="py-1 text-left font-medium">Item</th>
-                                            <th className="py-1 text-right font-medium">Bought</th>
-                                            <th className="w-28 py-1 text-right font-medium">Return</th>
+                                            <th className="py-1 text-left font-medium">{t("Item")}</th>
+                                            <th className="py-1 text-right font-medium">{t("Bought")}</th>
+                                            <th className="w-28 py-1 text-right font-medium">{t("Return")}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-front-line">
@@ -143,7 +144,7 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                                                 </td>
                                                 <td className="py-2 text-right text-front-muted tabular-nums">
                                                     {item.quantity}
-                                                    {item.returnable < item.quantity && <span className="block text-xs">{item.quantity - item.returnable} returned</span>}
+                                                    {item.returnable < item.quantity && <span className="block text-xs">{t("{count} returned", { count: item.quantity - item.returnable })}</span>}
                                                 </td>
                                                 <td className="py-2 text-right">
                                                     <input
@@ -155,7 +156,7 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                                                         onChange={(e) =>
                                                             setQuantities({ ...quantities, [item.id]: Math.min(item.returnable, Math.max(0, Number(e.target.value))) || "" })
                                                         }
-                                                        aria-label={`Quantity of ${item.name} to return`}
+                                                        aria-label={t("Quantity of {name} to return", { name: item.name })}
                                                         className="w-20 rounded-lg border border-front-line bg-front-surface px-2 py-1.5 text-right text-front-ink outline-none focus:border-front-accent disabled:opacity-40"
                                                     />
                                                 </td>
@@ -167,35 +168,34 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="col-span-2">
                                         <label className={labelClass} htmlFor="return-reason">
-                                            Reason
+                                            {t("Reason")}
                                         </label>
-                                        <input id="return-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Wrong size" className={fieldClass} />
+                                        <input id="return-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("e.g. Wrong size")} className={fieldClass} />
                                     </div>
                                     <div>
                                         <label className={labelClass} htmlFor="return-method">
-                                            Refund money by
+                                            {t("Refund money by")}
                                         </label>
                                         <select id="return-method" value={method} onChange={(e) => setMethod(e.target.value)} className={fieldClass}>
                                             {["cash", "card", "bkash", "nagad"].map((m) => (
                                                 <option key={m} value={m}>
-                                                    {METHOD_LABELS[m]}
+                                                    {t(METHOD_LABELS[m])}
                                                 </option>
                                             ))}
                                         </select>
                                     </div>
                                     <label className="flex items-center gap-2 self-end pb-2.5 text-sm text-front-ink">
                                         <input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} />
-                                        Put items back in stock
+                                        {t("Put items back in stock")}
                                     </label>
                                 </div>
                                 <p className="text-xs text-front-muted">
-                                    Points paid with come back as points, and any unpaid (due) part comes off their account. Points earned on
-                                    returned items are taken back.
+                                    {t("Points paid with come back as points, and any unpaid (due) part comes off their account. Points earned on returned items are taken back.")}
                                 </p>
                             </>
                         ) : (
                             <p className="text-sm text-front-muted">
-                                {sale.status !== "completed" ? `This sale is ${sale.status}.` : "Ask a manager to refund or exchange items."}
+                                {sale.status !== "completed" ? t("This sale is {status}.", { status: t(sale.status) }) : t("Ask a manager to refund or exchange items.")}
                             </p>
                         )}
                     </div>
@@ -206,13 +206,13 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                 {canReturn && (
                     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-front-line pt-4">
                         <span className="mr-auto text-sm text-front-muted">
-                            Returning <span className="text-front-ink tabular-nums">{formatMoney(back?.amount ?? 0, symbol)}</span>
+                            {t("Returning")} <span className="text-front-ink tabular-nums">{formatMoney(back?.amount ?? 0, symbol)}</span>
                             {back && (back.points > 0 || back.due > 0) && (
                                 <span className="block text-xs">
                                     {[
-                                        back.points > 0 && `${formatMoney(back.points, symbol)} as points`,
-                                        back.due > 0 && `${formatMoney(back.due, symbol)} off their account`,
-                                        `${formatMoney(back.money, symbol)} as money or exchange credit`,
+                                        back.points > 0 && t("{amount} as points", { amount: formatMoney(back.points, symbol) }),
+                                        back.due > 0 && t("{amount} off their account", { amount: formatMoney(back.due, symbol) }),
+                                        t("{amount} as money or exchange credit", { amount: formatMoney(back.money, symbol) }),
                                     ]
                                         .filter(Boolean)
                                         .join(" · ")}
@@ -225,7 +225,7 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                             onClick={() => onStartExchange({ sale, lines, reason, credit })}
                             className={`${ghostButton} flex items-center gap-1.5`}
                         >
-                            <Repeat size={14} /> Exchange
+                            <Repeat size={14} /> {t("Exchange")}
                         </button>
                         <button
                             type="button"
@@ -233,7 +233,7 @@ export default function SalesDialog({ recentSales, canRefund, symbol, onRefunded
                             onClick={refund}
                             className={`${primaryButton} flex items-center gap-1.5`}
                         >
-                            <RotateCcw size={14} /> Refund
+                            <RotateCcw size={14} /> {t("Refund")}
                         </button>
                     </div>
                 )}

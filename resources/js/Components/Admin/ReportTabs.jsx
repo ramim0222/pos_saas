@@ -1,13 +1,14 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { BarChart3, PackageSearch, TrendingUp, UserCheck, Warehouse } from "lucide-react";
+import { BarChart3, PackageSearch, Percent, TrendingUp, UserCheck, Warehouse } from "lucide-react";
 
 const TABS = [
     { value: "overview", label: "Sales overview", icon: TrendingUp },
     { value: "profit-loss", label: "Profit & Loss", icon: BarChart3 },
     { value: "products", label: "Product performance", icon: PackageSearch },
     { value: "cashiers", label: "Cashier performance", icon: UserCheck },
+    { value: "vat", label: "VAT", icon: Percent },
     { value: "stock", label: "Stock valuation", icon: Warehouse },
 ];
 

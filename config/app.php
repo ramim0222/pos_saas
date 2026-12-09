@@ -67,6 +67,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Where Dokan does business: billing dates follow this day, whatever
+    // timezone each store picks for its own screens (App\Support\Local).
+    'business_timezone' => env('BUSINESS_TIMEZONE', 'Asia/Dhaka'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

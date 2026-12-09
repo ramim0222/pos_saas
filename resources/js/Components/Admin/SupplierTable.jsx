@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { Eye, Pencil, PowerOff, Power } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
+import { money } from "@/lib/locale";
 
 export default function SupplierTable({ suppliers, onView, onEdit, onToggleActive }) {
     const rootRef = useRef(null);
@@ -60,11 +61,11 @@ export default function SupplierTable({ suppliers, onView, onEdit, onToggleActiv
                             </td>
                             <td className="px-4 py-3 text-sm text-front-ink/90 tabular-figures">{supplier.total_pos}</td>
                             <td className="px-4 py-3 text-sm font-medium text-front-ink/90 tabular-figures">
-                                ৳ {supplier.total_spend.toLocaleString("en-US")}
+                                {money(supplier.total_spend)}
                             </td>
                             <td className="px-4 py-3 text-sm tabular-figures">
                                 <span className={supplier.outstanding_balance > 0 ? "font-medium text-front-accent" : "text-front-muted"}>
-                                    ৳ {supplier.outstanding_balance.toLocaleString("en-US")}
+                                    {money(supplier.outstanding_balance)}
                                 </span>
                             </td>
                             <td className="px-4 py-3">

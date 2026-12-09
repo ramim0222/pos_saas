@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Carbon\CarbonImmutable;
+use App\Support\Paging;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerGroup;
@@ -11,6 +13,7 @@ use App\Services\SaleService;
 use App\Services\ShiftService;
 use App\Support\Activity;
 use App\Support\StoreRule;
+use App\Support\Local;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +28,17 @@ class CustomerController extends Controller
     {
         $search = $request->string('search')->trim()->toString();
 
-        $query = Customer::with(['group', 'sales', 'ledgerEntries' => fn ($q) => $q->orderByDesc('created_at')]);
+        // Totals are counted in the database; the panel shows the latest 20 sales
+        // and 50 loyalty entries, so a long-time customer doesn't load everything (B50).
+        $completed = fn ($q) => $q->where('status', 'completed');
+        $query = Customer::with([
+            'group',
+            'sales' => fn ($q) => $q->orderByDesc('sold_at')->orderByDesc('id')->limit(20),
+            'ledgerEntries' => fn ($q) => $q->orderByDesc('created_at')->limit(50),
+        ])
+            ->withCount(['sales as completed_orders' => $completed])
+            ->withSum(['sales as net_spend' => $completed], DB::raw('total - refunded_total'))
+            ->withMax('sales as last_sold_at', 'sold_at');
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -35,7 +48,8 @@ class CustomerController extends Controller
             });
         }
 
-        $customers = $query->orderBy('name')->get()->map(fn (Customer $customer) => $this->transform($customer));
+        $page = $query->orderBy('name')->orderBy('id')->paginate(Paging::PER_PAGE)->withQueryString();
+        $customers = $page->getCollection()->map(fn (Customer $customer) => $this->transform($customer));
 
         $groups = CustomerGroup::withCount('customers')->orderBy('discount_percent')->get()->map(fn (CustomerGroup $g) => [
             'id' => $g->id,
@@ -48,6 +62,7 @@ class CustomerController extends Controller
         return Inertia::render('Admin/Customers/Index', [
             'search' => $search,
             'customers' => $customers,
+            'pagination' => Paging::meta($page),
             'groups' => $groups,
         ]);
     }
@@ -133,8 +148,6 @@ class CustomerController extends Controller
 
     private function transform(Customer $customer): array
     {
-        $lastSale = $customer->sales->sortByDesc('sold_at')->first();
-
         return [
             'id' => $customer->id,
             'name' => $customer->name,
@@ -143,16 +156,16 @@ class CustomerController extends Controller
             'address' => $customer->address,
             'notes' => $customer->notes,
             'group' => $customer->group ? ['id' => $customer->group->id, 'name' => $customer->group->name, 'discount_percent' => (float) $customer->group->discount_percent] : null,
-            'total_orders' => $customer->sales->where('status', 'completed')->count(),
+            'total_orders' => (int) $customer->completed_orders,
             // What they actually spent: refunds come off and voids never count (B34).
-            'total_spend' => round($customer->sales->where('status', 'completed')->sum(fn (Sale $s) => $s->netTotal()), 2),
+            'total_spend' => round((float) $customer->net_spend, 2),
             'loyalty_points' => $customer->loyalty_points,
             'due_balance' => (float) $customer->due_balance,
-            'last_purchase_at' => $lastSale?->sold_at?->format('d M Y'),
-            'purchase_history' => $customer->sales->sortByDesc('sold_at')->values()->map(fn (Sale $sale) => [
+            'last_purchase_at' => Local::date($customer->last_sold_at ? CarbonImmutable::parse($customer->last_sold_at, 'UTC') : null),
+            'purchase_history' => $customer->sales->values()->map(fn (Sale $sale) => [
                 'id' => $sale->id,
                 'sale_number' => $sale->sale_number,
-                'sold_at' => $sale->sold_at->format('d M Y'),
+                'sold_at' => Local::date($sale->sold_at),
                 'total' => (float) $sale->total,
                 'status' => $sale->status,
             ]),
@@ -161,7 +174,7 @@ class CustomerController extends Controller
                 'type' => $entry->type,
                 'points' => $entry->points,
                 'reason' => $entry->reason,
-                'created_at' => $entry->created_at->format('d M Y, g:i A'),
+                'created_at' => Local::dateTime($entry->created_at),
             ]),
         ];
     }

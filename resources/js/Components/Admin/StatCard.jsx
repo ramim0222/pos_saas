@@ -4,16 +4,18 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { TrendingDown, TrendingUp } from "lucide-react";
 
+import { money } from "@/lib/locale";
+
 gsap.registerPlugin(ScrollTrigger);
 
 function formatValue(value, format) {
     if (format === "currency") {
-        return `৳ ${Math.round(value).toLocaleString("en-US")}`;
+        return money(Math.round(value), { decimals: 0 });
     }
     return Math.round(value).toLocaleString("en-US");
 }
 
-export default function StatCard({ label, value, change, changeLabel, format = "number", tone }) {
+export default function StatCard({ label, value, change, changeLabel, format = "number", tone, note }) {
     const hasTrend = changeLabel != null && changeLabel !== "";
     const cardRef = useRef(null);
     const numRef = useRef(null);
@@ -114,6 +116,7 @@ export default function StatCard({ label, value, change, changeLabel, format = "
                     <span className="text-front-muted">{changeLabel}</span>
                 </div>
             )}
+            {note && <p className="mt-2 text-xs text-amber-400">{note}</p>}
         </div>
     );
 }

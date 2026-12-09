@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Support\Local;
 use App\Http\Controllers\Controller;
 use App\Models\BillingPayment;
 use App\Models\ContactMessage;
@@ -27,7 +28,7 @@ class DashboardController extends Controller
     {
         Subscriptions::catchUp();
 
-        $today = today();
+        $today = Carbon::instance(Local::businessToday());
         $subscriptions = Subscription::acrossStores()->with('store:id,name')->get();
         $byStatus = $subscriptions->countBy('status');
         $paying = $subscriptions->whereIn('status', ['active', 'grace']);

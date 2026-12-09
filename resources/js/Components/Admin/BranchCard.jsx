@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { Boxes, MapPin, Pencil, Phone, Power, TrendingUp, UserCog, Users } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
+import { money } from "@/lib/locale";
 
 export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
     const cardRef = useRef(null);
@@ -75,7 +76,7 @@ export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
                         Today's sales
                     </p>
                     <p className="mt-1 font-display text-base font-semibold tabular-figures text-front-ink">
-                        ৳ {branch.today_sales.toLocaleString("en-US")}
+                        {money(branch.today_sales)}
                     </p>
                 </div>
                 <div>
@@ -84,7 +85,7 @@ export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
                         Stock value
                     </p>
                     <p className="mt-1 font-display text-base font-semibold tabular-figures text-front-ink">
-                        ৳ {branch.stock_value.toLocaleString("en-US")}
+                        {money(branch.stock_value)}
                     </p>
                 </div>
             </div>

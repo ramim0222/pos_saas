@@ -7,6 +7,7 @@ import { ArrowDownCircle, ArrowUpCircle, Pencil, Sliders, X } from "lucide-react
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import LoyaltyRing from "@/Components/Admin/LoyaltyRing";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
+import { money } from "@/lib/locale";
 
 const LEDGER_META = {
     earned: { icon: ArrowUpCircle, className: "text-front-green" },
@@ -118,7 +119,9 @@ export default function CustomerDetailPanel({ open, onClose, customer, groups, o
                     {customer.due_balance > 0 && <DueBlock key={customer.id} customer={customer} canCollect={canCollectDue} />}
 
                     <div>
-                        <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">Purchase history</p>
+                        <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">
+                            Purchase history{customer.purchase_history.length >= 20 ? " (latest 20)" : ""}
+                        </p>
                         {customer.purchase_history.length === 0 ? (
                             <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
                                 No purchases yet.
@@ -140,7 +143,7 @@ export default function CustomerDetailPanel({ open, onClose, customer, groups, o
                                                 <td className="px-3 py-2.5 text-front-ink/90">{sale.sale_number}</td>
                                                 <td className="px-3 py-2.5 text-front-muted">{sale.sold_at}</td>
                                                 <td className="px-3 py-2.5 font-medium tabular-figures text-front-ink/90">
-                                                    ৳ {sale.total.toLocaleString("en-US")}
+                                                    {money(sale.total)}
                                                 </td>
                                                 <td className="px-3 py-2.5">
                                                     <StatusBadge status={sale.status} />

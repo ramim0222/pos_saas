@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Eye, Pencil, Sparkles } from "lucide-react";
+import { money } from "@/lib/locale";
 
 const GROUP_STYLES = {
     VIP: "bg-front-accent/15 text-front-accent",
@@ -78,9 +79,9 @@ export default function CustomerTable({ customers, onView, onEdit }) {
                             </td>
                             <td className="px-4 py-3 text-sm text-front-ink/90 tabular-figures">{customer.total_orders}</td>
                             <td className="px-4 py-3 text-sm font-medium text-front-ink/90 tabular-figures">
-                                ৳ {customer.total_spend.toLocaleString("en-US")}
+                                {money(customer.total_spend)}
                                 {customer.due_balance > 0 && (
-                                    <span className="block text-xs font-normal text-front-accent">owes ৳ {customer.due_balance.toLocaleString("en-US")}</span>
+                                    <span className="block text-xs font-normal text-front-accent">owes {money(customer.due_balance)}</span>
                                 )}
                             </td>
                             <td className="px-4 py-3 text-sm tabular-figures">

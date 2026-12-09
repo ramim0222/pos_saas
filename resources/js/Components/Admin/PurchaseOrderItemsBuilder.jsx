@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import gsap from "gsap";
 import { Plus, X } from "lucide-react";
+import { money } from "@/lib/locale";
 
 let tempIdCounter = 0;
 function nextTempId() {
@@ -153,7 +154,7 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
                                     />
                                     <div className="flex items-center justify-between gap-1.5 sm:col-span-2">
                                         <span className="text-xs font-medium text-front-ink/85 tabular-figures">
-                                            ৳ {lineTotal.toLocaleString("en-US")}
+                                            {money(lineTotal)}
                                         </span>
                                         <button
                                             type="button"

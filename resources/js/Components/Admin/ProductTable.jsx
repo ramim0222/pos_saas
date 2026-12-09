@@ -13,6 +13,7 @@ import {
     Pencil,
     Trash2,
 } from "lucide-react";
+import { money } from "@/lib/locale";
 
 function SortHeader({ field, label, sort, direction, onSort, className = "" }) {
     const active = sort === field;
@@ -233,7 +234,7 @@ export default function ProductTable({
                                     <StockCell product={product} />
                                 </td>
                                 <td className="px-4 py-3 text-sm font-medium text-front-ink/90 tabular-figures">
-                                    ৳ {product.price.toLocaleString("en-US")}
+                                    {money(product.price)}
                                 </td>
                                 <td className="px-4 py-3 text-sm text-front-muted capitalize">
                                     {product.tax_class}

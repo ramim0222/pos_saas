@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { CheckCircle2, Database, Download } from "lucide-react";
+import { Database, Download, Info } from "lucide-react";
 
 export default function DataBackupSection({ settings }) {
     const rootRef = useRef(null);
@@ -19,14 +19,15 @@ export default function DataBackupSection({ settings }) {
                 <Database size={16} className="text-front-accent" />
                 <p className="font-display text-lg font-medium text-front-ink">Data & backup</p>
             </div>
-            <p className="mt-1 text-sm text-front-muted">Export a snapshot of your store data, or check on automatic backups.</p>
+            <p className="mt-1 text-sm text-front-muted">Download a full copy of your store's data whenever you like.</p>
 
             <div className="mt-6 rounded-xl border border-front-line bg-front-bg px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <p className="text-sm font-medium text-front-ink">Export store data</p>
                         <p className="mt-1 text-xs text-front-muted">
-                            Includes product catalog, customers, sales history, and purchase orders as a JSON snapshot.
+                            A ZIP of spreadsheet (CSV) files: products, stock, customers, suppliers, purchases, every sale and
+                            refund, shifts and the activity log. Opens in Excel or Google Sheets.
                         </p>
                     </div>
                     <a
@@ -34,19 +35,17 @@ export default function DataBackupSection({ settings }) {
                         className="flex shrink-0 items-center gap-2 rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
                         <Download size={14} />
-                        Export data
+                        Download ZIP
                     </a>
                 </div>
             </div>
 
             <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-front-line bg-front-bg px-5 py-4">
-                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-front-green" />
-                <div>
-                    <p className="text-sm font-medium text-front-ink">Automatic backups are running</p>
-                    <p className="mt-1 text-xs text-front-muted">
-                        Your data is backed up daily. Last backup: <span className="text-front-ink/85">{settings.last_backup_at ?? "Not yet run"}</span>
-                    </p>
-                </div>
+                <Info size={16} className="mt-0.5 shrink-0 text-front-muted" />
+                <p className="text-xs text-front-muted">
+                    Last downloaded: <span className="text-front-ink/85">{settings.last_exported_at ?? "never"}</span>. Keep a copy somewhere
+                    safe, such as Google Drive, once a week or so.
+                </p>
             </div>
         </div>
     );

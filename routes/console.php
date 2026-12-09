@@ -12,3 +12,11 @@ Artisan::command('inspire', function () {
 // Access checks also advance subscriptions on each request, so a missed run
 // delays emails, never the read-only switch.
 Schedule::command('billing:run')->hourly()->withoutOverlapping();
+
+// Yesterday's sales for owners who asked; each store's own 7 am.
+Schedule::command('reports:daily')->hourly()->withoutOverlapping();
+
+// Emails wait in the database queue so a slow mail server never holds up a
+// sale. With a supervised `queue:work` this is a harmless no-op; without one,
+// it sends what's waiting once a minute.
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();

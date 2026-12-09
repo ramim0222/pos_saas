@@ -9,6 +9,7 @@ import FrontSelect from "@/Components/Front/FrontSelect";
 import FrontTextarea from "@/Components/Front/FrontTextarea";
 import { FrontButton } from "@/Components/Front/Button";
 import PurchaseOrderItemsBuilder, { emptyItem } from "@/Components/Admin/PurchaseOrderItemsBuilder";
+import { currencySymbol } from "@/lib/locale";
 
 function toFormItems(po) {
     if (!po) return [emptyItem()];
@@ -191,7 +192,7 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
                     <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-surface px-4 py-4">
                         <span className="text-sm font-medium text-front-muted">Order total</span>
                         <span className="font-display text-2xl font-semibold tabular-figures text-front-ink">
-                            ৳ <span ref={totalRef}>{total.toLocaleString("en-US")}</span>
+                            {currencySymbol()} <span ref={totalRef}>{total.toLocaleString("en-US")}</span>
                         </span>
                     </div>
                 </div>

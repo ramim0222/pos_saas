@@ -11,8 +11,9 @@ import CustomerDetailPanel from "@/Components/Admin/CustomerDetailPanel";
 import AdjustPointsModal from "@/Components/Admin/AdjustPointsModal";
 import CustomerGroupsTab from "@/Components/Admin/CustomerGroupsTab";
 import GroupFormModal from "@/Components/Admin/GroupFormModal";
+import Pagination from "@/Components/Admin/Pagination";
 
-export default function Index({ search: initialSearch, customers, groups }) {
+export default function Index({ search: initialSearch, customers, groups, pagination }) {
     const can = useCan();
     const [tab, setTab] = useState("customers");
     const [search, setSearch] = useState(initialSearch ?? "");
@@ -74,8 +75,9 @@ export default function Index({ search: initialSearch, customers, groups }) {
             <CustomersTabs active={tab} onChange={setTab}>
                 {tab === "customers" ? (
                     <div className="space-y-6">
-                        <CustomersHeader total={customers.length} search={search} onSearchChange={setSearch} onAddCustomer={openAdd} />
+                        <CustomersHeader total={pagination?.total ?? customers.length} search={search} onSearchChange={setSearch} onAddCustomer={openAdd} />
                         <CustomerTable customers={customers} onView={openDetail} onEdit={openEdit} />
+                        <Pagination meta={pagination} noun="customers" />
                     </div>
                 ) : (
                     <CustomerGroupsTab

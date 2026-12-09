@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { money } from "@/lib/locale";
 
 function RankedTable({ title, subtitle, rows, icon: Icon, accent }) {
     return (
@@ -31,7 +32,7 @@ function RankedTable({ title, subtitle, rows, icon: Icon, accent }) {
                                 </td>
                                 <td className="px-3 py-2.5 text-sm tabular-figures text-front-ink/85">{row.quantity_sold}</td>
                                 <td className="px-3 py-2.5 text-sm font-medium tabular-figures text-front-ink/90">
-                                    ৳ {row.revenue.toLocaleString("en-US")}
+                                    {money(row.revenue)}
                                 </td>
                             </tr>
                         ))}

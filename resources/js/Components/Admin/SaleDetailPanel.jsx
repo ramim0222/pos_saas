@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { Printer, RotateCcw, X, XCircle } from "lucide-react";
+import { CloudOff, Printer, RotateCcw, X, XCircle } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
@@ -48,6 +48,11 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                             {sale.partly_refunded && (
                                 <span className="rounded-full bg-front-accent/15 px-2.5 py-0.5 text-xs font-medium text-front-accent">Partly refunded</span>
                             )}
+                            {sale.offline && (
+                                <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+                                    <CloudOff size={12} /> Offline sale
+                                </span>
+                            )}
                         </div>
                         <p className="mt-1 text-sm text-front-muted">
                             {sale.sold_at} · {sale.branch} · {sale.cashier}
@@ -64,6 +69,22 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                 </div>
 
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+                    {sale.offline && (
+                        <div className={`rounded-xl border px-4 py-3 ${sale.sync_issues.length ? "border-amber-400/40 bg-amber-400/[0.06]" : "border-front-line"}`}>
+                            <p className="text-sm font-medium text-front-ink">
+                                Sold offline at {sale.sold_at}, received {sale.synced_at}
+                            </p>
+                            {sale.sync_issues.length > 0 ? (
+                                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-200">
+                                    {sale.sync_issues.map((issue) => (
+                                        <li key={issue}>{issue}</li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="mt-1 text-xs text-front-muted">It matched the catalogue when it arrived.</p>
+                            )}
+                        </div>
+                    )}
                     {(sale.status === "refunded" || sale.status === "voided") && (
                         <div className="rounded-xl border border-red-400/30 bg-red-400/[0.06] px-4 py-3">
                             <p className="text-sm font-medium text-red-400">

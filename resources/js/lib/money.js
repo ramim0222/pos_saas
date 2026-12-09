@@ -1,3 +1,5 @@
+import { currencySymbol } from "./locale";
+
 /**
  * Money helpers for the till. All arithmetic is in whole paisa, mirroring
  * App\Services\SaleService on the server, so the cart shows the same total
@@ -7,7 +9,7 @@
 export const toPaisa = (amount) => Math.round((Number(amount) || 0) * 100);
 export const toTaka = (paisa) => Math.round(paisa) / 100;
 
-export function formatMoney(amount, symbol = "৳") {
+export function formatMoney(amount, symbol = currencySymbol()) {
     const value = Number(amount) || 0;
     const sign = value < 0 ? "−" : "";
     return `${sign}${symbol} ${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

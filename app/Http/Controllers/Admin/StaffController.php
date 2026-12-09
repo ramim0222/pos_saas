@@ -11,6 +11,7 @@ use App\Notifications\StaffInvitation;
 use App\Support\Activity;
 use App\Support\Plans;
 use App\Support\StoreRule;
+use App\Support\Local;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -218,7 +219,7 @@ class StaffController extends Controller
             'status' => $u->staff_status,
             'branches' => $u->branches->map(fn (Branch $b) => ['id' => $b->id, 'name' => $b->name]),
             'last_login_at' => $u->last_login_at?->diffForHumans(),
-            'invited_at' => $u->invited_at?->format('d M Y'),
+            'invited_at' => Local::date($u->invited_at),
         ];
     }
 }

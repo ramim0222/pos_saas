@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToStore;
 use App\Support\CurrentStore;
+use App\Support\Local;
 use Illuminate\Database\Eloquent\Model;
 
 class StoreSetting extends Model
@@ -26,7 +27,8 @@ class StoreSetting extends Model
         'currency_code',
         'date_format',
         'timezone',
-        'last_backup_at',
+        'last_exported_at',
+        'daily_summary_sent_for',
         'notify_low_stock',
         'notify_daily_sales_email',
         'loyalty_enabled',
@@ -53,8 +55,16 @@ class StoreSetting extends Model
             'loyalty_enabled' => 'boolean',
             'loyalty_spend_per_point' => 'decimal:2',
             'loyalty_point_value' => 'decimal:2',
-            'last_backup_at' => 'datetime',
+            'last_exported_at' => 'datetime',
+            'daily_summary_sent_for' => 'date',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Local keeps the store's timezone and currency for the request.
+        static::saved(fn () => Local::forget());
+        static::deleted(fn () => Local::forget());
     }
 
     /** The current store's settings, or unsaved defaults if it has never saved any. */
@@ -69,6 +79,10 @@ class StoreSetting extends Model
             'loyalty_spend_per_point' => 100,
             'loyalty_point_value' => 1,
             'receipt_paper' => '80',
+            // Same as the column defaults, so a store without a settings row
+            // still gets the alerts it would get with one.
+            'notify_low_stock' => true,
+            'notify_daily_sales_email' => false,
         ]);
     }
 

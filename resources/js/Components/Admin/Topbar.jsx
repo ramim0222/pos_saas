@@ -2,6 +2,9 @@ import { Link, usePage } from "@inertiajs/react";
 import { ChevronDown, LogOut, Menu, User } from "lucide-react";
 
 import Dropdown from "@/Components/Dropdown";
+import NotificationBell from "@/Components/Admin/NotificationBell";
+import LanguageSwitch from "@/Components/LanguageSwitch";
+import { t } from "@/lib/i18n";
 
 export default function Topbar({
     setMobileOpen,
@@ -27,21 +30,23 @@ export default function Topbar({
                     type="button"
                     onClick={() => setMobileOpen(true)}
                     className="text-front-muted lg:hidden"
-                    aria-label="Open menu"
+                    aria-label={t("Open menu")}
                 >
                     <Menu size={20} />
                 </button>
                 <div>
                     <p className="font-display text-base font-medium text-front-ink">
-                        {title}
+                        {t(title)}
                     </p>
                     {subtitle && (
-                        <p className="hidden text-xs text-front-muted sm:block">{subtitle}</p>
+                        <p className="hidden text-xs text-front-muted sm:block">{t(subtitle)}</p>
                     )}
                 </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-3">
+                <LanguageSwitch />
+                <NotificationBell />
                 <Dropdown>
                     <Dropdown.Trigger>
                         <button
@@ -64,7 +69,7 @@ export default function Topbar({
                             className="!flex !items-center !gap-2 !text-front-muted hover:!bg-front-bg hover:!text-front-ink"
                         >
                             <User size={14} />
-                            {accountLabel}
+                            {t(accountLabel)}
                         </Dropdown.Link>
                         <Dropdown.Link
                             href={logoutHref ?? route("logout")}
@@ -73,7 +78,7 @@ export default function Topbar({
                             className="!flex !w-full !items-center !gap-2 !text-front-muted hover:!bg-front-bg hover:!text-front-ink"
                         >
                             <LogOut size={14} />
-                            Log out
+                            {t("Log out")}
                         </Dropdown.Link>
                     </Dropdown.Content>
                 </Dropdown>

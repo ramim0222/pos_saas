@@ -12,6 +12,7 @@ use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\StoreRule;
 use App\Services\StockService;
+use App\Support\Local;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,11 @@ class PurchaseOrderController extends Controller
     {
         $branches = BranchAccess::branches();
 
+        // Spend and payments summed in two queries, not two per supplier (B50).
+        $spend = PurchaseOrder::whereIn('status', ['sent', 'partially_received', 'received'])
+            ->selectRaw('supplier_id, sum(total_amount) as spend')->groupBy('supplier_id')->pluck('spend', 'supplier_id');
+        $paid = SupplierPayment::selectRaw('supplier_id, sum(amount) as paid')->groupBy('supplier_id')->pluck('paid', 'supplier_id');
+
         $suppliers = Supplier::withCount('purchaseOrders')->orderBy('name')->get()->map(fn (Supplier $s) => [
             'id' => $s->id,
             'name' => $s->name,
@@ -36,8 +42,8 @@ class PurchaseOrderController extends Controller
             'notes' => $s->notes,
             'is_active' => $s->is_active,
             'total_pos' => $s->purchase_orders_count,
-            'total_spend' => round($s->total_spend, 2),
-            'outstanding_balance' => round($s->outstanding_balance, 2),
+            'total_spend' => round((float) ($spend[$s->id] ?? 0), 2),
+            'outstanding_balance' => round(max(0, (float) ($spend[$s->id] ?? 0) - (float) ($paid[$s->id] ?? 0)), 2),
         ]);
 
         $products = Product::with('variants')->orderBy('name')->get()->map(fn (Product $p) => [
@@ -65,7 +71,7 @@ class PurchaseOrderController extends Controller
                 'amount' => (float) $payment->amount,
                 'method' => $payment->method,
                 'notes' => $payment->notes,
-                'paid_at' => $payment->paid_at->format('d M Y'),
+                'paid_at' => Local::date($payment->paid_at, true),
             ]);
 
         return Inertia::render('Admin/Purchases/Index', [
@@ -90,7 +96,7 @@ class PurchaseOrderController extends Controller
                 'branch_id' => $validated['branch_id'],
                 'created_by' => request()->user()?->id,
                 'status' => $validated['status'],
-                'order_date' => now(),
+                'order_date' => Local::today(),
                 'expected_delivery' => $validated['expected_delivery'] ?? null,
                 'notes' => $validated['notes'] ?? null,
                 'total_amount' => 0,
@@ -289,8 +295,8 @@ class PurchaseOrderController extends Controller
             'branch_id' => $po->branch_id,
             'branch' => $po->branch?->name,
             'status' => $po->status,
-            'order_date' => $po->order_date->format('d M Y'),
-            'expected_delivery' => $po->expected_delivery?->format('d M Y'),
+            'order_date' => Local::date($po->order_date, true),
+            'expected_delivery' => Local::date($po->expected_delivery, true),
             'expected_delivery_raw' => $po->expected_delivery?->format('Y-m-d'),
             'total_amount' => (float) $po->total_amount,
             'notes' => $po->notes,

@@ -3,6 +3,7 @@ import axios from "axios";
 import { Search, UserPlus, Wallet } from "lucide-react";
 
 import PosDialog, { errorMessage, fieldClass, ghostButton, labelClass, primaryButton } from "@/Components/Pos/PosDialog";
+import { t } from "@/lib/i18n";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
 
 /** Find or add the customer for this sale, and take payments against what they owe. */
@@ -48,7 +49,7 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
         setError("");
         try {
             const { data } = await axios.post(route("admin.pos.customers.due", current.id), due);
-            onUpdated(data.customer, `Collected ${formatMoney(due.amount, symbol)} from ${current.name}.`);
+            onUpdated(data.customer, t("Collected {amount} from {name}.", { amount: formatMoney(due.amount, symbol), name: current.name }));
             setDue({ amount: "", method: "cash" });
         } catch (err) {
             setError(errorMessage(err));
@@ -58,7 +59,7 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
     };
 
     return (
-        <PosDialog title="Customer" subtitle="Search by name or phone. Loyalty points and group discounts apply automatically." onClose={onClose} width="max-w-xl">
+        <PosDialog title={t("Customer")} subtitle={t("Search by name or phone. Loyalty points and group discounts apply automatically.")} onClose={onClose} width="max-w-xl">
             <div className="space-y-4">
                 {current && (
                     <div className="rounded-xl border border-front-accent/40 bg-front-accent/5 p-4">
@@ -66,13 +67,13 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
                             <div>
                                 <p className="font-medium text-front-ink">{current.name}</p>
                                 <p className="text-xs text-front-muted">
-                                    {current.phone} · {current.points} points
-                                    {current.group ? ` · ${current.group} (${current.group_discount}% off)` : ""}
+                                    {current.phone} · {t("{count} points", { count: current.points })}
+                                    {current.group ? ` · ${current.group} (${t("{percent}% off", { percent: current.group_discount })})` : ""}
                                 </p>
-                                {current.due > 0 && <p className="mt-1 text-sm text-front-accent">Owes {formatMoney(current.due, symbol)}</p>}
+                                {current.due > 0 && <p className="mt-1 text-sm text-front-accent">{t("Owes {amount}", { amount: formatMoney(current.due, symbol) })}</p>}
                             </div>
                             <button type="button" onClick={() => onSelect(null)} className={ghostButton}>
-                                Remove
+                                {t("Remove")}
                             </button>
                         </div>
                         {current.due > 0 && (
@@ -85,19 +86,19 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
                                     max={current.due}
                                     value={due.amount}
                                     onChange={(e) => setDue({ ...due, amount: e.target.value })}
-                                    placeholder="Amount paid"
-                                    aria-label="Amount paid against due"
+                                    placeholder={t("Amount paid")}
+                                    aria-label={t("Amount paid against due")}
                                     className={fieldClass}
                                 />
-                                <select value={due.method} onChange={(e) => setDue({ ...due, method: e.target.value })} aria-label="Paid by" className={`${fieldClass} !w-32 shrink-0`}>
+                                <select value={due.method} onChange={(e) => setDue({ ...due, method: e.target.value })} aria-label={t("Paid by")} className={`${fieldClass} !w-32 shrink-0`}>
                                     {["cash", "card", "bkash", "nagad"].map((m) => (
                                         <option key={m} value={m}>
-                                            {METHOD_LABELS[m]}
+                                            {t(METHOD_LABELS[m])}
                                         </option>
                                     ))}
                                 </select>
                                 <button type="submit" disabled={busy || !due.amount} className={primaryButton}>
-                                    Collect
+                                    {t("Collect")}
                                 </button>
                             </form>
                         )}
@@ -110,8 +111,8 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
                         data-autofocus
                         value={term}
                         onChange={(e) => setTerm(e.target.value)}
-                        placeholder="Name or phone"
-                        aria-label="Search customers"
+                        placeholder={t("Name or phone")}
+                        aria-label={t("Search customers")}
                         className={`${fieldClass} pl-9`}
                     />
                 </div>
@@ -132,42 +133,42 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
                                     </span>
                                 </span>
                                 <span className="text-right text-xs text-front-muted">
-                                    {c.points} pts
-                                    {c.due > 0 && <span className="block text-front-accent">owes {formatMoney(c.due, symbol)}</span>}
+                                    {t("{count} pts", { count: c.points })}
+                                    {c.due > 0 && <span className="block text-front-accent">{t("owes {amount}", { amount: formatMoney(c.due, symbol) })}</span>}
                                 </span>
                             </button>
                         </li>
                     ))}
-                    {!loading && results.length === 0 && <li className="px-4 py-6 text-center text-sm text-front-muted">No customers found.</li>}
+                    {!loading && results.length === 0 && <li className="px-4 py-6 text-center text-sm text-front-muted">{t("No customers found.")}</li>}
                 </ul>
 
                 {canAdd &&
                     (adding ? (
                         <form onSubmit={add} className="space-y-3 rounded-xl border border-front-line p-4">
-                            <p className={labelClass}>New customer</p>
+                            <p className={labelClass}>{t("New customer")}</p>
                             <div className="grid grid-cols-2 gap-2">
                                 <input
                                     value={draft.name}
                                     onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                                    placeholder="Name"
-                                    aria-label="New customer name"
+                                    placeholder={t("Name")}
+                                    aria-label={t("New customer name")}
                                     className={fieldClass}
                                 />
                                 <input
                                     value={draft.phone}
                                     onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
-                                    placeholder="Phone"
-                                    aria-label="New customer phone"
+                                    placeholder={t("Phone")}
+                                    aria-label={t("New customer phone")}
                                     inputMode="tel"
                                     className={fieldClass}
                                 />
                             </div>
                             <div className="flex justify-end gap-2">
                                 <button type="button" onClick={() => setAdding(false)} className={ghostButton}>
-                                    Cancel
+                                    {t("Cancel")}
                                 </button>
                                 <button type="submit" disabled={busy || !draft.name || !draft.phone} className={primaryButton}>
-                                    Add and use
+                                    {t("Add and use")}
                                 </button>
                             </div>
                         </form>
@@ -180,7 +181,7 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
                             }}
                             className="flex items-center gap-2 text-sm font-medium text-front-accent hover:underline"
                         >
-                            <UserPlus size={15} /> Add a new customer
+                            <UserPlus size={15} /> {t("Add a new customer")}
                         </button>
                     ))}
 

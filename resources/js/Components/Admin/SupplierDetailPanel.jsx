@@ -6,6 +6,7 @@ import { Loader2, Plus, X } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import { FrontButton } from "@/Components/Front/Button";
+import { money } from "@/lib/locale";
 
 export default function SupplierDetailPanel({ open, onClose, supplier, purchaseOrders, payments, canRecordPayment = false }) {
     const rootRef = useRef(null);
@@ -102,13 +103,13 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
                             <p className="text-xs text-front-muted uppercase">Total spend</p>
                             <p className="mt-1 font-display text-xl font-semibold text-front-ink tabular-figures">
-                                ৳ {supplier.total_spend.toLocaleString("en-US")}
+                                {money(supplier.total_spend)}
                             </p>
                         </div>
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
                             <p className="text-xs text-front-muted uppercase">Outstanding</p>
                             <p className="mt-1 font-display text-xl font-semibold text-front-accent tabular-figures">
-                                ৳ {supplier.outstanding_balance.toLocaleString("en-US")}
+                                {money(supplier.outstanding_balance)}
                             </p>
                         </div>
                     </div>
@@ -136,7 +137,7 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                                                 <td className="px-3 py-2.5 text-front-ink/90">{po.po_number}</td>
                                                 <td className="px-3 py-2.5 text-front-muted">{po.order_date}</td>
                                                 <td className="px-3 py-2.5 font-medium tabular-figures text-front-ink/90">
-                                                    ৳ {po.total_amount.toLocaleString("en-US")}
+                                                    {money(po.total_amount)}
                                                 </td>
                                                 <td className="px-3 py-2.5">
                                                     <StatusBadge status={po.status} />
@@ -215,7 +216,7 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                                             </p>
                                         </div>
                                         <span className="text-sm font-medium text-front-green tabular-figures">
-                                            ৳ {payment.amount.toLocaleString("en-US")}
+                                            {money(payment.amount)}
                                         </span>
                                     </div>
                                 ))}

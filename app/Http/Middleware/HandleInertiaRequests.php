@@ -6,6 +6,7 @@ use App\Models\ContactMessage;
 use App\Models\ManualPaymentSubmission;
 use App\Models\Subscription;
 use App\Platform\Impersonation;
+use App\Support\Local;
 use App\Support\Plans;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -64,10 +65,35 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],
+            // The store's currency, date format and timezone (B41).
+            'locale' => fn () => $request->user()?->store_id ? Local::forFrontend() : null,
+            // Each person's own language: 'en' or 'bn' (Phase 7).
+            'language' => fn () => $request->user()?->locale ?: 'en',
+            // The bell in the top bar.
+            'notifications' => fn () => $request->user()?->store_id ? $this->notifications($request) : null,
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
             ],
+        ];
+    }
+
+    /** Unread count and the latest few, newest first. */
+    private function notifications(Request $request): array
+    {
+        $user = $request->user();
+
+        return [
+            'unread' => $user->unreadNotifications()->count(),
+            'recent' => $user->notifications()->latest()->limit(8)->get()->map(fn ($n) => [
+                'id' => $n->id,
+                'title' => $n->data['title'] ?? 'Notice',
+                'body' => $n->data['body'] ?? null,
+                'url' => $n->data['url'] ?? null,
+                'kind' => $n->data['kind'] ?? 'info',
+                'read' => $n->read_at !== null,
+                'ago' => $n->created_at->diffForHumans(),
+            ]),
         ];
     }
 

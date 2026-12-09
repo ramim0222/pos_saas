@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\Local;
 use App\Models\Subscription;
 use App\Support\Plans;
 use Illuminate\Bus\Queueable;
@@ -24,7 +25,28 @@ class SubscriptionNotice extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
+    }
+
+    /** The bell entry in the store. */
+    public function toArray(object $notifiable): array
+    {
+        $s = $this->subscription;
+
+        return [
+            'kind' => 'billing',
+            'title' => match ($this->kind) {
+                'due' => $s->status === 'trial' ? 'Your free trial ends soon' : 'Your plan renews soon',
+                'grace' => 'Your subscription has ended',
+                default => 'Your store is read-only',
+            },
+            'body' => match ($this->kind) {
+                'due' => 'Paid until '.Local::date($s->current_period_end, true).'. Renew with bKash to keep everything running.',
+                'grace' => 'Everything keeps working until '.Local::date($s->grace_ends_at, true).'. Renew before then.',
+                default => 'You can still view and export everything. Renew to open sales and changes again.',
+            },
+            'url' => route('admin.billing.index'),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

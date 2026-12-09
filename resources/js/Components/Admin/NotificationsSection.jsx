@@ -48,8 +48,18 @@ export default function NotificationsSection({ notifications }) {
     };
 
     const rows = [
-        { label: "Low stock alerts", hint: "Notify when a product falls below its reorder point", checked: lowStock, onChange: setLowStock },
-        { label: "Daily sales email", hint: "A summary of yesterday's sales, sent each morning", checked: dailySales, onChange: setDailySales },
+        {
+            label: "Low stock alerts",
+            hint: "When a product falls to its reorder point: in the bell for you, managers and stock staff, and by email to you",
+            checked: lowStock,
+            onChange: setLowStock,
+        },
+        {
+            label: "Daily sales email",
+            hint: "Yesterday's sales, profit and VAT, emailed to you at 7 am store time",
+            checked: dailySales,
+            onChange: setDailySales,
+        },
         { label: "Renewal reminders — Email", hint: "Sent before your subscription is due", checked: reminderEmail, onChange: setReminderEmail },
         { label: "Renewal reminders — SMS", hint: "Sent to your registered phone number", checked: reminderSms, onChange: setReminderSms },
     ];

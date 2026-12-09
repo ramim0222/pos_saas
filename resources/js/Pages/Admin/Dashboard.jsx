@@ -2,11 +2,12 @@ import { useRef } from "react";
 import { Link } from "@inertiajs/react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { AlertTriangle, ArrowRight, ClipboardList, Receipt } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, ClipboardList, Receipt } from "lucide-react";
 
 import AdminLayout from "@/Layouts/AdminLayout";
 import StatCard from "@/Components/Admin/StatCard";
 import RevenueChart from "@/Components/Admin/RevenueChart";
+import { money } from "@/lib/locale";
 
 const STATUS_STYLES = {
     completed: "bg-front-green/15 text-front-green",
@@ -14,7 +15,6 @@ const STATUS_STYLES = {
     voided: "bg-red-400/15 text-red-400",
 };
 
-const money = (value) => `৳ ${Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 function Panel({ title, href, linkLabel, children }) {
     return (
@@ -37,7 +37,7 @@ function Empty({ children }) {
     return <p className="rounded-xl border border-dashed border-front-line px-4 py-8 text-center text-sm text-front-muted">{children}</p>;
 }
 
-export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, pendingPurchaseOrders }) {
+export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, expiring = [], pendingPurchaseOrders }) {
     const rootRef = useRef(null);
 
     useGSAP(
@@ -50,7 +50,7 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
     return (
         <AdminLayout title="Dashboard" topbarTitle="Dashboard" topbarSubtitle="How your store is doing today">
             <div ref={rootRef} className="space-y-6">
-                <div data-dash-section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div data-dash-section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
                     {stats.map((stat) => (
                         <StatCard key={stat.id} {...stat} />
                     ))}
@@ -89,7 +89,13 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                                                 {sale.customer && <span className="font-normal text-front-muted"> · {sale.customer}</span>}
                                             </p>
                                             <p className="truncate text-xs text-front-muted">
-                                                {[sale.branch, sale.cashier, sale.time].filter(Boolean).join(" · ")}
+                                                {[sale.branch, sale.cashier].filter(Boolean).join(" · ")}
+                                                {sale.time && (
+                                                    <span title={sale.ago}>
+                                                        {sale.branch || sale.cashier ? " · " : ""}
+                                                        {sale.time}
+                                                    </span>
+                                                )}
                                             </p>
                                         </div>
                                         <span
@@ -138,6 +144,40 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                         )}
                     </Panel>
                 </div>
+
+                {expiring.length > 0 && (
+                    <div data-dash-section>
+                        <Panel title="Expiring soon" href={route("admin.inventory.index")} linkLabel="Inventory">
+                            <ul className="divide-y divide-front-line">
+                                {expiring.map((batch) => (
+                                    <li key={batch.id} className="flex items-center gap-3 py-3">
+                                        <CalendarClock
+                                            size={16}
+                                            className={`shrink-0 ${batch.days_left < 0 ? "text-red-400" : batch.days_left <= 7 ? "text-amber-400" : "text-front-muted"}`}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-medium text-front-ink">{batch.name}</p>
+                                            <p className="truncate text-xs text-front-muted">
+                                                {[`Batch ${batch.batch_number}`, batch.branch, `${batch.quantity} in stock`].filter(Boolean).join(" · ")}
+                                            </p>
+                                        </div>
+                                        <span
+                                            className={`text-right text-sm tabular-figures ${
+                                                batch.days_left < 0 ? "text-red-400" : batch.days_left <= 7 ? "text-amber-400" : "text-front-ink"
+                                            }`}
+                                        >
+                                            {batch.days_left < 0
+                                                ? `Expired ${batch.expiry_date}`
+                                                : batch.days_left === 0
+                                                  ? "Expires today"
+                                                  : `${batch.days_left} day${batch.days_left === 1 ? "" : "s"} · ${batch.expiry_date}`}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Panel>
+                    </div>
+                )}
             </div>
         </AdminLayout>
     );

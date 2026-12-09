@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import gsap from "gsap";
 import { Plus, X } from "lucide-react";
+import { currencySymbol } from "@/lib/locale";
 
 let tempIdCounter = 0;
 function nextTempId() {
@@ -141,7 +142,7 @@ export default function VariantBuilder({ variants, onChange, basePrice, errors =
                                     step="0.01"
                                     value={variant.price}
                                     onChange={(e) => updateVariant(variant.clientId, { price: e.target.value })}
-                                    placeholder={`৳ ${basePrice || 0}`}
+                                    placeholder={`${currencySymbol()} ${basePrice || 0}`}
                                     className={fieldClass}
                                 />
                                 <div className="flex items-center gap-1.5">

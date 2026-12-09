@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Support\LowStock;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\CurrentStore;
@@ -21,6 +22,9 @@ class DatabaseSeeder extends Seeder
 
             return;
         }
+
+        // Demo stock changes shouldn't fill the bell with low-stock alerts.
+        LowStock::$paused = true;
 
         // All demo data belongs to one store; records created below are stamped with it.
         $store = Store::firstOrCreate(['name' => 'Dokan General Store'], ['phone' => '01711-223344']);
@@ -52,5 +56,7 @@ class DatabaseSeeder extends Seeder
 
         // The Dokan team's own sign-in for /platform (B26).
         $this->call(PlatformAdminSeeder::class);
+
+        LowStock::$paused = false;
     }
 }

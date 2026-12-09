@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\StoreSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 
 class StoreSettingSeeder extends Seeder
 {
@@ -47,7 +46,6 @@ class StoreSettingSeeder extends Seeder
             'currency_code' => 'BDT',
             'date_format' => 'd M Y',
             'timezone' => 'Asia/Dhaka',
-            'last_backup_at' => Carbon::now()->subHours(7),
             'notify_low_stock' => true,
             'notify_daily_sales_email' => true,
         ]);

@@ -5,7 +5,11 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 8 Dec 2026 (latest): Phase 5 is done (uncommitted, on `kimi`).** The Dokan team now has its own area at `/platform`, with separate accounts, a required authenticator app (2FA) and recovery codes. It shows real platform numbers and lists every store with its subscription. The team can change a subscription, approve or reject manual bKash payments, edit plans, read the contact inbox and manage the team. Support can sign in as a store owner for up to 60 minutes, with a reason; the owner sees it in their activity log, and passwords, payments, plan and staff changes are blocked meanwhile. Everything the team does goes to an audit log that can't be edited. The contact form is rate-limited. Tests: 152 pass, including `PlatformTest.php`. See the Phase 5 notes in section 4.
+> **Update 9 Dec 2026 (latest): Phase 7 is done (uncommitted, on `kimi`, together with Phase 6).** Dokan installs as an app. The till keeps selling when the internet drops: sales are saved on the device, keep the price the customer paid, and are sent once, in order, when the connection returns. Anything that changed meanwhile (price, VAT, stock gone negative, a shift already closed) is recorded and flagged for a manager instead of losing the sale. Each person can switch between English and Bangla; the till and the menus and top bar on admin pages are translated. Tests: 176 pass, including `OfflineAndLanguageTest.php`. See the Phase 7 notes in section 4.
+>
+> **Update 9 Dec 2026 (earlier): Phase 6 is done (uncommitted, on `kimi`).** Times are stored in UTC and shown in the store's own timezone, date format and currency, so "today" is the shop's day. The dashboard adds today's gross profit and batches about to expire. Reports share one basis (completed sales less refunds, at sale-time cost), there is a VAT report by rate with a CSV, and the invented cashier service time is gone. Low-stock alerts and a 7 am daily sales email reach a notification bell and the owner's inbox. "Export data" is now a ZIP of every table as CSV. Sales and customers are paged, and the branches and purchases pages no longer run queries per row. Tests: 167 pass, including `ReportsAndAlertsTest.php`. See the Phase 6 notes in section 4.
+>
+> **Update 8 Dec 2026 (earlier): Phase 5 is done (committed in `30e7910`).** The Dokan team now has its own area at `/platform`, with separate accounts, a required authenticator app (2FA) and recovery codes. It shows real platform numbers and lists every store with its subscription. The team can change a subscription, approve or reject manual bKash payments, edit plans, read the contact inbox and manage the team. Support can sign in as a store owner for up to 60 minutes, with a reason; the owner sees it in their activity log, and passwords, payments, plan and staff changes are blocked meanwhile. Everything the team does goes to an audit log that can't be edited. The contact form is rate-limited. Tests: 152 pass, including `PlatformTest.php`. See the Phase 5 notes in section 4.
 >
 > **Update 8 Dec 2026 (earlier): Phase 4 is done (committed in `504fd0e`).** Plans now live in a `plans` table. Online renewals and upgrades go through bKash Tokenized Checkout, and a payment counts only once bKash confirms it server-to-server. Subscriptions move from trial or active, to a 7-day grace period, to read-only, with email reminders. Paying early keeps your days, upgrades are prorated, and downgrades wait for renewal. Every payment has an invoice, and manual payments are approved with `php artisan billing:manual`. Tests: 122 pass, including `BillingTest.php`. A real bKash sandbox run still needs merchant sandbox credentials in `.env`. See the Phase 4 notes in section 4.
 >
@@ -52,7 +56,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | **Tenancy** | **0%** | None | Store model, scoping, isolation tests |
 | Store dashboard | 0% | None | Owners land on the platform admin mock instead |
 | Notifications, jobs, email | 0% | Toggles only | Queue jobs, scheduler, mail, SMS |
-| Offline mode, Bangla UI | 0% | Advertised only | PWA, sync, translations |
+| Offline mode, Bangla UI | 0% → 80% (Phase 7) | Advertised only | Done: installable app, offline till with sync, Bangla till and menus. Left: Bangla for admin page content |
 | Tests and CI | 5% | Breeze auth tests | All business logic; no CI |
 
 **Health checks**
@@ -110,9 +114,9 @@ The store back office looks good and covers a lot of ground. The three things th
 
 | # | Bug |
 |---|---|
-| B27 ✔ | Profit & Loss contradicts itself: the headline excludes tax (৳81,435), its chart includes it (৳85,507), so charted and exported profit is overstated. |
+| B27 ✔ | **[Fixed]** Profit & Loss contradicts itself: the headline excludes tax (৳81,435), its chart includes it (৳85,507), so charted and exported profit is overstated. |
 | B28 | **[Fixed]** Cost falls back to a guessed 65% of price. Stock is valued at selling price, not cost. |
-| B29 ✔ | "Average service minutes" per cashier is invented from the user ID. |
+| B29 ✔ | **[Fixed]** "Average service minutes" per cashier is invented from the user ID. |
 | B30 ✔ | **[Fixed]** Receipt lines don't add up on discounted sales (11 of 11): subtotal is already net, then discount is shown as subtracted again. |
 | B31 ✔ | **[Fixed]** The sales tile counts voided and refunded sales (42 vs 36 completed). |
 | B32 ✔ | **[Fixed]** Sales export ignores the branch filter; the code also ignores cashier, method and search. |
@@ -124,16 +128,16 @@ The store back office looks good and covers a lot of ground. The three things th
 | B38 ✔ | POs can be raised on inactive suppliers. Deactivated branches stay selectable and lose nothing. |
 | B39 ✔ | **[Fixed]** Settings and trials belong to a *user*, so a manager sees a different store from the owner. |
 | B40 ✔ | **[Fixed]** Trial shows "13.257432950601851 days left". |
-| B41 | Tax, currency, date format, timezone, receipt text and notifications are saved but unused; ৳ is hardcoded on 61 lines. The app runs in UTC, so "today" is 6 hours off for Dhaka. |
+| B41 | **[Fixed]** Tax, currency, date format, timezone, receipt text and notifications are saved but unused; ৳ is hardcoded on 61 lines. The app runs in UTC, so "today" is 6 hours off for Dhaka. |
 | B42 ✔ | Any text is accepted as a timezone. Duplicate customer phone numbers are allowed. |
-| B43 ✔ | "Export data" contains only counts. The "daily backup" date comes from the seeder. |
+| B43 ✔ | **[Fixed]** "Export data" contains only counts. The "daily backup" date comes from the seeder. |
 | B44 | **[Fixed]** Paying early discards remaining days. Downgrades apply at once, although the screen says at renewal. |
 | B45 ✔ | **[Fixed]** Last login is never updated; the activity log only records staff changes. |
 | B46 | **[Partly fixed]** Success messages are never shared with the frontend, and many failures (PO send/cancel, transfers, branch toggles) show nothing. |
 | B47 ✔ | **[Fixed]** CSV exports allow formula injection. |
 | B48 ✔ | **[Fixed]** The contact form has no rate limit (30 posts accepted) and nobody can read the messages. |
 | B49 | **[Fixed]** Manual payment screenshots are stored publicly. |
-| B50 ✔ | **[Partly fixed: Inventory]** Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
+| B50 ✔ | **[Fixed, except purchase-order paging]** Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
 
 ### Low: cleanup
 
@@ -351,18 +355,83 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - No platform-wide lockout for abuse: suspending a store means setting it to read-only.
 - A platform password reset doesn't ask for the authenticator code, though the next sign-in does.
 - The "intended page" after sign-in is shared between store and platform logins; platform sign-in only follows it if it points inside `/platform`.
-- Times show in UTC (B41, Phase 6).
+- ~~Times show in UTC (B41, Phase 6).~~ Fixed in Phase 6.
 
-### Phase 6: Dashboard, reports, settings (6–7 days)
-- [ ] Store dashboard: today's sales, profit, low stock, expiring items
-- [ ] Rebuild reports on real cost, net of refunds, plus a VAT report (B27–B32)
-- [ ] Apply currency, date, timezone and tax everywhere (B41)
-- [ ] Low-stock alerts, daily email, notification bell, real data export and backup (B43)
-- [ ] Pagination and N+1 fixes (B50)
+### Phase 6: Dashboard, reports, settings (6–7 days) ✅ done 9 Dec 2026
+- [x] Store dashboard: today's sales, profit, low stock, expiring items
+- [x] Rebuild reports on real cost, net of refunds, plus a VAT report (B27–B32)
+- [x] Apply currency, date, timezone and tax everywhere (B41)
+- [x] Low-stock alerts, daily email, notification bell, real data export (B43)
+- [x] Pagination and N+1 fixes (B50)
 
-### Phase 7: Promised extras (7–10 days)
-- [ ] PWA with offline sales queue and conflict handling
-- [ ] Bangla/English switch per user
+**Phase 6 notes**
+- **Time and money (B41).**
+  - The database and server stay in UTC. `App\Support\Local` turns the store's timezone into day boundaries for queries and formats every date, time and amount for display.
+  - Settings → Currency & Localization only accepts a real timezone, one of four date formats and a 3-letter currency code (B42 for timezones).
+  - Store screens show the store's currency symbol. Billing, invoices, the platform and the public site stay in taka, since that is what Dokan charges.
+  - Billing works on Dokan's own business day: `BUSINESS_TIMEZONE`, default Asia/Dhaka.
+- **Dashboard.** Five cards: today's revenue, gross profit (with a note when some sales have no cost price), transactions, this month and low stock. There is an "Expiring soon" list of batches in stock that expire within 30 days or already have.
+- **Reports.**
+  - Overview, Profit & Loss, products, cashiers and the dashboard all count completed sales less refunded units, at the cost recorded at sale time (B27).
+  - Cashiers show items per sale and discounts given instead of the invented service time (B29).
+  - The new VAT tab shows taxable sales, VAT and gross by rate, from the rate charged on each sale line, with a CSV of every sale.
+- **Alerts.**
+  - A product alerts once when its stock across all branches reaches its reorder point. It alerts again only after being restocked above it.
+  - The bell reaches owners, managers and stock staff; the owner also gets an email. Settings → Notifications can turn it off.
+  - Seeding doesn't raise alerts, and a rolled-back change sends nothing.
+  - `reports:daily` runs hourly. Each store that turned on the daily email gets yesterday's summary once, after 7 am its own time (sales, profit, VAT, refunds, best sellers, low stock, expiring batches). A missed hour catches up.
+  - Billing notices also appear in the bell.
+- **Bell.** Unread count and the latest 8 in the top bar. Opening one marks it read and follows its link (only links inside the app); "Mark all read". It works while the store is read-only.
+- **Export (B43).**
+  - Settings → Data & Backup downloads a ZIP with one CSV per table: catalogue, stock and movements, batches, counts, transfers, customers, loyalty, suppliers, purchases, sales, payments, refunds, shifts, cash movements, subscription payments, staff and the activity log, plus a README.
+  - Rows come through each model's store scope. Deleted products are included so old sales still make sense. Passwords, tokens and 2FA secrets are never exported, and cells are escaped against formula injection.
+  - The fake "automatic backups are running" line is gone; the screen shows when the data was last downloaded.
+- **Speed (B50).**
+  - Sales and customers load 50 rows a page, with totals counted in the database over the whole filter.
+  - A customer's panel shows their latest 20 sales and 50 loyalty entries.
+  - Branches load sales, stock value and top stock for all branches in a fixed number of queries; a test checks the count doesn't grow with branches.
+  - Supplier totals are two grouped queries instead of two per supplier.
+- **Email delivery.** Emails go through the database queue so a slow mail server never holds up a sale. The scheduler works the queue every minute, so running `php artisan schedule:run` from cron each minute is enough. A supervised `queue:work` is better at scale.
+
+**Still open:**
+- Purchase orders aren't paged: the Purchases screen filters its list in the browser and the supplier panel needs every order. This is fine for hundreds of orders a year; page it server-side when shops pass a few thousand.
+- The "Renewal reminders — SMS" switch has no SMS sender behind it yet.
+- The till still loads the whole catalogue at once (from Phase 3).
+- Reports group by day in PHP, which suits a shop's volume. Very large stores would want a summary table.
+
+### Phase 7: Promised extras (7–10 days) ✅ done 9 Dec 2026
+- [x] PWA with offline sales queue and conflict handling
+- [x] Bangla/English switch per user
+
+**Phase 7 notes**
+- **Installable app.**
+  - `public/manifest.webmanifest`, icons, and a service worker (`public/sw.js`) that only runs on a production build over HTTPS or localhost.
+  - Build files are cached on install. Pages always come from the network; only the till is kept for offline use.
+  - Offline, any admin address opens the cached till. Other pages show `offline.html`.
+  - Logging out clears the cached page, so the next person never sees the last cashier's till.
+- **Selling offline.**
+  - The till notices a lost connection from the browser or from a failed request, then checks `/up` every 15 seconds.
+  - While offline, a sale is priced on the till exactly as the server would price it and saved in the browser (`localStorage`) for that user. It gets a temporary number (`OFF-…`) and a receipt that can be printed.
+  - Stock shown on the till goes down for sales waiting to be sent.
+  - Points, customer lookup, exchanges, held carts, cash in/out, sales and returns, and closing the shift need the connection. Their buttons are greyed out. A shift can\x27t be closed while its offline sales are still waiting.
+- **Sending them (`POST /admin/pos/sync`).**
+  - Sales go one at a time, oldest first, automatically when the connection is back and every 30 seconds after that.
+  - Each carries its `client_ref`, so sending twice records it once.
+  - The sale is recorded at the time it was made, in the shift it was made in, and marked `offline` with `synced_at`.
+- **Conflicts.**
+  - **Recorded, then flagged.** The till sends the price, VAT rate and group discount it charged; these stand, and any difference from the catalogue is written to `sales.sync_issues`. The same happens for a product made inactive or deleted, stock that goes below zero, and a shift closed before the sale arrived. Owners and managers get a bell notice that opens the sale, and the Sales list marks it "Offline · check".
+  - **Refused and kept on the device as a problem.** The total doesn't match its lines, the shift belongs to someone else, the time is before the shift opened or in the future, points are no longer there, or the sale was made after the store became read-only. The cashier sees why and can retry or remove it; removing asks for confirmation.
+  - A read-only store can still send sales made before it became read-only.
+- **Language.**
+  - `users.locale` (`en` or `bn`), changed with the English/বাংলা button in the top bar and the till; it follows the person to any device. Blocked in a support session.
+  - Text is written in English and looked up in `resources/js/lib/i18n/bn.js`; a missing entry shows in English. Bangla text falls back to Noto Sans Bengali or Nirmala UI.
+  - Translated: the till and all its dialogs, the offline receipt, and the menu, top bar and bell on admin pages.
+
+**Still open:**
+- Admin page content (tables, forms, reports), emails, receipts printed from the server and the public site are still English only.
+- Offline sales live in one browser's storage. Clearing site data before they are sent loses them, and the till warns before logging out while sales are waiting.
+- The till still needs to have been opened online once on that device (to cache it) before it can work offline.
+- Offline sales can't use loyalty points or exchanges.
 
 ### Phase 8: Launch (5–6 days)
 - [ ] Rate limits, security headers, CSV escaping, penetration pass
@@ -399,4 +468,6 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 5. ~~Sales engine and POS (Phase 3).~~ Done 8 Dec 2026.
 6. ~~Billing (Phase 4).~~ Done 8 Dec 2026. Before charging real shops, get bKash merchant credentials and do one sandbox payment.
 7. ~~Super admin (Phase 5).~~ Done 8 Dec 2026. Create the real platform admin with `php artisan platform:admin you@example.com --link` and set up the authenticator on first sign-in.
-8. Next: Phase 6, dashboard, reports and settings.
+8. ~~Dashboard, reports and settings (Phase 6).~~ Done 9 Dec 2026. On the server, run `php artisan schedule:run` from cron every minute; it sends alerts, daily summaries and billing reminders.
+9. ~~Offline till and Bangla (Phase 7).~~ Done 9 Dec 2026. The app only installs over HTTPS, so serve production on HTTPS.
+10. Next: Phase 8, launch hardening.

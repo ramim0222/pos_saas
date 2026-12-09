@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
  * Reads a from/to date filter from the query string. Unparseable dates fall
  * back to the defaults instead of throwing, reversed ranges are swapped, and
  * the span is capped so a hand-edited URL can't make a report loop for years.
+ *
+ * from and to are the store's calendar dates; bounds() turns them into the
+ * UTC moments those local days start and end, for timestamp queries.
  */
 class DateRange
 {
@@ -20,7 +23,7 @@ class DateRange
     public static function fromRequest(Request $request, CarbonImmutable $defaultFrom, int $maxDays = 366): self
     {
         $from = self::parse($request->string('from')->toString()) ?? $defaultFrom;
-        $to = self::parse($request->string('to')->toString()) ?? CarbonImmutable::today();
+        $to = self::parse($request->string('to')->toString()) ?? Local::today();
 
         if ($from->gt($to)) {
             [$from, $to] = [$to, $from];
@@ -45,7 +48,7 @@ class DateRange
 
     public function bounds(): array
     {
-        return [$this->from, $this->to];
+        return Local::between($this->from, $this->to);
     }
 
     private static function parse(string $value): ?CarbonImmutable

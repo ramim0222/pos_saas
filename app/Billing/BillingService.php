@@ -2,6 +2,7 @@
 
 namespace App\Billing;
 
+use App\Support\Local;
 use App\Models\BillingPayment;
 use App\Models\ManualPaymentSubmission;
 use App\Models\Scopes\StoreScope;
@@ -52,7 +53,7 @@ class BillingService
     /** @return array{plan: string, cycle: string, amount: ?int, period_start: string, period_end: string} */
     public function renewalQuote(Subscription $subscription, ?CarbonInterface $today = null): array
     {
-        $today = Carbon::instance($today ?? today())->startOfDay();
+        $today = Carbon::instance($today ?? Local::businessToday())->startOfDay();
         $cycle = $subscription->renewalCycle();
         $start = $this->renewalStart($subscription, $today);
 
@@ -73,7 +74,7 @@ class BillingService
      */
     public function upgradeQuote(Subscription $subscription, string $plan, ?CarbonInterface $today = null): ?array
     {
-        $today = Carbon::instance($today ?? today())->startOfDay();
+        $today = Carbon::instance($today ?? Local::businessToday())->startOfDay();
 
         if ($subscription->status !== 'active' || ! $this->isUpgrade($subscription, $plan)) {
             return null;
@@ -337,7 +338,7 @@ class BillingService
      */
     public function apply(BillingPayment $payment, Subscription $subscription, string $transactionId, ?CarbonInterface $today = null): void
     {
-        $today = Carbon::instance($today ?? today())->startOfDay();
+        $today = Carbon::instance($today ?? Local::businessToday())->startOfDay();
         $subscription->advance($today);
 
         if ($payment->purpose === 'upgrade') {
@@ -458,7 +459,7 @@ class BillingService
      */
     public function override(Subscription $subscription, array $data, ?CarbonInterface $today = null): array
     {
-        $today = Carbon::instance($today ?? today())->startOfDay();
+        $today = Carbon::instance($today ?? Local::businessToday())->startOfDay();
         $fields = ['plan', 'billing_cycle', 'amount', 'status', 'current_period_start', 'current_period_end', 'trial_ends_at', 'grace_ends_at', 'pending_plan', 'pending_billing_cycle'];
         $snapshot = fn () => collect($subscription->only($fields))
             ->map(fn ($value) => $value instanceof CarbonInterface ? $value->toDateString() : $value)

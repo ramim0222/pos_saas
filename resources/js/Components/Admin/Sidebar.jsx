@@ -4,6 +4,8 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ChevronsLeft, X } from "lucide-react";
 
+import { t } from "@/lib/i18n";
+
 export default function Sidebar({
     navItems,
     brandLabel = "Dokan",
@@ -100,7 +102,7 @@ export default function Sidebar({
                             type="button"
                             onClick={() => setMobileOpen(false)}
                             className="text-front-muted lg:hidden"
-                            aria-label="Close menu"
+                            aria-label={t("Close menu")}
                         >
                             <X size={18} />
                         </button>
@@ -121,7 +123,7 @@ export default function Sidebar({
                                 >
                                     <item.icon size={17} className="shrink-0" />
                                     <span data-nav-label className="flex flex-1 items-center justify-between gap-2 whitespace-nowrap">
-                                        {item.label}
+                                        {t(item.label)}
                                         {item.badge > 0 && (
                                             <span className="rounded-full bg-front-accent px-1.5 py-0.5 text-[10px] leading-none font-semibold text-front-accent-ink tabular-nums">
                                                 {item.badge}
@@ -144,7 +146,7 @@ export default function Sidebar({
                                 className={`shrink-0 transition-transform ${collapsed ? "rotate-180" : ""}`}
                             />
                             <span data-nav-label className="whitespace-nowrap">
-                                Collapse
+                                {t("Collapse")}
                             </span>
                         </button>
                     </div>

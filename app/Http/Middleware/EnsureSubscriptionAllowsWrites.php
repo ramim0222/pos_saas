@@ -17,6 +17,9 @@ class EnsureSubscriptionAllowsWrites
 {
     private const ALWAYS_ALLOWED = [
         'admin.billing.*',
+        'admin.notifications.*',
+        // Sales made offline before the store went read-only (the controller checks the time).
+        'admin.pos.sync',
         'admin.pos.shift.close',
         'admin.shifts.close',
     ];

@@ -269,8 +269,8 @@ test('paying in the trial keeps the trial days, in grace counts from the old ren
     bkashReturns('PAY3');
     $sub = Subscription::first();
     expect($sub->status)->toBe('active')
-        ->and($sub->current_period_start->toDateString())->toBe(today()->toDateString())
-        ->and($sub->current_period_end->toDateString())->toBe(today()->addMonthNoOverflow()->toDateString());
+        ->and($sub->current_period_start->toDateString())->toBe(\App\Support\Local::businessToday()->toDateString())
+        ->and($sub->current_period_end->toDateString())->toBe(\App\Support\Local::businessToday()->addMonthNoOverflow()->toDateString());
 });
 
 /* ---------- Plan changes (B44) ---------- */

@@ -12,6 +12,7 @@ import FrontSelect from "@/Components/Front/FrontSelect";
 import { FrontButton } from "@/Components/Front/Button";
 import VariantBuilder, { emptyVariant } from "@/Components/Admin/VariantBuilder";
 import ImageUploader from "@/Components/Admin/ImageUploader";
+import { currencySymbol } from "@/lib/locale";
 
 function generateBarcode() {
     const digits = Array.from({ length: 12 }, () => Math.floor(Math.random() * 10));
@@ -308,7 +309,7 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                         </div>
 
                         <div>
-                            <InputLabel value="Base price (৳)" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
+                            <InputLabel value={`Base price (${currencySymbol()})`} className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                             <FrontTextInput
                                 type="number"
                                 step="0.01"
@@ -321,7 +322,7 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                         </div>
 
                         <div>
-                            <InputLabel value="Cost price (৳)" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
+                            <InputLabel value={`Cost price (${currencySymbol()})`} className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                             <FrontTextInput
                                 type="number"
                                 step="0.01"

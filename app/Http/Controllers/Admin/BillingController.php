@@ -10,6 +10,7 @@ use App\Models\StoreSetting;
 use App\Models\Subscription;
 use App\Support\Activity;
 use App\Support\Plans;
+use App\Support\Local;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -36,12 +37,12 @@ class BillingController extends Controller
             ->map(fn (BillingPayment $p) => [
                 'id' => $p->id,
                 'invoice_number' => $p->invoice_number,
-                'date' => ($p->paid_at ?? $p->created_at)->format('d M Y'),
+                'date' => Local::date($p->paid_at ?? $p->created_at),
                 'plan' => $p->plan,
                 'purpose' => $p->purpose,
                 'amount' => (float) $p->amount,
                 'period' => $p->period_start && $p->period_end
-                    ? $p->period_start->format('d M Y').' – '.$p->period_end->format('d M Y')
+                    ? Local::date($p->period_start, true).' – '.Local::date($p->period_end, true)
                     : null,
                 'method' => $p->methodLabel(),
                 'transaction_id' => $p->transaction_id,
@@ -59,7 +60,7 @@ class BillingController extends Controller
                 'status' => $m->status,
                 'review_note' => $m->review_note,
                 'has_screenshot' => (bool) $m->screenshot_path,
-                'submitted_at' => $m->created_at->format('d M Y, g:i A'),
+                'submitted_at' => Local::dateTime($m->created_at),
             ]);
 
         $renewal = $this->billing->renewalQuote($subscription);
@@ -68,8 +69,8 @@ class BillingController extends Controller
             'subscription' => $this->transformSubscription($subscription),
             'renewal' => [
                 ...$renewal,
-                'period_start' => Carbon::parse($renewal['period_start'])->format('d M Y'),
-                'period_end' => Carbon::parse($renewal['period_end'])->format('d M Y'),
+                'period_start' => Local::date(Carbon::parse($renewal['period_start']), true),
+                'period_end' => Local::date(Carbon::parse($renewal['period_end']), true),
             ],
             'upgrades' => collect(Plans::names())
                 ->mapWithKeys(fn (string $plan) => [$plan => $this->billing->upgradeQuote($subscription, $plan)])
@@ -187,12 +188,12 @@ class BillingController extends Controller
         return Inertia::render('Admin/Billing/Invoice', [
             'invoice' => [
                 'number' => $payment->invoice_number,
-                'paid_at' => $payment->paid_at?->format('d M Y, g:i A'),
+                'paid_at' => Local::dateTime($payment->paid_at),
                 'plan' => $payment->plan,
                 'purpose' => $payment->purpose,
                 'billing_cycle' => $payment->billing_cycle,
                 'period' => $payment->period_start && $payment->period_end
-                    ? $payment->period_start->format('d M Y').' – '.$payment->period_end->format('d M Y')
+                    ? Local::date($payment->period_start, true).' – '.Local::date($payment->period_end, true)
                     : null,
                 'amount' => (float) $payment->amount,
                 'method' => $payment->methodLabel(),
@@ -235,9 +236,9 @@ class BillingController extends Controller
             'self_serve' => Plans::isSelfServe($s->plan),
             'pending_plan' => $s->pending_plan,
             'pending_billing_cycle' => $s->pending_billing_cycle,
-            'current_period_start' => $s->current_period_start->format('d M Y'),
-            'current_period_end' => $s->current_period_end->format('d M Y'),
-            'grace_ends_at' => $s->grace_ends_at?->format('d M Y'),
+            'current_period_start' => Local::date($s->current_period_start, true),
+            'current_period_end' => Local::date($s->current_period_end, true),
+            'grace_ends_at' => Local::date($s->grace_ends_at, true),
             'grace_days' => Plans::GRACE_DAYS,
             'reminder_email' => $s->reminder_email,
             'reminder_sms' => $s->reminder_sms,

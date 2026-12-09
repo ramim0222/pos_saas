@@ -3,6 +3,7 @@ import { Link, router } from "@inertiajs/react";
 import { ArrowLeft, LockOpen, LogOut } from "lucide-react";
 
 import { fieldClass, labelClass, primaryButton } from "@/Components/Pos/PosDialog";
+import { t } from "@/lib/i18n";
 
 /** Shown when the cashier has no open shift: pick the branch and count the float. */
 export default function OpenShift({ branches, adminHref }) {
@@ -33,18 +34,18 @@ export default function OpenShift({ branches, adminHref }) {
                         <LockOpen size={20} />
                     </span>
                     <div>
-                        <h1 className="font-display text-xl font-medium text-front-ink">Open a shift</h1>
-                        <p className="text-sm text-front-muted">Count the cash in the drawer before your first sale.</p>
+                        <h1 className="font-display text-xl font-medium text-front-ink">{t("Open a shift")}</h1>
+                        <p className="text-sm text-front-muted">{t("Count the cash in the drawer before your first sale.")}</p>
                     </div>
                 </div>
 
                 {branches.length === 0 ? (
-                    <p className="text-sm text-red-400">You aren't assigned to an active branch. Ask your manager to add you to one.</p>
+                    <p className="text-sm text-red-400">{t("You aren't assigned to an active branch. Ask your manager to add you to one.")}</p>
                 ) : (
                     <div className="space-y-4">
                         <div>
                             <label className={labelClass} htmlFor="shift-branch">
-                                Branch
+                                {t("Branch")}
                             </label>
                             <select id="shift-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)} className={fieldClass}>
                                 {branches.map((b) => (
@@ -57,7 +58,7 @@ export default function OpenShift({ branches, adminHref }) {
                         </div>
                         <div>
                             <label className={labelClass} htmlFor="shift-float">
-                                Opening float (cash in drawer)
+                                {t("Opening float (cash in drawer)")}
                             </label>
                             <input
                                 id="shift-float"
@@ -76,12 +77,12 @@ export default function OpenShift({ branches, adminHref }) {
                         </div>
                         <div>
                             <label className={labelClass} htmlFor="shift-notes">
-                                Notes (optional)
+                                {t("Notes (optional)")}
                             </label>
                             <input id="shift-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className={fieldClass} maxLength={500} />
                         </div>
                         <button type="submit" disabled={busy || !branchId} className={`${primaryButton} w-full py-3 text-base`}>
-                            {busy ? "Opening…" : "Open shift"}
+                            {busy ? t("Opening…") : t("Open shift")}
                         </button>
                     </div>
                 )}
@@ -89,11 +90,11 @@ export default function OpenShift({ branches, adminHref }) {
                 <div className="mt-6 flex items-center justify-center gap-6 text-sm text-front-muted">
                     {adminHref && (
                         <Link href={adminHref} className="flex items-center gap-1.5 hover:text-front-ink">
-                            <ArrowLeft size={14} /> Back to admin
+                            <ArrowLeft size={14} /> {t("Back to admin")}
                         </Link>
                     )}
                     <Link href={route("logout")} method="post" as="button" className="flex items-center gap-1.5 hover:text-front-ink">
-                        <LogOut size={14} /> Log out
+                        <LogOut size={14} /> {t("Log out")}
                     </Link>
                 </div>
             </form>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\CustomerGroupController as AdminCustomerGroupController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
+use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\PosController as AdminPosController;
 use App\Http\Controllers\Admin\ShiftController as AdminShiftController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -69,6 +70,7 @@ Route::post('/contact', [ContactController::class, 'store'])->name('contact.stor
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/language', [ProfileController::class, 'language'])->name('profile.language');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
@@ -86,6 +88,10 @@ Route::middleware(['guest', 'signed'])->group(function () {
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store', 'subscription'])->group(function () {
     // Sends each role to its own home if it can't see the dashboard.
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // The bell: every signed-in member sees only their own notifications.
+    Route::post('/notifications/read-all', [AdminNotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/{id}', [AdminNotificationController::class, 'open'])->name('notifications.open')->whereUuid('id');
 
     Route::prefix('products')->name('products.')->group(function () {
         Route::get('/', [AdminProductController::class, 'index'])->name('index')->middleware('can:products.view');
@@ -164,6 +170,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
         Route::post('/shift/close', 'closeShift')->name('shift.close');
         Route::post('/quote', 'quote')->name('quote');
         Route::post('/checkout', 'checkout')->name('checkout');
+        Route::post('/sync', 'sync')->name('sync');
         Route::get('/customers', 'customers')->name('customers');
         Route::post('/customers', 'storeCustomer')->name('customers.store');
         Route::post('/customers/{customer}/due', 'collectDue')->name('customers.due');

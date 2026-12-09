@@ -14,10 +14,10 @@ use App\Support\BranchAccess;
 use App\Support\Plans;
 use App\Support\StoreRule;
 use App\Services\StockService;
+use App\Support\Local;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,11 +26,19 @@ class BranchController extends Controller
 {
     public function index(Request $request): Response
     {
-        $branches = BranchAccess::apply(Branch::query(), 'id')->with(['manager', 'staff'])
+        $branches = BranchAccess::apply(Branch::query(), 'id')->with([
+            'manager',
+            'staff',
+            // Each branch's five biggest stock lines, in one query for all branches.
+            'stockLevels' => fn ($q) => $q->where('quantity', '>', 0)->whereHas('product')
+                ->with('product:id,name,sku')->orderByDesc('quantity')->orderBy('id')->limit(5),
+        ])
             ->withCount('staff')
             ->orderBy('name')
-            ->get()
-            ->map(fn (Branch $b) => $this->transform($b));
+            ->get();
+        // Figures for every branch in a few grouped queries, not ten per branch (B50).
+        $figures = $this->figures($branches->pluck('id')->all());
+        $branches = $branches->map(fn (Branch $b) => $this->transform($b, $figures));
 
         $plan = Subscription::first()?->plan ?? Plans::TRIAL_PLAN;
         $limit = Plans::limit($plan, 'branches');
@@ -171,42 +179,53 @@ class BranchController extends Controller
         ]);
     }
 
-    private function transform(Branch $b): array
+    /**
+     * Last 7 local days of sales (net of refunds) and stock value at cost,
+     * for all the given branches at once.
+     *
+     * @return array{days: array<int, \Carbon\CarbonImmutable>, sales: array<int, array<string, float>>, stock: \Illuminate\Support\Collection}
+     */
+    private function figures(array $branchIds): array
     {
-        $today = Carbon::today();
-        $todaySales = Sale::where('branch_id', $b->id)
-            ->where('status', 'completed')
-            ->whereDate('sold_at', $today)
-            ->sum('total');
+        $today = Local::today();
+        $days = collect(range(6, 0))->map(fn (int $i) => $today->subDays($i))->all();
 
-        $stockValue = StockLevel::where('branch_id', $b->id)
+        $sales = [];
+        Sale::whereIn('branch_id', $branchIds)
+            ->where('status', 'completed')
+            ->whereBetween('sold_at', Local::between($days[0], $today))
+            ->get(['branch_id', 'sold_at', 'total', 'refunded_total'])
+            ->each(function (Sale $sale) use (&$sales) {
+                $day = Local::dateOf($sale->sold_at);
+                $sales[$sale->branch_id][$day] = ($sales[$sale->branch_id][$day] ?? 0) + $sale->netTotal();
+            });
+
+        $stock = StockLevel::whereIn('stock_levels.branch_id', $branchIds)
             ->join('products', 'products.id', '=', 'stock_levels.product_id')
             ->leftJoin('product_variants', 'product_variants.id', '=', 'stock_levels.variant_id')
             ->whereNull('products.deleted_at')
             ->where('stock_levels.quantity', '>', 0)
+            ->groupBy('stock_levels.branch_id')
             // Valued at average cost, not selling price (B28).
-            ->sum(DB::raw('stock_levels.quantity * coalesce(product_variants.cost_price, products.cost_price, 0)'));
+            ->selectRaw('stock_levels.branch_id as branch_id, sum(stock_levels.quantity * coalesce(product_variants.cost_price, products.cost_price, 0)) as value')
+            ->pluck('value', 'branch_id');
 
-        $trend = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $day = Carbon::today()->subDays($i);
-            $revenue = Sale::where('branch_id', $b->id)
-                ->where('status', 'completed')
-                ->whereDate('sold_at', $day)
-                ->sum('total');
-            $trend[] = ['date' => $day->format('M j'), 'revenue' => (float) $revenue];
-        }
+        return ['days' => $days, 'sales' => $sales, 'stock' => $stock];
+    }
+
+    private function transform(Branch $b, array $figures): array
+    {
+        $byDay = $figures['sales'][$b->id] ?? [];
+        $trend = collect($figures['days'])->map(fn ($day) => [
+            'date' => $day->format('M j'),
+            'revenue' => round((float) ($byDay[$day->toDateString()] ?? 0), 2),
+        ])->all();
+        $todaySales = end($trend)['revenue'];
+        $stockValue = round((float) ($figures['stock'][$b->id] ?? 0), 2);
 
         $staffList = $b->staff->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'role' => $u->role])->values();
 
-        $topStock = StockLevel::where('branch_id', $b->id)
-            ->where('quantity', '>', 0)
-            ->whereHas('product')
-            ->with('product:id,name,sku')
-            ->orderByDesc('quantity')
-            ->limit(5)
-            ->get()
-            ->map(fn (StockLevel $l) => ['product' => $l->product?->name, 'sku' => $l->product?->sku, 'quantity' => $l->quantity]);
+        $topStock = $b->stockLevels->map(fn (StockLevel $l) => ['product' => $l->product?->name, 'sku' => $l->product?->sku, 'quantity' => $l->quantity]);
 
         return [
             'id' => $b->id,

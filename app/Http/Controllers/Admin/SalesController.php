@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Paging;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -13,7 +14,7 @@ use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\CsvSafe;
 use App\Support\DateRange;
-use Carbon\CarbonImmutable;
+use App\Support\Local;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,23 +30,32 @@ class SalesController extends Controller
     {
         [$query, $filters] = $this->filteredQuery($request);
 
-        $sales = $query
-            ->with(['branch:id,name', 'cashier:id,name', 'customer', 'payments', 'items.product', 'items.variant'])
-            ->orderByDesc('sold_at')
-            ->get();
+        // The totals cover the whole range, counted in the database; only one
+        // page of rows is loaded (B50).
+        $totals = (clone $query)->toBase()->selectRaw("
+            sum(case when status = 'completed' then total - refunded_total else 0 end) as net,
+            sum(case when status = 'completed' then 1 else 0 end) as completed,
+            sum(case when status <> 'voided' then refunded_total else 0 end) as refunds
+        ")->first();
+        $completed = (int) $totals->completed;
 
         $summary = [
             // Completed sales less anything refunded from them since.
-            'total_sales' => round($sales->where('status', 'completed')->sum(fn (Sale $s) => $s->netTotal()), 2),
+            'total_sales' => round((float) $totals->net, 2),
             // Completed sales only: voided and fully refunded ones aren't transactions (B31).
-            'total_transactions' => $sales->where('status', 'completed')->count(),
-            'average_order_value' => $sales->where('status', 'completed')->count() > 0
-                ? round($sales->where('status', 'completed')->avg(fn (Sale $s) => $s->netTotal()), 2)
-                : 0,
-            'total_refunds' => round((float) $sales->where('status', '!=', 'voided')->sum('refunded_total'), 2),
+            'total_transactions' => $completed,
+            'average_order_value' => $completed > 0 ? round((float) $totals->net / $completed, 2) : 0,
+            'total_refunds' => round((float) $totals->refunds, 2),
         ];
 
-        $rows = $sales->map(fn (Sale $sale) => $this->transform($sale));
+        $page = $query
+            ->with(['branch:id,name', 'cashier:id,name', 'customer', 'payments', 'items.product', 'items.variant'])
+            ->orderByDesc('sold_at')
+            ->orderByDesc('id')
+            ->paginate(Paging::PER_PAGE)
+            ->withQueryString();
+
+        $rows = $page->getCollection()->map(fn (Sale $sale) => $this->transform($sale));
 
         return Inertia::render('Admin/Sales/Index', [
             'filters' => $filters,
@@ -53,6 +63,7 @@ class SalesController extends Controller
             'cashiers' => User::inCurrentStore()->orderBy('name')->get(['id', 'name']),
             'summary' => $summary,
             'sales' => $rows,
+            'pagination' => Paging::meta($page),
         ]);
     }
 
@@ -107,7 +118,7 @@ class SalesController extends Controller
         return Inertia::render('Admin/Sales/Receipt', [
             'sale' => [
                 'sale_number' => $sale->sale_number,
-                'sold_at' => $sale->sold_at->format('d M Y, g:i A'),
+                'sold_at' => Local::dateTime($sale->sold_at),
                 'status' => $sale->status,
                 'branch' => ['name' => $sale->branch?->name, 'address' => $sale->branch?->address, 'phone' => $sale->branch?->phone],
                 'cashier' => $sale->cashier?->name,
@@ -165,7 +176,7 @@ class SalesController extends Controller
             foreach ($sales as $sale) {
                 fputcsv($handle, CsvSafe::row([
                     $sale->sale_number,
-                    $sale->sold_at->format('Y-m-d H:i'),
+                    Local::at($sale->sold_at)->format('Y-m-d H:i'),
                     $sale->branch?->name,
                     $sale->cashier?->name,
                     $sale->customer?->name,
@@ -184,7 +195,7 @@ class SalesController extends Controller
      */
     private function filteredQuery(Request $request): array
     {
-        $range = DateRange::fromRequest($request, CarbonImmutable::today()->subDays(29));
+        $range = DateRange::fromRequest($request, Local::today()->subDays(29));
         $branchId = $request->string('branch')->toString() ?: 'all';
         $cashierId = $request->string('cashier')->toString() ?: 'all';
         $method = $request->string('method')->toString() ?: 'all';
@@ -215,7 +226,7 @@ class SalesController extends Controller
         return [
             'id' => $sale->id,
             'sale_number' => $sale->sale_number,
-            'sold_at' => $sale->sold_at->format('d M Y, g:i A'),
+            'sold_at' => Local::dateTime($sale->sold_at),
             'branch' => $sale->branch?->name,
             'cashier' => $sale->cashier?->name,
             'customer' => $sale->customer ? [
@@ -236,10 +247,14 @@ class SalesController extends Controller
             'points_earned' => $sale->points_earned,
             'change_due' => (float) $sale->change_due,
             'receipt_url' => route('admin.sales.receipt', $sale),
+            // Rung up without a connection and sent later; issues are what differed from the catalogue.
+            'offline' => (bool) $sale->offline,
+            'synced_at' => Local::dateTime($sale->synced_at),
+            'sync_issues' => $sale->sync_issues ?? [],
             'void_reason' => $sale->void_reason,
             'refund_reason' => $sale->refund_reason,
-            'voided_at' => $sale->voided_at?->format('d M Y, g:i A'),
-            'refunded_at' => $sale->refunded_at?->format('d M Y, g:i A'),
+            'voided_at' => Local::dateTime($sale->voided_at),
+            'refunded_at' => Local::dateTime($sale->refunded_at),
             'payment_methods' => $sale->payments->pluck('method')->unique()->values(),
             'items' => $sale->items->map(fn (SaleItem $item) => [
                 'id' => $item->id,

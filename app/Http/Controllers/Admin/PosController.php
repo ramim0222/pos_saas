@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Support\Carbon;
+use App\Notifications\StoreAlert;
+use App\Models\User;
+use App\Models\Subscription;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\HeldCart;
@@ -17,6 +21,7 @@ use App\Services\ShiftService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\StoreRule;
+use App\Support\Local;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +56,7 @@ class PosController extends Controller
                 'tax_inclusive' => (bool) $settings->tax_inclusive,
                 'tax_classes' => $settings->tax_classes ?: StoreSetting::DEFAULT_TAX_CLASSES,
                 'currency_symbol' => $settings->currency_symbol ?: '৳',
+                'receipt_paper' => $settings->receipt_paper ?: '80',
                 'loyalty_enabled' => (bool) $settings->loyalty_enabled,
                 'loyalty_spend_per_point' => (float) $settings->loyalty_spend_per_point,
                 'loyalty_point_value' => (float) $settings->loyalty_point_value,
@@ -128,6 +134,80 @@ class PosController extends Controller
         $sale = SaleService::checkout($validated, $request->user(), $shift);
 
         return response()->json(['sale' => $this->saleData($sale)]);
+    }
+
+    /**
+     * A sale the till rang up while it had no connection, sent now that it has.
+     * It goes into the shift it was sold in, by the cashier who sold it; sending
+     * the same one twice returns the first. A sale that can't be recorded as it
+     * was (points gone, totals that don't match) is refused with the reason and
+     * stays on the till for the cashier to deal with.
+     */
+    public function sync(Request $request): JsonResponse
+    {
+        $validated = $this->validateCart($request) + $request->validate([
+            'client_ref' => ['required', 'string', 'max:40'],
+            'shift_id' => ['required', 'integer'],
+            'sold_at' => ['required', 'date'],
+            'total' => ['required', 'numeric', 'min:0', 'max:100000000'],
+            'pins' => ['required', 'array'],
+            'pins.group_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'pins.lines' => ['required', 'array', 'size:'.count((array) $request->input('items'))],
+            'pins.lines.*.unit_price' => ['required', 'numeric', 'min:0', 'max:100000000'],
+            'pins.lines.*.tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'payments' => ['present', 'array', 'max:6'],
+            'payments.*.method' => ['required', Rule::in(SaleService::TENDER_METHODS)],
+            'payments.*.amount' => ['required', 'numeric', 'min:0.01', 'max:100000000'],
+            'redeem_points' => ['nullable', 'integer', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        // Only the cashier's own shift: a sale can't be pushed into someone else's drawer.
+        $shift = Shift::where('user_id', $request->user()->id)->find($validated['shift_id']);
+        if (! $shift) {
+            throw ValidationException::withMessages(['shift_id' => 'This sale belongs to a shift that isn\'t yours. Sign in as the cashier who made it to send it.']);
+        }
+
+        $soldAt = Carbon::parse($validated['sold_at'])->utc();
+        if ($soldAt->gt(now()->addMinutes(10)) || $soldAt->lt($shift->opened_at->copy()->subMinutes(5))) {
+            throw ValidationException::withMessages(['sold_at' => 'The sale time is outside its shift. Check the till\'s clock.']);
+        }
+
+        // A read-only store can still send what it sold before it became read-only.
+        $subscription = Subscription::current();
+        if ($subscription->isReadOnly() && $subscription->grace_ends_at && $soldAt->gt($subscription->grace_ends_at->copy()->endOfDay())) {
+            throw ValidationException::withMessages(['sold_at' => 'The store was read-only when this was sold. Renew to record new sales.']);
+        }
+
+        $alreadyHere = Sale::where('client_ref', $validated['client_ref'])->exists();
+        $sale = SaleService::checkout($validated + ['offline' => [
+            'sold_at' => $soldAt,
+            'total' => $validated['total'],
+            'pins' => $validated['pins'],
+        ]], $request->user(), $shift);
+
+        if (! $alreadyHere) {
+            Activity::log('sale.offline', "Sent {$sale->sale_number}, sold offline at ".Local::dateTime($sale->sold_at).($sale->sync_issues ? ' (needs a look)' : ''));
+            if ($sale->sync_issues) {
+                $this->tellManagers($sale);
+            }
+        }
+
+        return response()->json(['sale' => $this->saleData($sale), 'issues' => $sale->sync_issues ?? []]);
+    }
+
+    /** Owners and managers hear about an offline sale that didn't match the catalogue. */
+    private function tellManagers(Sale $sale): void
+    {
+        $users = User::inCurrentStore()->whereIn('role', ['owner', 'manager'])->where('staff_status', 'active')->get();
+        foreach ($users as $user) {
+            $user->notify(new StoreAlert(
+                kind: 'offline_sync',
+                title: "Offline sale {$sale->sale_number} needs a look",
+                body: implode(' ', $sale->sync_issues),
+                url: route('admin.sales.index', ['search' => $sale->sale_number, 'from' => Local::dateOf($sale->sold_at)]),
+            ));
+        }
     }
 
     /* ---------- Customers ---------- */
@@ -373,7 +453,7 @@ class PosController extends Controller
             'id' => $shift->id,
             'branch_id' => $shift->branch_id,
             'branch' => $shift->branch?->name,
-            'opened_at' => $shift->opened_at->format('d M, g:i A'),
+            'opened_at' => Local::at($shift->opened_at)->format('d M, g:i A'),
             'summary' => ShiftService::summary($shift),
         ];
     }
@@ -390,7 +470,7 @@ class PosController extends Controller
                 'customer' => $h->customer?->name,
                 'user' => $h->user?->name,
                 'items' => count($h->payload['items'] ?? []),
-                'created_at' => $h->created_at->format('g:i A'),
+                'created_at' => Local::time($h->created_at),
             ])
             ->all();
     }
@@ -410,7 +490,7 @@ class PosController extends Controller
             'total' => (float) $sale->total,
             'change_due' => (float) $sale->change_due,
             'points_earned' => $sale->points_earned,
-            'sold_at' => $sale->sold_at->format('g:i A'),
+            'sold_at' => Local::time($sale->sold_at),
             'receipt_url' => route('admin.sales.receipt', $sale),
         ];
     }

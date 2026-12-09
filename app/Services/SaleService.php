@@ -12,6 +12,7 @@ use App\Models\SaleItem;
 use App\Models\SalePayment;
 use App\Models\SaleRefund;
 use App\Models\Shift;
+use App\Models\StockLevel;
 use App\Models\StoreSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,11 @@ class SaleService
     /**
      * Price a cart without saving anything.
      *
+     * An offline sale arrives with $cart['pins']: the unit price and VAT rate
+     * of each line and the customer-group discount the till used when it had
+     * no connection. Those were charged, so they are used as they are; every
+     * difference from today's catalogue is listed in 'issues' for a manager.
+     *
      * @param  array{items: array<int, array{product_id: int, variant_id?: ?int, quantity: int, discount?: float|string|null}>, cart_discount?: float|string|null}  $cart
      * @return array{lines: array<int, array>, subtotal: int, discount_total: int, tax_total: int, total: int, group_discount: float}
      */
@@ -52,14 +58,25 @@ class SaleService
             throw ValidationException::withMessages(['items' => 'The cart is empty.']);
         }
 
-        $products = Product::with('variants')->whereIn('id', collect($items)->pluck('product_id'))->get()->keyBy('id');
+        $pins = $cart['pins'] ?? null;
+        $issues = [];
+        $products = Product::with('variants')
+            ->when($pins, fn ($q) => $q->withTrashed())
+            ->whereIn('id', collect($items)->pluck('product_id'))->get()->keyBy('id');
         $groupPercent = (float) ($customer?->group?->discount_percent ?? 0);
+        if ($pins && abs((float) $pins['group_percent'] - $groupPercent) > 0.001) {
+            $issues[] = "The customer's group discount was {$pins['group_percent']}% at the till, {$groupPercent}% now.";
+            $groupPercent = (float) $pins['group_percent'];
+        }
 
         $lines = [];
         foreach ($items as $i => $item) {
             $product = $products->get((int) $item['product_id']);
-            if (! $product || $product->status !== 'active') {
+            if (! $product || (! $pins && $product->status !== 'active')) {
                 throw ValidationException::withMessages(["items.{$i}.product_id" => 'This product is not for sale.']);
+            }
+            if ($pins && ($product->trashed() || $product->status !== 'active')) {
+                $issues[] = "{$product->name} is no longer for sale, but was sold offline.";
             }
 
             $variantId = isset($item['variant_id']) && $item['variant_id'] ? (int) $item['variant_id'] : null;
@@ -72,6 +89,22 @@ class SaleService
             }
 
             $unit = self::paisa($variant?->price ?? $product->price);
+            $rate = $settings->taxRate($product->tax_class);
+            if ($pins) {
+                $pin = $pins['lines'][$i] ?? null;
+                if (! $pin) {
+                    throw ValidationException::withMessages(["items.{$i}" => 'The offline sale is missing the price of a line.']);
+                }
+                $charged = self::paisa($pin['unit_price']);
+                if ($charged !== $unit) {
+                    $issues[] = "{$product->name}".($variant ? " ({$variant->name})" : '').' was sold at '.self::taka($charged).' offline; the price is now '.self::taka($unit).'.';
+                }
+                if (abs((float) $pin['tax_rate'] - $rate) > 0.001) {
+                    $issues[] = "VAT on {$product->name} was {$pin['tax_rate']}% offline, {$rate}% now.";
+                }
+                $unit = $charged;
+                $rate = (float) $pin['tax_rate'];
+            }
             $gross = $unit * $quantity;
             $manual = self::paisa($item['discount'] ?? 0);
             if ($manual < 0 || $manual > $gross) {
@@ -89,7 +122,7 @@ class SaleService
                 'gross' => $gross,
                 'discount' => $manual + $group,
                 'base' => $afterManual - $group,
-                'rate' => $settings->taxRate($product->tax_class),
+                'rate' => $rate,
             ];
         }
 
@@ -126,6 +159,7 @@ class SaleService
             'tax_total' => $tax,
             'total' => $subtotal + $tax,
             'group_discount' => $groupPercent,
+            'issues' => $issues,
         ];
     }
 
@@ -155,16 +189,23 @@ class SaleService
      * Ring up a sale: price it, take payment, take the stock, move points and dues.
      * The same client_ref twice returns the first sale, so a double tap is harmless.
      *
+     * An offline sale ($data['offline']: sold_at, pins and the total the till
+     * charged) is recorded as it happened: at its own time, in its shift even if
+     * that has closed since, and even if stock runs below zero (the goods have
+     * left). What differed is kept in sync_issues. A total that still doesn't
+     * match, or points that are no longer there, refuse it instead.
+     *
      * @param  array{client_ref?: ?string, customer_id?: ?int, items: array, cart_discount?: mixed, payments?: array<int, array{method: string, amount: mixed}>, redeem_points?: ?int, notes?: ?string}  $data
      * @param  int  $credit  Paisa already paid by returned goods (an exchange); internal only.
      */
     public static function checkout(array $data, User $cashier, Shift $shift, int $credit = 0): Sale
     {
-        if (! $shift->isOpen()) {
+        $offline = $data['offline'] ?? null;
+        if (! $offline && ! $shift->isOpen()) {
             throw ValidationException::withMessages(['shift' => 'Open a shift before selling.']);
         }
 
-        return DB::transaction(function () use ($data, $cashier, $shift, $credit) {
+        return DB::transaction(function () use ($data, $cashier, $shift, $credit, $offline) {
             $branch = Branch::findOrFail($shift->branch_id);
             // One checkout at a time per store: keeps sale numbers in sequence and
             // makes the client_ref check below safe against a double submit.
@@ -179,8 +220,18 @@ class SaleService
                 ? Customer::with('group')->whereKey($data['customer_id'])->lockForUpdate()->firstOrFail()
                 : null;
             $settings = StoreSetting::current();
-            $priced = self::price($data, $customer, $settings);
+            $priced = self::price($offline ? $data + ['pins' => $offline['pins']] : $data, $customer, $settings);
             $total = $priced['total'];
+            $issues = $priced['issues'];
+
+            if ($offline) {
+                if (self::paisa($offline['total']) !== $total) {
+                    throw ValidationException::withMessages(['total' => 'The till showed '.self::taka(self::paisa($offline['total'])).' but this sale works out at '.self::taka($total).'. Check it and ring it up again.']);
+                }
+                if (! $shift->isOpen()) {
+                    $issues[] = 'Arrived after its shift was closed, so it is not in that shift\'s cash count.';
+                }
+            }
 
             [$tenders, $pointsUsed, $pointsValue, $change, $cashGiven] = self::takePayment($data, $customer, $settings, $total, $credit);
 
@@ -206,7 +257,9 @@ class SaleService
                 'points_value' => self::taka($pointsValue),
                 'status' => 'completed',
                 'notes' => $data['notes'] ?? null,
-                'sold_at' => now(),
+                'sold_at' => $offline['sold_at'] ?? now(),
+                'offline' => (bool) $offline,
+                'synced_at' => $offline ? now() : null,
             ]);
 
             foreach ($priced['lines'] as $i => $line) {
@@ -224,10 +277,18 @@ class SaleService
                 ]);
 
                 StockService::change($line['product']->id, $line['variant']?->id, $branch->id, -$line['quantity'], 'sale', [
-                    'notes' => "Sold on {$sale->sale_number}",
+                    'notes' => "Sold on {$sale->sale_number}".($offline ? ' (offline)' : ''),
                     'user_id' => $cashier->id,
                     'error_key' => "items.{$i}.quantity",
+                    'allow_negative' => (bool) $offline,
                 ]);
+                if ($offline) {
+                    $left = (int) StockLevel::where('product_id', $line['product']->id)->where('branch_id', $branch->id)
+                        ->where('variant_key', $line['variant']?->id ?? 0)->value('quantity');
+                    if ($left < 0) {
+                        $issues[] = "{$line['name']}: stock is now {$left} at {$branch->name}. More was sold offline than the system had; count it.";
+                    }
+                }
             }
 
             foreach ($tenders as $method => $amount) {
@@ -251,6 +312,10 @@ class SaleService
                 if ($due > 0) {
                     $customer->update(['due_balance' => self::taka(self::paisa($customer->due_balance) + $due)]);
                 }
+            }
+
+            if ($issues) {
+                $sale->forceFill(['sync_issues' => array_values(array_unique($issues))])->save();
             }
 
             return $sale->fresh(['items', 'payments']);

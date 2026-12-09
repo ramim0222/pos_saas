@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
 use App\Models\StockLevel;
+use App\Support\ItemCosts;
+use App\Support\Local;
+use App\Support\SaleLines;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -40,17 +44,20 @@ class DashboardController extends Controller
 
         $this->branchIds = $request->user()->accessibleBranchIds();
 
-        $today = CarbonImmutable::today();
+        // The store's own calendar: "today" starts at local midnight (B41).
+        $today = Local::today();
         $yesterday = $today->subDay();
         $monthStart = $today->startOfMonth();
         $lastMonthStart = $monthStart->subMonth();
         // Same number of elapsed days in the previous month, so the comparison is fair.
-        $lastMonthSameDay = $lastMonthStart->addDays(min($today->day, $lastMonthStart->daysInMonth) - 1)->endOfDay();
+        $lastMonthSameDay = $lastMonthStart->addDays(min($today->day, $lastMonthStart->daysInMonth) - 1);
 
-        $todayTotals = $this->totals($today, $today->endOfDay());
-        $yesterdayTotals = $this->totals($yesterday, $yesterday->endOfDay());
-        $monthTotals = $this->totals($monthStart, $today->endOfDay());
+        $todayTotals = $this->totals($today, $today);
+        $yesterdayTotals = $this->totals($yesterday, $yesterday);
+        $monthTotals = $this->totals($monthStart, $today);
         $lastMonthTotals = $this->totals($lastMonthStart, $lastMonthSameDay);
+        $todayProfit = $this->profit($today);
+        $yesterdayProfit = $this->profit($yesterday);
 
         $lowStock = $this->lowStockProducts();
 
@@ -65,6 +72,18 @@ class DashboardController extends Controller
                     'change' => $this->percentChange($todayTotals['revenue'], $yesterdayTotals['revenue']),
                     'changeLabel' => 'vs yesterday',
                     'format' => 'currency',
+                ],
+                [
+                    'id' => 'profit_today',
+                    'label' => 'Gross profit today',
+                    'value' => $todayProfit['profit'],
+                    'change' => $this->percentChange($todayProfit['profit'], $yesterdayProfit['profit']),
+                    'changeLabel' => 'vs yesterday',
+                    'format' => 'currency',
+                    // Lines with no cost price count as pure profit; say so rather than hide it.
+                    'note' => $todayProfit['uncosted_revenue'] > 0
+                        ? Local::money($todayProfit['uncosted_revenue']).' of today\'s sales have no cost price'
+                        : null,
                 ],
                 [
                     'id' => 'transactions_today',
@@ -107,15 +126,17 @@ class DashboardController extends Controller
                     'branch' => $sale->branch?->name,
                     'cashier' => $sale->cashier?->name,
                     'customer' => $sale->customer?->name,
-                    'time' => $sale->sold_at?->diffForHumans(),
+                    'time' => Local::time($sale->sold_at),
+                    'ago' => $sale->sold_at?->diffForHumans(),
                 ]),
             'lowStock' => $lowStock->take(8)->values(),
+            'expiring' => $this->expiringBatches($today),
             'pendingPurchaseOrders' => $pendingPurchaseOrders,
         ]);
     }
 
     /**
-     * Revenue and sale count for completed sales between two moments.
+     * Revenue and sale count for completed sales on whole local days.
      *
      * @return array{revenue: float, count: int}
      */
@@ -123,7 +144,7 @@ class DashboardController extends Controller
     {
         $row = $this->inBranches(Sale::query())
             ->where('status', 'completed')
-            ->whereBetween('sold_at', [$from, $to])
+            ->whereBetween('sold_at', Local::between($from, $to))
             ->selectRaw('coalesce(sum(total - refunded_total), 0) as revenue, count(*) as sales_count')
             ->first();
 
@@ -131,6 +152,48 @@ class DashboardController extends Controller
             'revenue' => round((float) $row->revenue, 2),
             'count' => (int) $row->sales_count,
         ];
+    }
+
+    /**
+     * Gross profit on one local day: kept line revenue (excluding tax) less cost.
+     *
+     * @return array{revenue: float, cogs: float, profit: float, uncosted_revenue: float}
+     */
+    private function profit(CarbonImmutable $day): array
+    {
+        $sales = $this->inBranches(Sale::query())
+            ->where('status', 'completed')
+            ->whereBetween('sold_at', Local::between($day, $day))
+            ->with('items:id,sale_id,product_id,variant_id,quantity,refunded_quantity,line_total,tax,unit_cost')
+            ->get(['id']);
+
+        return SaleLines::profit(SaleLines::kept($sales), new ItemCosts);
+    }
+
+    /**
+     * Batches with stock left that expire within 30 days, or already have.
+     */
+    private function expiringBatches(CarbonImmutable $today): array
+    {
+        return $this->inBranches(ProductBatch::query())
+            ->where('quantity', '>', 0)
+            ->whereNotNull('expiry_date')
+            ->whereDate('expiry_date', '<=', $today->addDays(30)->toDateString())
+            ->whereHas('product')
+            ->with(['product:id,name,sku', 'variant:id,name', 'branch:id,name'])
+            ->orderBy('expiry_date')
+            ->limit(8)
+            ->get()
+            ->map(fn (ProductBatch $batch) => [
+                'id' => $batch->id,
+                'name' => $batch->product->name.($batch->variant ? ' — '.$batch->variant->name : ''),
+                'batch_number' => $batch->batch_number,
+                'branch' => $batch->branch?->name,
+                'quantity' => (int) $batch->quantity,
+                'expiry_date' => Local::date($batch->expiry_date, true),
+                'days_left' => (int) $today->diffInDays($batch->expiry_date, false),
+            ])
+            ->all();
     }
 
     private function percentChange(float $current, float $previous): float
@@ -151,9 +214,9 @@ class DashboardController extends Controller
 
         $byDay = $this->inBranches(Sale::query())
             ->where('status', 'completed')
-            ->whereBetween('sold_at', [$from, $today->endOfDay()])
+            ->whereBetween('sold_at', Local::between($from, $today))
             ->get(['sold_at', 'total', 'refunded_total'])
-            ->groupBy(fn (Sale $sale) => $sale->sold_at->toDateString())
+            ->groupBy(fn (Sale $sale) => Local::dateOf($sale->sold_at))
             ->map(fn ($sales) => (float) $sales->sum(fn (Sale $s) => $s->netTotal()));
 
         $series = [];

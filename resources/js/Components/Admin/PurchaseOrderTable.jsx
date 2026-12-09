@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { Eye, PackageCheck, Send, Trash2, XCircle } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
+import { money } from "@/lib/locale";
 
 export default function PurchaseOrderTable({ orders, onView, onSend, onReceive, onCancel, onDelete }) {
     const rootRef = useRef(null);
@@ -58,7 +59,7 @@ export default function PurchaseOrderTable({ orders, onView, onSend, onReceive, 
                             <td className="px-4 py-3 text-sm text-front-muted">{po.order_date}</td>
                             <td className="px-4 py-3 text-sm text-front-muted">{po.expected_delivery ?? "—"}</td>
                             <td className="px-4 py-3 text-sm font-medium text-front-ink/90 tabular-figures">
-                                ৳ {po.total_amount.toLocaleString("en-US")}
+                                {money(po.total_amount)}
                             </td>
                             <td className="px-4 py-3">
                                 <StatusBadge status={po.status} />

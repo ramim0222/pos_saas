@@ -6,6 +6,10 @@
 
         <title inertia>{{ config('app.name', 'Dokan') }}</title>
         <meta name="description" content="Dokan: point of sale and inventory for shops in Bangladesh, with bKash billing.">
+        <meta name="theme-color" content="#1c1712">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">

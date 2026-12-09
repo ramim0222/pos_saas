@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Clock, UserCog } from "lucide-react";
+import { UserCog } from "lucide-react";
+import { currencySymbol, money } from "@/lib/locale";
 
 function CashierTooltip({ active, payload, label }) {
     if (!active || !payload?.length) return null;
@@ -10,7 +11,7 @@ function CashierTooltip({ active, payload, label }) {
         <div className="rounded-lg border border-front-line bg-front-surface px-3.5 py-2.5 shadow-lg">
             <p className="text-xs text-front-muted">{label}</p>
             <p className="mt-0.5 font-display text-sm font-medium tabular-figures text-front-ink">
-                ৳ {payload[0].value.toLocaleString("en-US")}
+                {money(payload[0].value)}
             </p>
         </div>
     );
@@ -59,7 +60,7 @@ export default function CashierPerformanceReport({ cashierPerformance }) {
                                 tick={{ fill: "var(--color-front-muted)", fontSize: 11 }}
                                 axisLine={false}
                                 tickLine={false}
-                                tickFormatter={(v) => `৳${Math.round(v / 1000)}k`}
+                                tickFormatter={(v) => `${currencySymbol()}${Math.round(v / 1000)}k`}
                                 width={48}
                             />
                             <Tooltip content={<CashierTooltip />} cursor={{ fill: "var(--color-front-line)", opacity: 0.3 }} />
@@ -77,8 +78,9 @@ export default function CashierPerformanceReport({ cashierPerformance }) {
                             <th scope="col" className="px-4 py-3">Transactions</th>
                             <th scope="col" className="px-4 py-3">Total sales</th>
                             <th scope="col" className="px-4 py-3">Avg. order value</th>
+                            <th scope="col" className="px-4 py-3">Items per sale</th>
+                            <th scope="col" className="px-4 py-3">Discounts given</th>
                             <th scope="col" className="px-4 py-3">Refunds</th>
-                            <th scope="col" className="px-4 py-3">Avg. service time</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -92,18 +94,14 @@ export default function CashierPerformanceReport({ cashierPerformance }) {
                                 </td>
                                 <td className="px-4 py-3 text-sm tabular-figures text-front-ink/85">{row.transactions}</td>
                                 <td className="px-4 py-3 text-sm font-medium tabular-figures text-front-ink/90">
-                                    ৳ {row.total_sales.toLocaleString("en-US")}
+                                    {money(row.total_sales)}
                                 </td>
                                 <td className="px-4 py-3 text-sm tabular-figures text-front-ink/85">
-                                    ৳ {row.average_order_value.toLocaleString("en-US")}
+                                    {money(row.average_order_value)}
                                 </td>
+                                <td className="px-4 py-3 text-sm tabular-figures text-front-ink/85">{row.items_per_sale}</td>
+                                <td className="px-4 py-3 text-sm tabular-figures text-front-ink/85">{money(row.discounts)}</td>
                                 <td className="px-4 py-3 text-sm tabular-figures text-front-muted">{row.refunds}</td>
-                                <td className="px-4 py-3 text-sm tabular-figures text-front-muted">
-                                    <span className="flex items-center gap-1.5">
-                                        <Clock size={13} />
-                                        {row.avg_service_minutes} min
-                                    </span>
-                                </td>
                             </tr>
                         ))}
                     </tbody>

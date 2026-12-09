@@ -8,6 +8,7 @@ use App\Models\StoreSetting;
 use App\Services\ShiftService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
+use App\Support\Local;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,8 +28,8 @@ class ShiftController extends Controller
                 'id' => $shift->id,
                 'branch' => $shift->branch?->name,
                 'user' => $shift->user?->name,
-                'opened_at' => $shift->opened_at->format('d M, g:i A'),
-                'closed_at' => $shift->closed_at?->format('d M, g:i A'),
+                'opened_at' => Local::at($shift->opened_at)->format('d M, g:i A'),
+                'closed_at' => Local::at($shift->closed_at)?->format('d M, g:i A'),
                 'closed_by' => $shift->closer?->name,
                 'opening_float' => (float) $shift->opening_float,
                 'expected_cash' => $shift->isOpen() ? ShiftService::summary($shift)['expected_cash'] : (float) $shift->expected_cash,
@@ -51,8 +52,8 @@ class ShiftController extends Controller
                 'id' => $shift->id,
                 'branch' => $shift->branch?->name,
                 'user' => $shift->user?->name,
-                'opened_at' => $shift->opened_at->format('d M Y, g:i A'),
-                'closed_at' => $shift->closed_at?->format('d M Y, g:i A'),
+                'opened_at' => Local::dateTime($shift->opened_at),
+                'closed_at' => Local::dateTime($shift->closed_at),
                 'closed_by' => $shift->closer?->name,
                 'counted_cash' => $shift->counted_cash !== null ? (float) $shift->counted_cash : null,
                 'difference' => $shift->difference !== null ? (float) $shift->difference : null,
@@ -63,7 +64,7 @@ class ShiftController extends Controller
                     'amount' => (float) $m->amount,
                     'reason' => $m->reason,
                     'user' => $m->user?->name,
-                    'at' => $m->created_at->format('g:i A'),
+                    'at' => Local::time($m->created_at),
                 ]),
             ],
             'store' => ['name' => $settings->store_name, 'currency' => $settings->currency_symbol ?: '৳'],

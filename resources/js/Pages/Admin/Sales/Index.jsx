@@ -8,8 +8,9 @@ import StatCard from "@/Components/Admin/StatCard";
 import SalesTable from "@/Components/Admin/SalesTable";
 import SaleDetailPanel from "@/Components/Admin/SaleDetailPanel";
 import RefundVoidModal from "@/Components/Admin/RefundVoidModal";
+import Pagination from "@/Components/Admin/Pagination";
 
-export default function Index({ filters, branches, cashiers, summary, sales }) {
+export default function Index({ filters, branches, cashiers, summary, sales, pagination }) {
     const can = useCan();
     const [search, setSearch] = useState(filters.search ?? "");
     const [detailSale, setDetailSale] = useState(null);
@@ -54,7 +55,7 @@ export default function Index({ filters, branches, cashiers, summary, sales }) {
         <AdminLayout title="Sales" topbarTitle="Sales" topbarSubtitle="All POS transactions across your branches">
             <div className="space-y-6">
                 <SalesPageHeader
-                    total={sales.length}
+                    total={pagination?.total ?? sales.length}
                     filters={filters}
                     onFilterChange={applyFilters}
                     branches={branches}
@@ -72,6 +73,7 @@ export default function Index({ filters, branches, cashiers, summary, sales }) {
                 </div>
 
                 <SalesTable sales={sales} onView={openDetail} />
+                <Pagination meta={pagination} noun="sales" />
             </div>
 
             <SaleDetailPanel

@@ -3,6 +3,7 @@ import { Head, Link } from "@inertiajs/react";
 import { ArrowLeft, Printer } from "lucide-react";
 
 import { code128Modules } from "@/lib/code128";
+import { currencySymbol } from "@/lib/locale";
 
 const SIZES = {
     small: { label: "Small (38 × 25 mm)", width: "38mm", height: "25mm", barHeight: 34, name: "text-[8px]", price: "text-[10px]" },
@@ -139,7 +140,7 @@ export default function Labels({ labels }) {
                             </div>
                             <div className="flex items-baseline justify-between gap-1">
                                 <span className="font-mono text-[7px]">{l.code}</span>
-                                {showPrice && <span className={`${spec.price} font-semibold`}>৳ {l.price.toLocaleString("en-IN")}</span>}
+                                {showPrice && <span className={`${spec.price} font-semibold`}>{currencySymbol()} {l.price.toLocaleString("en-IN")}</span>}
                             </div>
                         </div>
                     ))}

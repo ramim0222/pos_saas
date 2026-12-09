@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Local;
 use App\Models\Concerns\BelongsToStore;
 use App\Support\Plans;
 use Carbon\CarbonInterface;
@@ -62,9 +63,9 @@ class Subscription extends Model
             'billing_cycle' => 'monthly',
             'amount' => Plans::price(Plans::TRIAL_PLAN, 'monthly') ?? 0,
             'status' => 'trial',
-            'current_period_start' => today(),
-            'current_period_end' => today()->addDays(Plans::TRIAL_DAYS),
-            'trial_ends_at' => today()->addDays(Plans::TRIAL_DAYS),
+            'current_period_start' => Local::businessToday(),
+            'current_period_end' => Local::businessToday()->addDays(Plans::TRIAL_DAYS),
+            'trial_ends_at' => Local::businessToday()->addDays(Plans::TRIAL_DAYS),
         ]);
     }
 
@@ -97,7 +98,7 @@ class Subscription extends Model
      */
     public function statusOn(?CarbonInterface $today = null): array
     {
-        $today = Carbon::instance($today ?? today())->startOfDay();
+        $today = Carbon::instance($today ?? Local::businessToday())->startOfDay();
         $status = $this->status;
         $graceEndsAt = $this->grace_ends_at;
 
@@ -155,7 +156,7 @@ class Subscription extends Model
     /** Days until the period (trial or paid) or the grace period ends. */
     public function daysLeft(?CarbonInterface $today = null): ?int
     {
-        $today = Carbon::instance($today ?? today())->startOfDay();
+        $today = Carbon::instance($today ?? Local::businessToday())->startOfDay();
         $until = match ($this->status) {
             'trial', 'active' => $this->current_period_end,
             'grace' => $this->grace_ends_at,

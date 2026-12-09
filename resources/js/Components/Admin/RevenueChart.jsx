@@ -11,6 +11,7 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
+import { currencySymbol, money } from "@/lib/locale";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,7 +21,7 @@ function CustomTooltip({ active, payload, label }) {
         <div className="rounded-lg border border-front-line bg-front-surface px-3.5 py-2.5 shadow-lg">
             <p className="text-xs text-front-muted">{label}</p>
             <p className="mt-0.5 font-display text-sm font-medium tabular-figures text-front-ink">
-                ৳ {payload[0].value.toLocaleString("en-US")}
+                {money(payload[0].value)}
             </p>
         </div>
     );
@@ -102,7 +103,7 @@ export default function RevenueChart({ series, title = "Revenue trend", subtitle
                             tick={{ fill: "var(--color-front-muted)", fontSize: 11 }}
                             axisLine={false}
                             tickLine={false}
-                            tickFormatter={(v) => `৳${Math.round(v / 1000)}k`}
+                            tickFormatter={(v) => `${currencySymbol()}${Math.round(v / 1000)}k`}
                             width={52}
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{ stroke: "var(--color-front-line)" }} />

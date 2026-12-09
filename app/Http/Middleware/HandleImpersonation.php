@@ -17,6 +17,8 @@ class HandleImpersonation
     /** Writes that stay with the real owner. */
     private const BLOCKED = [
         'profile.update',
+        // The owner's own language choice is theirs to make.
+        'profile.language',
         'profile.destroy',
         'password.update',
         'admin.billing.pay-now',

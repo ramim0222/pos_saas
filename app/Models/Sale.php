@@ -14,6 +14,8 @@ class Sale extends Model
     protected $fillable = [
         'sale_number',
         'client_ref',
+        'offline',
+        'synced_at',
         'branch_id',
         'cashier_id',
         'shift_id',
@@ -41,6 +43,9 @@ class Sale extends Model
     protected function casts(): array
     {
         return [
+            'offline' => 'boolean',
+            'synced_at' => 'datetime',
+            'sync_issues' => 'array',
             'subtotal' => 'decimal:2',
             'discount_total' => 'decimal:2',
             'tax_total' => 'decimal:2',

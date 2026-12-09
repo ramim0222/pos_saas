@@ -14,6 +14,7 @@ use App\Services\StockService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\StoreRule;
+use App\Support\Local;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -104,7 +105,7 @@ class InventoryController extends Controller
                 'reason' => $m->reason,
                 'notes' => $m->notes,
                 'user' => $m->user?->name ?? 'System',
-                'created_at' => $m->created_at->format('d M, g:i A'),
+                'created_at' => Local::at($m->created_at)->format('d M, g:i A'),
             ]);
 
         $stockLevels = BranchAccess::apply(StockLevel::query())
@@ -127,7 +128,7 @@ class InventoryController extends Controller
                 'branch' => $b->branch?->name,
                 'batch_number' => $b->batch_number,
                 'quantity' => $b->quantity,
-                'expiry_date' => $b->expiry_date?->format('d M Y'),
+                'expiry_date' => Local::date($b->expiry_date, true),
                 'days_until_expiry' => $b->days_until_expiry,
             ]);
 
@@ -145,7 +146,7 @@ class InventoryController extends Controller
                 'to' => $r->toBranch?->name,
                 'status' => $r->status,
                 'requested_by' => $r->requester?->name,
-                'created_at' => $r->created_at->format('d M, g:i A'),
+                'created_at' => Local::at($r->created_at)->format('d M, g:i A'),
             ]);
 
         return Inertia::render('Admin/Inventory/Index', [
@@ -163,7 +164,7 @@ class InventoryController extends Controller
                     'user' => $c->user?->name ?? 'System',
                     'lines' => $c->items_count,
                     'changed' => $c->changed_count,
-                    'created_at' => $c->created_at->format('d M, g:i A'),
+                    'created_at' => Local::at($c->created_at)->format('d M, g:i A'),
                 ]),
             'selectedBranch' => $branchId,
             'summary' => $summary,

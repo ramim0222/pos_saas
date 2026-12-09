@@ -5,6 +5,7 @@ import { Eye } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import { METHOD_LABELS } from "@/lib/money";
+import { money } from "@/lib/locale";
 
 
 export default function SalesTable({ sales, onView }) {
@@ -57,6 +58,14 @@ export default function SalesTable({ sales, onView }) {
                                 >
                                     {sale.sale_number}
                                 </button>
+                                {sale.offline && (
+                                    <span
+                                        title={sale.sync_issues.length ? "Sold offline; needs a look" : "Sold offline"}
+                                        className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-medium ${sale.sync_issues.length ? "bg-amber-400/20 text-amber-300" : "bg-front-surface-2 text-front-muted"}`}
+                                    >
+                                        {sale.sync_issues.length ? "Offline · check" : "Offline"}
+                                    </span>
+                                )}
                             </td>
                             <td className="px-4 py-3 text-sm text-front-muted">{sale.sold_at}</td>
                             <td className="px-4 py-3 text-sm text-front-muted">{sale.branch}</td>
@@ -64,7 +73,7 @@ export default function SalesTable({ sales, onView }) {
                             <td className="px-4 py-3 text-sm text-front-muted">{sale.customer?.name ?? "Walk-in"}</td>
                             <td className="px-4 py-3 text-sm text-front-ink/85 tabular-figures">{sale.items_count}</td>
                             <td className="px-4 py-3 text-sm font-medium text-front-ink/90 tabular-figures">
-                                ৳ {sale.total.toLocaleString("en-US")}
+                                {money(sale.total)}
                             </td>
                             <td className="px-4 py-3 text-sm text-front-muted">
                                 {sale.payment_methods.map((m) => METHOD_LABELS[m] ?? m).join(" + ") || "—"}

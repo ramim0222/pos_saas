@@ -246,7 +246,8 @@ test('signing up creates the store, its first branch, a trial and settings', fun
         $subscription = Subscription::firstOrFail();
         expect($subscription->status)->toBe('trial');
         expect($subscription->plan)->toBe('Starter');
-        expect($subscription->trial_ends_at->toDateString())->toBe(now()->addDays(14)->toDateString());
+        // Billing counts days in Dokan's business timezone, not the server's UTC day.
+        expect($subscription->trial_ends_at->toDateString())->toBe(\App\Support\Local::businessToday()->addDays(14)->toDateString());
 
         expect(StoreSetting::value('store_name'))->toBe('Salma Fashion');
     });

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
+import { t } from "@/lib/i18n";
+
 /** A centred dialog for the till. Esc closes it; it focuses its first field on open. */
 export default function PosDialog({ title, subtitle, onClose, children, footer, width = "max-w-lg" }) {
     const panelRef = useRef(null);
@@ -34,7 +36,7 @@ export default function PosDialog({ title, subtitle, onClose, children, footer, 
                         type="button"
                         data-close
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t("Close")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -65,8 +67,8 @@ export function errorMessage(error) {
         const first = Object.values(errors)[0];
         return Array.isArray(first) ? first[0] : String(first);
     }
-    if (error?.response?.status === 419) return "Your session expired. Reload the page.";
-    return error?.response?.data?.message || "Something went wrong. Try again.";
+    if (error?.response?.status === 419) return t("Your session expired. Reload the page.");
+    return error?.response?.data?.message || t("Something went wrong. Try again.");
 }
 
 /** A fresh id for each checkout, so a double submit is recognised as the same sale. */

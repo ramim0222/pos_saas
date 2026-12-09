@@ -9,8 +9,9 @@ import ProfitLossReport from "@/Components/Admin/ProfitLossReport";
 import ProductPerformanceReport from "@/Components/Admin/ProductPerformanceReport";
 import CashierPerformanceReport from "@/Components/Admin/CashierPerformanceReport";
 import StockValuationReport from "@/Components/Admin/StockValuationReport";
+import VatReport from "@/Components/Admin/VatReport";
 
-export default function Index({ filters, branches, overview, profitLoss, productPerformance, cashierPerformance, stockValuation }) {
+export default function Index({ filters, branches, overview, profitLoss, productPerformance, cashierPerformance, vat, stockValuation }) {
     const [tab, setTab] = useState("overview");
     const [activePreset, setActivePreset] = useState("month");
 
@@ -30,8 +31,8 @@ export default function Index({ filters, branches, overview, profitLoss, product
         if (range) applyFilters(range);
     };
 
-    const exportCsv = () => {
-        const params = new URLSearchParams(filters).toString();
+    const exportCsv = (report) => {
+        const params = new URLSearchParams(report ? { ...filters, report } : filters).toString();
         window.location.href = `${route("admin.reports.export")}?${params}`;
     };
 
@@ -45,7 +46,7 @@ export default function Index({ filters, branches, overview, profitLoss, product
                     onDateChange={applyFilters}
                     branches={branches}
                     onBranchChange={(branch) => applyFilters({ branch })}
-                    onExport={exportCsv}
+                    onExport={() => exportCsv()}
                 />
 
                 <ReportTabs active={tab} onChange={setTab}>
@@ -53,6 +54,7 @@ export default function Index({ filters, branches, overview, profitLoss, product
                     {tab === "profit-loss" && <ProfitLossReport profitLoss={profitLoss} />}
                     {tab === "products" && <ProductPerformanceReport productPerformance={productPerformance} />}
                     {tab === "cashiers" && <CashierPerformanceReport cashierPerformance={cashierPerformance} />}
+                    {tab === "vat" && <VatReport vat={vat} onExport={() => exportCsv("vat")} />}
                     {tab === "stock" && <StockValuationReport stockValuation={stockValuation} />}
                 </ReportTabs>
             </div>

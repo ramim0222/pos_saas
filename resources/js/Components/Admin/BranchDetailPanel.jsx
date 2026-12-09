@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { ArrowUpRight, Boxes, ReceiptText, Users, X } from "lucide-react";
+import { money } from "@/lib/locale";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -12,7 +13,7 @@ function TrendTooltip({ active, payload, label }) {
     return (
         <div className="rounded-lg border border-front-line bg-front-surface px-3 py-2 shadow-lg">
             <p className="text-xs text-front-muted">{label}</p>
-            <p className="text-sm font-medium tabular-figures text-front-ink">৳ {payload[0].value.toLocaleString("en-US")}</p>
+            <p className="text-sm font-medium tabular-figures text-front-ink">{money(payload[0].value)}</p>
         </div>
     );
 }
@@ -68,13 +69,13 @@ export default function BranchDetailPanel({ open, onClose, branch }) {
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
                             <p className="text-xs text-front-muted uppercase">Today's sales</p>
                             <p className="mt-1 font-display text-lg font-semibold tabular-figures text-front-ink">
-                                ৳ {branch.today_sales.toLocaleString("en-US")}
+                                {money(branch.today_sales)}
                             </p>
                         </div>
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
                             <p className="text-xs text-front-muted uppercase">Stock value</p>
                             <p className="mt-1 font-display text-lg font-semibold tabular-figures text-front-ink">
-                                ৳ {branch.stock_value.toLocaleString("en-US")}
+                                {money(branch.stock_value)}
                             </p>
                         </div>
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">

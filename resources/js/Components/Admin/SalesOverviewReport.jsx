@@ -16,6 +16,7 @@ import {
 } from "recharts";
 
 import StatCard from "@/Components/Admin/StatCard";
+import { currencySymbol, money } from "@/lib/locale";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,7 +26,7 @@ function RevenueTooltip({ active, payload, label }) {
         <div className="rounded-lg border border-front-line bg-front-surface px-3.5 py-2.5 shadow-lg">
             <p className="text-xs text-front-muted">{label}</p>
             <p className="mt-0.5 font-display text-sm font-medium tabular-figures text-front-ink">
-                ৳ {payload[0].value.toLocaleString("en-US")}
+                {money(payload[0].value)}
             </p>
         </div>
     );
@@ -38,7 +39,7 @@ function ComboTooltip({ active, payload, label }) {
             <p className="text-xs text-front-muted">{label}</p>
             {payload.map((p) => (
                 <p key={p.dataKey} className="mt-0.5 text-sm font-medium tabular-figures text-front-ink">
-                    {p.dataKey === "transactions" ? p.value : `৳ ${p.value.toLocaleString("en-US")}`}
+                    {p.dataKey === "transactions" ? p.value : money(p.value)}
                     <span className="ml-1 text-xs font-normal text-front-muted">
                         {p.dataKey === "transactions" ? "transactions" : "AOV"}
                     </span>
@@ -97,7 +98,7 @@ export default function SalesOverviewReport({ overview }) {
                                 tick={{ fill: "var(--color-front-muted)", fontSize: 11 }}
                                 axisLine={false}
                                 tickLine={false}
-                                tickFormatter={(v) => `৳${Math.round(v / 1000)}k`}
+                                tickFormatter={(v) => `${currencySymbol()}${Math.round(v / 1000)}k`}
                                 width={52}
                             />
                             <Tooltip content={<RevenueTooltip />} cursor={{ stroke: "var(--color-front-line)" }} />
@@ -142,7 +143,7 @@ export default function SalesOverviewReport({ overview }) {
                                 tick={{ fill: "var(--color-front-muted)", fontSize: 11 }}
                                 axisLine={false}
                                 tickLine={false}
-                                tickFormatter={(v) => `৳${Math.round(v / 1000)}k`}
+                                tickFormatter={(v) => `${currencySymbol()}${Math.round(v / 1000)}k`}
                                 width={48}
                             />
                             <Tooltip content={<ComboTooltip />} cursor={{ fill: "var(--color-front-line)", opacity: 0.3 }} />

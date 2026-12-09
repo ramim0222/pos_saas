@@ -13,6 +13,7 @@ import {
 } from "recharts";
 
 import StatCard from "@/Components/Admin/StatCard";
+import { currencySymbol, money } from "@/lib/locale";
 
 function PLTooltip({ active, payload, label }) {
     if (!active || !payload?.length) return null;
@@ -22,7 +23,7 @@ function PLTooltip({ active, payload, label }) {
             {payload.map((p) => (
                 <p key={p.dataKey} className="mt-0.5 flex items-center gap-1.5 text-sm font-medium tabular-figures text-front-ink">
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />
-                    ৳ {p.value.toLocaleString("en-US")}
+                    {money(p.value)}
                     <span className="text-xs font-normal text-front-muted capitalize">{p.dataKey}</span>
                 </p>
             ))}
@@ -51,7 +52,7 @@ export default function ProfitLossReport({ profitLoss }) {
 
             {profitLoss.uncosted_revenue > 0 && (
                 <p className="rounded-xl border border-front-line bg-front-surface px-4 py-3 text-sm text-front-muted">
-                    ৳ {profitLoss.uncosted_revenue.toLocaleString("en-US")} of revenue came from items with no cost price, so it has no
+                    {money(profitLoss.uncosted_revenue)} of revenue came from items with no cost price, so it has no
                     cost of goods and is counted as full profit. Add cost prices to those products for an accurate margin.
                 </p>
             )}
@@ -74,7 +75,7 @@ export default function ProfitLossReport({ profitLoss }) {
                                 tick={{ fill: "var(--color-front-muted)", fontSize: 11 }}
                                 axisLine={false}
                                 tickLine={false}
-                                tickFormatter={(v) => `৳${Math.round(v / 1000)}k`}
+                                tickFormatter={(v) => `${currencySymbol()}${Math.round(v / 1000)}k`}
                                 width={52}
                             />
                             <Tooltip content={<PLTooltip />} cursor={{ fill: "var(--color-front-line)", opacity: 0.3 }} />
@@ -104,9 +105,9 @@ export default function ProfitLossReport({ profitLoss }) {
                             {profitLoss.breakdown.map((row) => (
                                 <tr key={row.category} className="border-b border-front-line last:border-b-0">
                                     <td className="px-4 py-3 text-sm text-front-ink/90">{row.category}</td>
-                                    <td className="px-4 py-3 text-sm tabular-figures text-front-ink/85">৳ {row.revenue.toLocaleString("en-US")}</td>
-                                    <td className="px-4 py-3 text-sm tabular-figures text-front-muted">৳ {row.cogs.toLocaleString("en-US")}</td>
-                                    <td className="px-4 py-3 text-sm font-medium tabular-figures text-front-green">৳ {row.profit.toLocaleString("en-US")}</td>
+                                    <td className="px-4 py-3 text-sm tabular-figures text-front-ink/85">{money(row.revenue)}</td>
+                                    <td className="px-4 py-3 text-sm tabular-figures text-front-muted">{money(row.cogs)}</td>
+                                    <td className="px-4 py-3 text-sm font-medium tabular-figures text-front-green">{money(row.profit)}</td>
                                     <td className="px-4 py-3 text-sm tabular-figures text-front-ink/85">{row.margin}%</td>
                                 </tr>
                             ))}

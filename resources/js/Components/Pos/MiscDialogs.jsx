@@ -2,12 +2,13 @@ import { useEffect, useRef } from "react";
 import { CheckCircle2, Play, Printer, Trash2 } from "lucide-react";
 
 import PosDialog, { ghostButton, primaryButton } from "@/Components/Pos/PosDialog";
+import { t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 
 /** Pick which variant of a product to add. */
 export function VariantDialog({ product, symbol, inCart, onPick, onClose }) {
     return (
-        <PosDialog title={product.name} subtitle="Pick a variant" onClose={onClose}>
+        <PosDialog title={product.name} subtitle={t("Pick a variant")} onClose={onClose}>
             <div className="grid grid-cols-2 gap-2">
                 {product.variants.map((v) => {
                     const left = v.stock - (inCart[`${product.id}:${v.id}`] ?? 0);
@@ -36,9 +37,9 @@ export function VariantDialog({ product, symbol, inCart, onPick, onClose }) {
 /** Carts parked for later at this branch. */
 export function HeldDialog({ held, onResume, onDiscard, onClose }) {
     return (
-        <PosDialog title="Held carts" subtitle="Resume a parked cart. The current cart must be empty or held first." onClose={onClose}>
+        <PosDialog title={t("Held carts")} subtitle={t("Resume a parked cart. The current cart must be empty or held first.")} onClose={onClose}>
             {held.length === 0 ? (
-                <p className="py-6 text-center text-sm text-front-muted">No held carts.</p>
+                <p className="py-6 text-center text-sm text-front-muted">{t("No held carts.")}</p>
             ) : (
                 <ul className="divide-y divide-front-line rounded-xl border border-front-line">
                     {held.map((h) => (
@@ -50,11 +51,11 @@ export function HeldDialog({ held, onResume, onDiscard, onClose }) {
                                 </p>
                             </div>
                             <div className="flex gap-2">
-                                <button type="button" onClick={() => onDiscard(h)} aria-label="Discard held cart" className="rounded-lg p-2 text-front-muted hover:bg-red-400/10 hover:text-red-400">
+                                <button type="button" onClick={() => onDiscard(h)} aria-label={t("Discard held cart")} className="rounded-lg p-2 text-front-muted hover:bg-red-400/10 hover:text-red-400">
                                     <Trash2 size={15} />
                                 </button>
                                 <button type="button" onClick={() => onResume(h)} className={`${primaryButton} flex items-center gap-1.5`}>
-                                    <Play size={13} /> Resume
+                                    <Play size={13} /> {t("Resume")}
                                 </button>
                             </div>
                         </li>
@@ -66,7 +67,7 @@ export function HeldDialog({ held, onResume, onDiscard, onClose }) {
 }
 
 /** Sale done: show the change in big type, print, then start the next sale. */
-export function SaleDoneDialog({ sale, symbol, autoPrint, onAutoPrintChange, onNext }) {
+export function SaleDoneDialog({ sale, symbol, autoPrint, onAutoPrintChange, onNext, onPrintOffline }) {
     const nextRef = useRef(null);
     useEffect(() => {
         nextRef.current?.focus();
@@ -74,34 +75,45 @@ export function SaleDoneDialog({ sale, symbol, autoPrint, onAutoPrintChange, onN
 
     return (
         <PosDialog
-            title={`Sale ${sale.sale_number} complete`}
+            title={sale.offline ? t("Sale saved offline") : t("Sale {number} complete", { number: sale.sale_number })}
             onClose={onNext}
             footer={
                 <>
-                    <a href={`${sale.receipt_url}?print=1`} target="_blank" rel="noreferrer" className={`${ghostButton} flex items-center gap-1.5`}>
-                        <Printer size={14} /> Print receipt
-                    </a>
+                    {sale.offline ? (
+                        <button type="button" onClick={onPrintOffline} className={`${ghostButton} flex items-center gap-1.5`}>
+                            <Printer size={14} /> {t("Print receipt")}
+                        </button>
+                    ) : (
+                        <a href={`${sale.receipt_url}?print=1`} target="_blank" rel="noreferrer" className={`${ghostButton} flex items-center gap-1.5`}>
+                            <Printer size={14} /> {t("Print receipt")}
+                        </a>
+                    )}
                     <button ref={nextRef} type="button" onClick={onNext} className={primaryButton}>
-                        New sale (Enter)
+                        {t("New sale (Enter)")}
                     </button>
                 </>
             }
         >
             <div className="py-4 text-center">
                 <CheckCircle2 size={40} className="mx-auto text-front-green" />
-                <p className="mt-3 text-sm text-front-muted">Total {formatMoney(sale.total, symbol)}</p>
+                {sale.offline && (
+                    <p className="mx-auto mt-3 max-w-sm rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-300">
+                        {t("Saved on this device. It will be sent and given an invoice number when the connection is back.")}
+                    </p>
+                )}
+                <p className="mt-3 text-sm text-front-muted">{t("Total {amount}", { amount: formatMoney(sale.total, symbol) })}</p>
                 {sale.change_due > 0 ? (
                     <>
-                        <p className="mt-4 text-sm text-front-muted">Change to give</p>
+                        <p className="mt-4 text-sm text-front-muted">{t("Change to give")}</p>
                         <p className="font-display text-5xl font-semibold text-front-ink tabular-nums">{formatMoney(sale.change_due, symbol)}</p>
                     </>
                 ) : (
-                    <p className="mt-4 font-display text-2xl text-front-ink">No change due</p>
+                    <p className="mt-4 font-display text-2xl text-front-ink">{t("No change due")}</p>
                 )}
-                {sale.points_earned > 0 && <p className="mt-3 text-sm text-front-green">Customer earned {sale.points_earned} points</p>}
+                {sale.points_earned > 0 && <p className="mt-3 text-sm text-front-green">{t("Customer earned {count} points", { count: sale.points_earned })}</p>}
                 <label className="mt-6 inline-flex items-center gap-2 text-xs text-front-muted">
                     <input type="checkbox" checked={autoPrint} onChange={(e) => onAutoPrintChange(e.target.checked)} />
-                    Open the receipt automatically after each sale
+                    {t("Open the receipt automatically after each sale")}
                 </label>
             </div>
         </PosDialog>

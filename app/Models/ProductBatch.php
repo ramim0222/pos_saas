@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToStore;
+use App\Support\Local;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -48,6 +49,6 @@ class ProductBatch extends Model
             return null;
         }
 
-        return (int) now()->startOfDay()->diffInDays($this->expiry_date, false);
+        return (int) Local::today()->diffInDays($this->expiry_date, false);
     }
 }

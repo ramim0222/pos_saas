@@ -2,6 +2,7 @@
 
 namespace App\Platform;
 
+use App\Support\Local;
 use App\Models\Subscription;
 
 /**
@@ -16,7 +17,7 @@ class Subscriptions
      */
     public static function catchUp(): void
     {
-        $today = today();
+        $today = Local::businessToday();
 
         Subscription::acrossStores()
             ->where(fn ($q) => $q

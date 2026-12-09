@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { Building2 } from "lucide-react";
 
 import StatCard from "@/Components/Admin/StatCard";
+import { currencySymbol, money } from "@/lib/locale";
 
 const PALETTE = [
     "var(--color-front-accent)",
@@ -21,7 +22,7 @@ function ValueTooltip({ active, payload, label }) {
         <div className="rounded-lg border border-front-line bg-front-surface px-3.5 py-2.5 shadow-lg">
             <p className="text-xs text-front-muted">{label}</p>
             <p className="mt-0.5 font-display text-sm font-medium tabular-figures text-front-ink">
-                ৳ {payload[0].value.toLocaleString("en-US")}
+                {money(payload[0].value)}
             </p>
         </div>
     );
@@ -63,7 +64,7 @@ export default function StockValuationReport({ stockValuation }) {
                                 tick={{ fill: "var(--color-front-muted)", fontSize: 11 }}
                                 axisLine={false}
                                 tickLine={false}
-                                tickFormatter={(v) => `৳${Math.round(v / 1000)}k`}
+                                tickFormatter={(v) => `${currencySymbol()}${Math.round(v / 1000)}k`}
                             />
                             <YAxis
                                 type="category"
@@ -107,7 +108,7 @@ export default function StockValuationReport({ stockValuation }) {
                                     </td>
                                     <td className="px-4 py-3 text-sm tabular-figures text-front-ink/85">{row.quantity}</td>
                                     <td className="px-4 py-3 text-sm font-medium tabular-figures text-front-ink/90">
-                                        ৳ {row.value.toLocaleString("en-US")}
+                                        {money(row.value)}
                                     </td>
                                 </tr>
                             ))}

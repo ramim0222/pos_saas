@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\LowStock;
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\ProductBatch;
@@ -39,7 +40,8 @@ class StockService
         return DB::transaction(function () use ($productId, $variantId, $branchId, $delta, $type, $meta) {
             $level = self::lockCell($productId, $variantId, $branchId);
 
-            if ($level->quantity + $delta < 0) {
+            // Only an offline sale may go below zero: the goods already left the shop.
+            if ($level->quantity + $delta < 0 && empty($meta['allow_negative'])) {
                 throw self::shortage($meta['error_key'] ?? 'quantity', $productId, $variantId, $branchId, $level->quantity);
             }
 
@@ -230,6 +232,7 @@ class StockService
         ]);
         // store_id isn't mass-assignable; take it from the stock row (also right in seeders and jobs).
         $movement->forceFill(['store_id' => $level->store_id])->save();
+        LowStock::watch($level->product_id, $level->store_id);
 
         return $movement;
     }

@@ -304,6 +304,7 @@ test('the store dashboard shows real sales figures', function () {
             ->component('Admin/Dashboard')
             ->where('stats.0.id', 'revenue_today')
             ->where('stats.0.value', 500)
-            ->where('stats.1.value', 1)
+            ->where('stats.2.id', 'transactions_today')
+            ->where('stats.2.value', 1)
             ->has('recentSales', 1));
 });

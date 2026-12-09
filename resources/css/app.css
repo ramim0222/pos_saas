@@ -8,7 +8,7 @@
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: 'Geist Variable', 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', sans-serif;
     --font-display: 'Fraunces Variable', serif;
 
     /* Front-site brand tokens — a ledger/receipt-inspired dark palette. */

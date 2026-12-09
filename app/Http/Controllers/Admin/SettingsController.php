@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Illuminate\Support\Str;
+use App\Support\StoreExport;
 use App\Http\Controllers\Controller;
-use App\Models\Customer;
-use App\Models\Product;
-use App\Models\PurchaseOrder;
-use App\Models\Sale;
 use App\Models\StoreSetting;
 use App\Models\Subscription;
 use App\Support\Activity;
 use App\Support\CurrentStore;
+use App\Support\Local;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SettingsController extends Controller
 {
@@ -27,7 +27,8 @@ class SettingsController extends Controller
 
         return Inertia::render('Admin/Settings/Index', [
             'settings' => $this->transform($settings),
-            'notifications' => [
+            // Not 'notifications': that name is the bell's shared prop.
+            'alertSettings' => [
                 'notify_low_stock' => $settings->notify_low_stock,
                 'notify_daily_sales_email' => $settings->notify_daily_sales_email,
                 'reminder_email' => $subscription?->reminder_email ?? true,
@@ -128,11 +129,12 @@ class SettingsController extends Controller
     {
         $validated = $request->validate([
             'currency_symbol' => ['required', 'string', 'max:5'],
-            'currency_code' => ['required', 'string', 'max:5'],
-            'date_format' => ['required', 'string', 'max:20'],
-            'timezone' => ['required', 'string', 'max:60'],
+            'currency_code' => ['required', 'string', 'size:3', 'alpha'],
+            'date_format' => ['required', Rule::in(Local::DATE_FORMATS)],
+            'timezone' => ['required', 'timezone:all'],
         ]);
 
+        $validated['currency_code'] = strtoupper($validated['currency_code']);
         $this->currentSettings($request)->update($validated);
 
         Activity::log('settings.update', 'Updated currency and localization');
@@ -162,22 +164,18 @@ class SettingsController extends Controller
         return back()->with('status', 'notifications-updated');
     }
 
-    public function exportData(Request $request): StreamedResponse
+    /** Every table of the store as CSV files in one ZIP (B43). */
+    public function exportData(Request $request): BinaryFileResponse
     {
-        $data = [
-            'exported_at' => now()->toIso8601String(),
-            'store' => $this->currentSettings($request)->store_name,
-            'products' => Product::count(),
-            'customers' => Customer::count(),
-            'sales' => Sale::count(),
-            'purchase_orders' => PurchaseOrder::count(),
-        ];
+        $settings = $this->currentSettings($request);
+        $path = StoreExport::build($settings->store_name);
 
-        $json = json_encode($data, JSON_PRETTY_PRINT);
+        $settings->forceFill(['last_exported_at' => now()])->save();
+        Activity::log('settings.export', 'Downloaded a full data export');
 
-        return response()->streamDownload(function () use ($json) {
-            echo $json;
-        }, 'dokan-store-export.json', ['Content-Type' => 'application/json']);
+        $name = Str::slug($settings->store_name).'-data-'.Local::today()->toDateString().'.zip';
+
+        return response()->download($path, $name, ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
     }
 
     private function currentSettings(Request $request): StoreSetting
@@ -230,7 +228,7 @@ class SettingsController extends Controller
             'currency_code' => $s->currency_code,
             'date_format' => $s->date_format,
             'timezone' => $s->timezone,
-            'last_backup_at' => $s->last_backup_at?->format('d M Y, g:i A'),
+            'last_exported_at' => Local::dateTime($s->last_exported_at),
         ];
     }
 }
