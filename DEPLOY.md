@@ -91,6 +91,7 @@ Run it as the PHP-FPM user (e.g. `crontab -u www-data -e`). It runs:
 | `reports:daily` (owners' daily email) | hourly, each store's 7 am |
 | `backup:run` | 03:30 Dhaka time (21:30 UTC) |
 | `backup:verify` (test restore) | Mondays 04:30 Dhaka time |
+| `stores:prune` (only with `STORE_PRUNE_ENABLED=true`) | 10:00 Dhaka time |
 
 No separate queue worker or supervisor is needed.
 
@@ -157,7 +158,24 @@ To look at old data without touching the live store, restore into another databa
 Tills that were offline at the time of a restore will sync their queued sales
 once they reconnect. Check `stock:check` afterwards.
 
-## 9. Before opening to the public
+## 9. Deleting stores
+
+- **On request.** Platform → Stores → the store → *Delete store*. Admins only;
+  it asks for a reason and the store name typed out. Everything goes: records,
+  staff accounts, uploaded files. Its payments are copied to the
+  `deleted_store_billing` table first (financial records must be kept), and the
+  audit log keeps who deleted which store and why. Ask the owner to export their
+  data first (Settings → Export data). It cannot be undone except by restoring a
+  backup into a separate database.
+- **Unpaid stores.** With `STORE_PRUNE_ENABLED=true`, `stores:prune` runs
+  daily: the owner is emailed when the store has been read-only for 60 and 83
+  days, and it is deleted at 90, never sooner than 7 days after the last
+  warning. Paying stops the clock. Preview what it would do at any time with
+  `php artisan stores:prune --dry-run` (with pruning off, it always only
+  previews). Each store's page shows its read-only date, warnings and deletion
+  date.
+
+## 10. Before opening to the public
 
 - [ ] Have a lawyer review `/terms` and `/privacy`
   (`resources/js/Pages/Front/Legal.jsx`). They are plain-language drafts that
@@ -165,6 +183,7 @@ once they reconnect. Check `stock:check` afterwards.
   changes, deleting stores unpaid for 90 days, the 7-day refund) are commitments
   you must be willing to honour.
 - [ ] Fill in `CONTACT_*` with real details.
+- [ ] Decide when to switch on `STORE_PRUNE_ENABLED` (the terms say unpaid stores "may" be deleted after 90 days).
 - [ ] Check the About page team section shows real people, or remove it.
 - [ ] Register a test store, run a sale, pay a renewal through bKash sandbox.
 - [ ] Confirm `/health?token=…` returns 200 a day after setup (needs one backup).

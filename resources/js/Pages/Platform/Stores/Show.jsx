@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Link, useForm } from "@inertiajs/react";
-import { ArrowLeft, LogIn, Pencil } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, router, useForm } from "@inertiajs/react";
+import { ArrowLeft, LogIn, Pencil, Trash2 } from "lucide-react";
 
 import PlatformLayout from "@/Layouts/PlatformLayout";
 import { Badge, Button, Dialog, Field, Panel, PaymentBadge, SubscriptionBadge, Table, cellClass, inputClass, money, rowClass } from "@/Components/Platform/ui";
@@ -14,9 +14,10 @@ function Row({ label, children }) {
     );
 }
 
-export default function StoreShow({ store, subscription, counts, users, payments, manualSubmissions, audit, planOptions, canManage, supportMinutes }) {
+export default function StoreShow({ store, subscription, counts, users, payments, manualSubmissions, audit, planOptions, canManage, supportMinutes, deletion, contents }) {
     const [editing, setEditing] = useState(false);
     const [impersonating, setImpersonating] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     return (
         <PlatformLayout title={store.name} topbarTitle={store.name} topbarSubtitle={`Store #${store.id} · joined ${store.created}`}>
@@ -182,8 +183,11 @@ export default function StoreShow({ store, subscription, counts, users, payments
                         ))}
                     </Table>
                 </section>
+
+                <DeletionPanel deletion={deletion} canManage={canManage} onDelete={() => setDeleting(true)} />
             </div>
 
+            {canManage && <DeleteDialog show={deleting} onClose={() => setDeleting(false)} store={store} contents={contents} />}
             {canManage && <SubscriptionDialog show={editing} onClose={() => setEditing(false)} store={store} subscription={subscription} planOptions={planOptions} />}
             {store.owner?.can_impersonate && (
                 <ImpersonateDialog show={impersonating} onClose={() => setImpersonating(false)} store={store} minutes={supportMinutes} />
@@ -279,6 +283,131 @@ function SubscriptionDialog({ show, onClose, store, subscription, planOptions })
                 </Field>
                 <Field label="Reason (for the audit log)" error={errors.reason} className="sm:col-span-2">
                     <textarea value={data.reason} onChange={(e) => setData("reason", e.target.value)} rows={2} className={inputClass} placeholder="e.g. Two free weeks after the outage on 3 Dec" />
+                </Field>
+            </form>
+        </Dialog>
+    );
+}
+
+const TABLE_LABELS = {
+    users: ["staff account", "staff accounts"],
+    branches: ["branch", "branches"],
+    products: ["product", "products"],
+    product_variants: ["variant", "variants"],
+    customers: ["customer", "customers"],
+    sales: ["sale", "sales"],
+    sale_items: ["sale line", "sale lines"],
+    stock_movements: ["stock movement", "stock movements"],
+    purchase_orders: ["purchase order", "purchase orders"],
+    suppliers: ["supplier", "suppliers"],
+    shifts: ["shift", "shifts"],
+    billing_payments: ["payment (archived first)", "payments (archived first)"],
+};
+
+function DeletionPanel({ deletion, canManage, onDelete }) {
+    return (
+        <Panel title="Delete store">
+            <dl className="divide-y divide-front-line">
+                {deletion.read_only_since ? (
+                    <>
+                        <Row label="Read-only since">
+                            {deletion.read_only_since} ({deletion.read_only_days} days)
+                        </Row>
+                        <Row label="Warning">{deletion.warned ?? "None sent yet"}</Row>
+                        <Row label="Automatic deletion">
+                            {deletion.prune_enabled
+                                ? (deletion.deletes_on ?? "—")
+                                : "Off (STORE_PRUNE_ENABLED)"}
+                        </Row>
+                    </>
+                ) : (
+                    <Row label="Automatic deletion">
+                        {deletion.prune_enabled
+                            ? `Only after ${deletion.delete_after_days} days read-only, with emailed warnings`
+                            : "Off (STORE_PRUNE_ENABLED)"}
+                    </Row>
+                )}
+            </dl>
+            {canManage && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="max-w-xl text-sm text-front-muted">
+                        Removes the store, its staff accounts and uploaded files for good. Payments are kept in the billing archive. Use it
+                        when the owner asks, or for a store that has stopped paying.
+                    </p>
+                    <Button variant="danger" onClick={onDelete}>
+                        <Trash2 size={14} /> Delete store
+                    </Button>
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+function DeleteDialog({ show, onClose, store, contents }) {
+    const { data, setData, delete: destroy, processing, errors, reset } = useForm({ reason: "", confirm_name: "" });
+
+    useEffect(() => {
+        if (show && contents === undefined) {
+            router.reload({ only: ["contents"] });
+        }
+    }, [show, contents]);
+
+    const submit = (e) => {
+        e.preventDefault();
+        destroy(route("platform.stores.destroy", store.id), { preserveScroll: true });
+    };
+
+    const close = () => {
+        reset();
+        onClose();
+    };
+
+    const items = contents
+        ? Object.entries(TABLE_LABELS)
+              .filter(([table]) => contents[table])
+              .map(([table, [one, many]]) => `${contents[table].toLocaleString("en-US")} ${contents[table] === 1 ? one : many}`)
+        : null;
+
+    return (
+        <Dialog
+            show={show}
+            onClose={close}
+            title={`Delete ${store.name}?`}
+            footer={
+                <>
+                    <Button variant="ghost" onClick={close}>
+                        Cancel
+                    </Button>
+                    <Button
+                        type="submit"
+                        form="delete-store-form"
+                        variant="danger"
+                        processing={processing}
+                        disabled={data.confirm_name.trim() !== store.name.trim()}
+                    >
+                        Delete forever
+                    </Button>
+                </>
+            }
+        >
+            <form id="delete-store-form" onSubmit={submit} className="space-y-4">
+                <div className="rounded-lg border border-red-400/40 bg-red-400/5 p-3 text-sm text-front-ink/85">
+                    <p className="font-medium text-red-400">This can&apos;t be undone.</p>
+                    <p className="mt-1">
+                        {items === null
+                            ? "Counting what the store holds…"
+                            : items.length
+                              ? `It holds ${items.join(", ")}, and more.`
+                              : "The store holds almost nothing."}{" "}
+                        All of it goes, along with uploaded images. Its payments are copied to the billing archive first.
+                        Backups containing it are overwritten within 14 days.
+                    </p>
+                </div>
+                <Field label="Reason (for the audit log)" error={errors.reason}>
+                    <textarea value={data.reason} onChange={(e) => setData("reason", e.target.value)} rows={2} className={inputClass} placeholder="e.g. Owner asked by email on 3 Dec to close the account" />
+                </Field>
+                <Field label={`Type the store name to confirm: ${store.name}`} error={errors.confirm_name}>
+                    <input value={data.confirm_name} onChange={(e) => setData("confirm_name", e.target.value)} className={inputClass} autoComplete="off" />
                 </Field>
             </form>
         </Dialog>

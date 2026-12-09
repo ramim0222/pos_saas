@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): Phase 8 is done except the pilot (uncommitted, on `kimi`).** Security headers and a nonce-based content security policy, rate limits on sign-up, password, export and payment routes, and a dependency audit in CI. Server errors are emailed, browser crashes are logged, and `/health` reports the database, scheduler, queue, backups and the last test restore. Nightly backups (database and uploaded files) with a weekly automatic test restore, and a restore command. Reports and the dashboard now add up in SQL: 90 days of reports on 30,000 sales went from 28 s to under 3 s. The public site no longer shows invented testimonials, figures, placeholder contacts or features that don't exist, and there are terms and privacy pages plus `DEPLOY.md`. Tests: 191 pass, including `LaunchTest.php`. See the Phase 8 notes in section 4.
+> **Update 10 Dec 2026 (latest): Phase 9 is done (uncommitted, on `kimi`).** A platform admin can delete a store, with a reason and the name typed to confirm. Everything goes, including staff accounts and uploaded files; its payments are archived and the audit log names it. If any table still holds the store's data, the deletion stops and nothing is removed. With `STORE_PRUNE_ENABLED=true`, unpaid stores are warned by email at 60 and 83 days read-only and deleted at 90. Tests: 199 pass, including `StoreDeletionTest.php`. See the Phase 9 notes in section 4.
+
+> **Update 10 Dec 2026 (earlier): Phase 8 is done except the pilot (committed in `5c82a06`).** Security headers and a nonce-based content security policy, rate limits on sign-up, password, export and payment routes, and a dependency audit in CI. Server errors are emailed, browser crashes are logged, and `/health` reports the database, scheduler, queue, backups and the last test restore. Nightly backups (database and uploaded files) with a weekly automatic test restore, and a restore command. Reports and the dashboard now add up in SQL: 90 days of reports on 30,000 sales went from 28 s to under 3 s. The public site no longer shows invented testimonials, figures, placeholder contacts or features that don't exist, and there are terms and privacy pages plus `DEPLOY.md`. Tests: 191 pass, including `LaunchTest.php`. See the Phase 8 notes in section 4.
 
 > **Update 9 Dec 2026 (earlier): Phase 7 is done (committed in `d5b1333`, together with Phase 6).** Dokan installs as an app. The till keeps selling when the internet drops: sales are saved on the device, keep the price the customer paid, and are sent once, in order, when the connection returns. Anything that changed meanwhile (price, VAT, stock gone negative, a shift already closed) is recorded and flagged for a manager instead of losing the sale. Each person can switch between English and Bangla; the till and the menus and top bar on admin pages are translated. Tests: 176 pass, including `OfflineAndLanguageTest.php`. See the Phase 7 notes in section 4.
 >
@@ -487,6 +489,60 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - The till still loads the whole catalogue (518 KB at 3,000 products) and the inventory page every product (1.6 MB, 2.9 s). Both are fine for a pilot and need paging or search before stores with tens of thousands of products.
 - Local `.env` has `APP_NAME=pos_saas`, which shows in page titles; set it to `Dokan` (`.env.example` already does).
 
+### After launch: Phases 9–12 (planned 10 Dec 2026, not started)
+
+None of these block the pilot except Phase 9, which the privacy policy already promises. Total: 13–20 days.
+
+### Phase 9: Deleting a store (1–2 days) ✅ done 10 Dec 2026
+There is no way to delete a store today, yet the privacy page says "ask us and we will delete it" and the terms say stores unpaid for 90 days may be deleted. Store data sits in 33 store-scoped tables plus uploaded files.
+- [x] `app/Platform/StoreDeletion.php`: deletes every `BelongsToStore` table's rows for one store (children first, in one transaction), its users, and its files under `storage/app/public/stores/{id}`. Billing records (payments, invoices) are copied to a `deleted_store_billing` archive first, because the law needs them kept.
+- [x] Platform screen: "Delete store" on the store page, admin role only, with a reason and the store name typed to confirm; written to the audit log (which keeps the store id and name, nothing else).
+- [x] `stores:prune` in the scheduler: stores read-only for 90 days are deleted. Owners are emailed at 60 and 83 days with a link to export their data first. Off unless `STORE_PRUNE_ENABLED=true`, so you choose when it starts.
+- [x] Test that after deletion no table holds a row for the store, that another store is untouched, and that the archive has its invoices.
+- Backups holding the store age out within 14 days, as the privacy page says.
+
+**Phase 9 notes**
+- **What goes.** Rows in all 32 store tables, children first in one transaction, plus `sale_payments`, `product_images`, `staff_branches`, the users' notifications and password reset tokens, the staff accounts and the store row. Files: product images and the logo (public disk) and manual payment screenshots (local disk), removed only after the database commit.
+- **What stays.** The store's billing payments, copied as JSON with the store and owner name and email to `deleted_store_billing`, and a `store.deleted` entry in the platform audit log with the reason and row counts.
+- **Safety net.** Before committing, every table with a `store_id` column is checked. If one still has a row for the store (for example a table added later and not listed in `StoreDeletion::BY_STORE`), everything is rolled back with an error naming the table. It caught the archive table itself during development.
+- **Sessions are not deleted.** `sessions.user_id` holds whoever is signed in on the default guard, which in `/platform` is a platform admin. Their ids can equal a store user's, and the first browser test signed the deleting admin out. A deleted user's session signs nobody in and expires on its own.
+- **When a store went read-only.** `subscriptions.suspended_at`, set by the model whenever the status becomes `suspended` (lapsed or set by the team) and cleared when it changes back. Existing suspended stores were backfilled from their grace end.
+- **Pruning (`app/Platform/StorePruning.php`, `stores:prune`, `config/retention.php`).**
+  - Warnings at 60 and 83 days (`StoreDeletionNotice`: email and bell, with renew and export links), deletion at 90.
+  - Never sooner than 7 days after the last warning, so a store already long unpaid when pruning is switched on gets the final warning and a full week.
+  - Warnings only count if sent during the current suspension.
+  - Off by default; with it off the command only previews.
+  - The store's platform page shows the read-only date, warnings sent and the deletion date.
+- **Checked on MariaDB.** The load-test store (30,041 sales, 75,210 sale lines, 3,018 products) was deleted through the screen in about 12 s. The service raises PHP's time limit so a bigger store isn't rolled back by the 30 s web limit. A second store was warned by a real `stores:prune` run (a second run sent nothing), then deleted. The audit log shows both.
+
+**Still open:**
+- Very large stores (several hundred thousand sales) should be deleted from the command line or a queued job rather than the web request. There's no command for a single store yet; `StoreDeletion` can be called from `php artisan tinker`.
+- Deleting doesn't remove a store's rows from the contact inbox (`contact_messages` isn't linked to stores).
+
+### Phase 10: Big catalogues (3–4 days)
+Fine for the pilot; needed before stores with more than about 10,000 products. Measured at 3,000 products: the till loads 518 KB, the inventory page 1.6 MB in 2.9 s.
+- [ ] **Till.** Keep the full catalogue on the device (offline selling needs it), but download it once and then only changes: `GET /admin/pos/catalog?since=…` returns products changed or deleted since the last download. Store it in IndexedDB instead of the page props. Stock levels come with the delta.
+- [ ] **Till search** over IndexedDB, so scanning a barcode stays instant at 50,000 products.
+- [ ] **Inventory page** paged in SQL like the products list (stock status filtered in the query). The summary cards (stock value, low, out, uncosted) become one aggregate query.
+- [ ] The adjust and transfer pickers search on the server as you type instead of receiving every product.
+- [ ] Load test again with 30,000 products: till first load under 3 s, later loads under 0.5 s, inventory under 1 s.
+
+### Phase 11: Offline till, second round (3–4 days), optional
+- [ ] Move waiting sales from `localStorage` to IndexedDB and ask the browser to keep the storage (`navigator.storage.persist()`), so the browser is less likely to clear it when the disk is short of space.
+- [ ] Show owners how many sales are waiting on which device (each till reports its count when online), so a device left offline is noticed.
+- [ ] Loyalty points offline: redeem against the balance cached when the customer was last looked up. If the balance has changed by the time the sale is sent, record the sale and flag it, like a price change, instead of refusing it.
+- Exchanges stay online-only: they change two sales and stock at once, and an offline exchange can conflict too easily.
+
+### Phase 12: Bangla everywhere (6–10 days)
+Today only the till, the menus and the top bar are translated (`bn.js`, about 280 entries).
+- [ ] The 45 other pages (about 24,000 lines of JSX): wrap text in `t()`. Expect `bn.js` to grow to about 1,500 entries. Do it area by area (sales, stock, customers, reports, settings, billing) so each can ship alone.
+- [ ] Server messages: `lang/bn` for validation errors and flash messages.
+- [ ] Emails and notifications (`StoreAlert`, `SubscriptionNotice`, `StaffInvitation`) in the recipient's language.
+- [ ] Receipts printed in the store's language, a store setting separate from each person's.
+- [ ] Public site in Bangla, with a language switch, and the terms and privacy translated (after the lawyer's review).
+- [ ] Optional: Bangla digits (০১২৩) as a store setting.
+- A native speaker should review the wording before release.
+
 ### Timeline
 
 | Milestone | Phases | Days |
@@ -495,6 +551,8 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 | Usable in one pilot shop | 0–3 | 25–32 |
 | Sellable online | 0–6 | 42–54 |
 | Everything advertised, launched | 0–8 | 54–70 |
+| Store deletion | 9 | 1–2 |
+| Big catalogues, offline round two, full Bangla | 10–12 | 12–18 |
 
 ## 5. Decisions needed from you
 
@@ -519,3 +577,5 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 8. ~~Dashboard, reports and settings (Phase 6).~~ Done 9 Dec 2026. On the server, run `php artisan schedule:run` from cron every minute; it sends alerts, daily summaries and billing reminders.
 9. ~~Offline till and Bangla (Phase 7).~~ Done 9 Dec 2026. The app only installs over HTTPS, so serve production on HTTPS.
 10. ~~Launch hardening (Phase 8).~~ Done 10 Dec 2026. Follow `DEPLOY.md` to set up the server, then run the pilot.
+11. ~~Deleting a store (Phase 9).~~ Done 10 Dec 2026. Decide when to set `STORE_PRUNE_ENABLED=true`.
+12. Next: the pilot. Phases 10–12 can follow what it shows.

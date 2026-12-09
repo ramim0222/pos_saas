@@ -19,7 +19,14 @@ class Store extends Model
         'name',
         'phone',
         'owner_id',
+        'deletion_warned_days',
+        'deletion_warned_at',
     ];
+
+    protected function casts(): array
+    {
+        return ['deletion_warned_at' => 'datetime'];
+    }
 
     protected static function booted(): void
     {

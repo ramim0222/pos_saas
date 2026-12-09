@@ -43,6 +43,7 @@ Route::prefix('platform')->name('platform.')->group(function () {
             Route::get('/{store}', 'show')->name('show');
             Route::post('/{store}/impersonate', 'impersonate')->name('impersonate');
             Route::put('/{store}/subscription', 'updateSubscription')->name('subscription')->middleware('platform:admin');
+            Route::delete('/{store}', 'destroy')->name('destroy')->middleware(['platform:admin', 'throttle:6,1']);
         });
 
         Route::prefix('payments')->name('payments.')->controller(PaymentController::class)->group(function () {

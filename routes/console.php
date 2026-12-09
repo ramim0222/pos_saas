@@ -23,6 +23,12 @@ Schedule::command('reports:daily')->hourly()->withoutOverlapping();
 // it sends what's waiting once a minute.
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
 
+// Warnings at 60 and 83 days read-only, deletion at 90 (config/retention.php).
+// Mid-morning in Dhaka, so the emails arrive in working hours.
+if (config('retention.prune_enabled')) {
+    Schedule::command('stores:prune')->dailyAt('04:00')->withoutOverlapping()->onOneServer();
+}
+
 // Proof the scheduler runs, for /health.
 Schedule::call(fn () => Cache::forever(Health::HEARTBEAT, now()->timestamp))->everyMinute()->name('ops:heartbeat');
 

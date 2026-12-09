@@ -32,6 +32,7 @@ class Subscription extends Model
         'current_period_end',
         'trial_ends_at',
         'grace_ends_at',
+        'suspended_at',
         'reminder_email',
         'reminder_sms',
         'reminder_days_before',
@@ -47,10 +48,28 @@ class Subscription extends Model
             'current_period_end' => 'date',
             'trial_ends_at' => 'date',
             'grace_ends_at' => 'date',
+            'suspended_at' => 'datetime',
             'reminded_for' => 'date',
             'reminder_email' => 'boolean',
             'reminder_sms' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // When the store became read-only, however that happened (lapsed or set
+        // by the platform team). Starts the 90-day clock in stores:prune.
+        static::saving(function (Subscription $s) {
+            if (! $s->isDirty('status')) {
+                return;
+            }
+            if ($s->status !== 'suspended') {
+                $s->suspended_at = null;
+            } elseif (! $s->suspended_at) {
+                // Lapsed while nobody looked: the grace end is the true moment.
+                $s->suspended_at = $s->grace_ends_at && $s->grace_ends_at->isPast() ? $s->grace_ends_at : now();
+            }
+        });
     }
 
     /**

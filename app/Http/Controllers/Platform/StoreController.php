@@ -16,6 +16,8 @@ use App\Models\Store;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Platform\Impersonation;
+use App\Platform\StoreDeletion;
+use App\Platform\StorePruning;
 use App\Platform\Subscriptions;
 use App\Support\CurrentStore;
 use App\Support\Plans;
@@ -86,7 +88,7 @@ class StoreController extends Controller
         ]);
     }
 
-    public function show(Store $store): Response
+    public function show(Store $store, StorePruning $pruning, StoreDeletion $deletion): Response
     {
         Subscriptions::catchUp();
 
@@ -167,7 +169,45 @@ class StoreController extends Controller
             ])->values(),
             'canManage' => Auth::guard('platform')->user()->isAdmin(),
             'supportMinutes' => Impersonation::MINUTES,
+            'deletion' => self::deletionProps($store, $subscription, $pruning),
+            // Loaded only when the delete dialog opens.
+            'contents' => Inertia::optional(fn () => $deletion->counts($store)),
         ]);
+    }
+
+    private static function deletionProps(Store $store, ?Subscription $subscription, StorePruning $pruning): array
+    {
+        $status = $pruning->status($store, $subscription);
+
+        return [
+            'prune_enabled' => (bool) config('retention.prune_enabled'),
+            'delete_after_days' => (int) config('retention.delete_after_days'),
+            'read_only_since' => $status ? $status['since']->format('d M Y') : null,
+            'read_only_days' => $status['days'] ?? null,
+            'warned' => $status && $status['warned_days'] ? $status['warned_days'].'-day warning sent '.$status['warned_at']->format('d M Y') : null,
+            'deletes_on' => $status && $status['deletes_on'] ? $status['deletes_on']->format('d M Y') : null,
+        ];
+    }
+
+    /**
+     * Deletes the store and everything in it. Admins only, with a reason and
+     * the store's name typed out; the platform audit log keeps the record.
+     */
+    public function destroy(Request $request, Store $store, StoreDeletion $deletion): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'confirm_name' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($store) {
+                if (trim((string) $value) !== trim($store->name)) {
+                    $fail('Type the store name exactly as shown to confirm.');
+                }
+            }],
+        ]);
+
+        $admin = Auth::guard('platform')->user();
+        $result = $deletion->delete($store, $data['reason'], $admin->name, $admin);
+
+        return redirect()->route('platform.stores.index')->with('status', "Deleted {$store->name}: ".number_format(array_sum($result['deleted'])).' records and '.$result['files'].' files.');
     }
 
     public function updateSubscription(Request $request, Store $store, BillingService $billing): RedirectResponse
