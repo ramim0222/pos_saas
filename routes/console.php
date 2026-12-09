@@ -18,6 +18,9 @@ Schedule::command('billing:run')->hourly()->withoutOverlapping();
 // Yesterday's sales for owners who asked; each store's own 7 am.
 Schedule::command('reports:daily')->hourly()->withoutOverlapping();
 
+// Tills holding offline sales that have gone quiet (TillDevice::QUIET_AFTER_HOURS).
+Schedule::command('tills:quiet')->hourly()->withoutOverlapping();
+
 // Emails wait in the database queue so a slow mail server never holds up a
 // sale. With a supervised `queue:work` this is a harmless no-op; without one,
 // it sends what's waiting once a minute.

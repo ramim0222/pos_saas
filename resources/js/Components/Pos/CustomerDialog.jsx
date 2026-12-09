@@ -3,11 +3,13 @@ import axios from "axios";
 import { Search, UserPlus, Wallet } from "lucide-react";
 
 import PosDialog, { errorMessage, fieldClass, ghostButton, labelClass, primaryButton } from "@/Components/Pos/PosDialog";
+import { rememberCustomers, searchKeptCustomers } from "@/lib/customerCache";
 import { t } from "@/lib/i18n";
+import { isNetworkError, isOnline } from "@/lib/offlineSales";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
 
 /** Find or add the customer for this sale, and take payments against what they owe. */
-export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUpdated, onClose }) {
+export default function CustomerDialog({ current, symbol, canAdd, storeId, offline = false, onSelect, onUpdated, onClose }) {
     const [term, setTerm] = useState("");
     const [results, setResults] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -16,18 +18,42 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
     const [due, setDue] = useState({ amount: "", method: "cash" });
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
+    // Offline: searching the customers this till has looked up before.
+    const [fromDevice, setFromDevice] = useState(false);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
+        let cancelled = false;
+        const searchDevice = async () => {
+            const kept = await searchKeptCustomers(storeId, term);
+            if (cancelled) return;
+            setResults(kept);
+            setFromDevice(true);
+            setError("");
+        };
+        const timer = setTimeout(async () => {
             setLoading(true);
-            axios
-                .get(route("admin.pos.customers"), { params: { q: term } })
-                .then(({ data }) => setResults(data.customers))
-                .catch((e) => setError(errorMessage(e)))
-                .finally(() => setLoading(false));
+            try {
+                if (!isOnline()) {
+                    await searchDevice();
+                    return;
+                }
+                const { data } = await axios.get(route("admin.pos.customers"), { params: { q: term } });
+                if (cancelled) return;
+                setResults(data.customers);
+                setFromDevice(false);
+                rememberCustomers(storeId, data.customers);
+            } catch (e) {
+                if (isNetworkError(e)) await searchDevice();
+                else if (!cancelled) setError(errorMessage(e));
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
         }, 200);
-        return () => clearTimeout(timer);
-    }, [term]);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [term, storeId]);
 
     const add = async (e) => {
         e.preventDefault();
@@ -76,7 +102,7 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
                                 {t("Remove")}
                             </button>
                         </div>
-                        {current.due > 0 && (
+                        {current.due > 0 && !offline && (
                             <form onSubmit={collect} className="mt-3 flex gap-2 border-t border-front-line pt-3">
                                 <Wallet size={16} className="mt-2.5 shrink-0 text-front-muted" />
                                 <input
@@ -116,6 +142,10 @@ export default function CustomerDialog({ current, symbol, canAdd, onSelect, onUp
                         className={`${fieldClass} pl-9`}
                     />
                 </div>
+
+                {fromDevice && (
+                    <p className="text-xs text-front-muted">{t("Offline: showing customers looked up on this till before, with the points they had then.")}</p>
+                )}
 
                 <ul className="divide-y divide-front-line rounded-xl border border-front-line">
                     {results.map((c) => (

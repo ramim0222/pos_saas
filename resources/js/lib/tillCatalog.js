@@ -12,41 +12,11 @@
 import axios from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const DB_NAME = "dokan-till";
-const DB_VERSION = 1;
+import { openTillDb, reqResult, txDone } from "@/lib/tillDb";
 
-let dbPromise = null;
-
-function openDb() {
-    if (typeof indexedDB === "undefined") return Promise.resolve(null);
-    dbPromise ??= new Promise((resolve) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = () => {
-            const db = request.result;
-            const products = db.createObjectStore("products", { keyPath: "key" });
-            products.createIndex("catalog", "catalog");
-            db.createObjectStore("meta", { keyPath: "catalog" });
-        };
-        request.onsuccess = () => resolve(request.result);
-        // Private mode or storage blocked: run from memory.
-        request.onerror = () => resolve(null);
-        request.onblocked = () => resolve(null);
-    });
-    return dbPromise;
-}
-
-const done = (tx) =>
-    new Promise((resolve, reject) => {
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-    });
-
-const result = (request) =>
-    new Promise((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
+const openDb = openTillDb;
+const done = txDone;
+const result = reqResult;
 
 async function readCopy(catalog) {
     const db = await openDb();

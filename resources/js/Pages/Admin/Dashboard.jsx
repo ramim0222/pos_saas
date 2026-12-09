@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Link } from "@inertiajs/react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { AlertTriangle, ArrowRight, CalendarClock, ClipboardList, Receipt } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, ClipboardList, MonitorSmartphone, Receipt } from "lucide-react";
 
 import AdminLayout from "@/Layouts/AdminLayout";
 import StatCard from "@/Components/Admin/StatCard";
@@ -37,7 +37,45 @@ function Empty({ children }) {
     return <p className="rounded-xl border border-dashed border-front-line px-4 py-8 text-center text-sm text-front-muted">{children}</p>;
 }
 
-export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, expiring = [], pendingPurchaseOrders }) {
+/** Tills holding offline sales that haven't reached the server. */
+function TillsPanel({ tills }) {
+    return (
+        <Panel title="Sales waiting on tills">
+            <p className="-mt-2 mb-3 text-sm text-front-muted">
+                These sales were made offline and are only on the device until it is back online and the till is opened.
+            </p>
+            <ul className="divide-y divide-front-line">
+                {tills.map((till) => (
+                    <li key={till.id} className="flex items-center gap-3 py-3">
+                        <MonitorSmartphone size={16} className={`shrink-0 ${till.quiet || till.problems ? "text-red-400" : "text-amber-400"}`} />
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-front-ink">
+                                {[till.label, till.branch].filter(Boolean).join(" · ")}
+                                {till.user && <span className="font-normal text-front-muted"> · {till.user}</span>}
+                            </p>
+                            <p className="truncate text-xs text-front-muted">
+                                {till.oldest && `Oldest from ${till.oldest} · `}
+                                <span className={till.quiet ? "text-red-400" : ""}>Last online {till.seen}</span>
+                            </p>
+                        </div>
+                        <div className="text-right">
+                            <p className="font-display text-sm tabular-figures text-front-ink">
+                                {till.waiting} waiting · {money(till.total)}
+                            </p>
+                            {till.problems > 0 && (
+                                <p className="text-xs text-red-400">
+                                    {till.problems} refused, needs the cashier
+                                </p>
+                            )}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </Panel>
+    );
+}
+
+export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, expiring = [], pendingPurchaseOrders, tills = [] }) {
     const rootRef = useRef(null);
 
     useGSAP(
@@ -68,6 +106,12 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                         </span>
                         <ArrowRight size={16} className="text-front-muted" />
                     </Link>
+                )}
+
+                {tills.length > 0 && (
+                    <div data-dash-section>
+                        <TillsPanel tills={tills} />
+                    </div>
                 )}
 
                 <div data-dash-section>

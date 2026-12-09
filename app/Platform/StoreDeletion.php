@@ -37,7 +37,7 @@ class StoreDeletion
         'sale_refund_items', 'sale_refunds',
         'loyalty_ledger_entries',
         'sale_items', 'sales',
-        'customer_payments', 'cash_movements', 'held_carts',
+        'customer_payments', 'cash_movements', 'held_carts', 'till_devices',
         'shifts',
         'stock_count_items', 'stock_counts',
         'stock_movements', 'stock_levels', 'product_batches', 'transfer_requests',

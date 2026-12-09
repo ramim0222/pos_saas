@@ -265,8 +265,8 @@ export default {
     "Made offline. The invoice number is given when the till reconnects.": "অফলাইনে তৈরি। কাউন্টার আবার সংযুক্ত হলে ইনভয়েস নম্বর দেওয়া হবে।",
     "Sent {count} offline sale.": "{count}টি অফলাইন বিক্রি পাঠানো হয়েছে।",
     "Sent {count} offline sales.": "{count}টি অফলাইন বিক্রি পাঠানো হয়েছে।",
-    "{count} differed from the catalogue; a manager will see it.": "{count}টি ক্যাটালগের সাথে মেলেনি; ম্যানেজার দেখবেন।",
-    "{count} differed from the catalogue; a manager will see them.": "{count}টি ক্যাটালগের সাথে মেলেনি; ম্যানেজার দেখবেন।",
+    "{count} no longer matched what Dokan has now; a manager will see it.": "{count}টি এখনকার তথ্যের সাথে আর মেলেনি; ম্যানেজার দেখবেন।",
+    "{count} no longer matched what Dokan has now; a manager will see them.": "{count}টি এখনকার তথ্যের সাথে আর মেলেনি; ম্যানেজার দেখবেন।",
     "{count} offline sale was refused. Open it to see why.": "{count}টি অফলাইন বিক্রি গ্রহণ করা হয়নি। কারণ দেখতে খুলুন।",
     "{count} offline sales were refused. Open them to see why.": "{count}টি অফলাইন বিক্রি গ্রহণ করা হয়নি। কারণ দেখতে খুলুন।",
     "Sign in again to send the sales made offline. They are safe on this device.": "অফলাইন বিক্রি পাঠাতে আবার সাইন ইন করুন। সেগুলো এই ডিভাইসে নিরাপদ আছে।",
@@ -281,4 +281,9 @@ export default {
     "Loading products…": "পণ্য লোড হচ্ছে…",
     "Showing {shown} of {count} products. Search or pick a category to narrow it down.":
         "{count}টি পণ্যের মধ্যে {shown}টি দেখানো হচ্ছে। খুঁজুন বা একটি বিভাগ বেছে নিন।",
+    "Offline: this is the balance last seen on this device.": "অফলাইন: এটি এই ডিভাইসে শেষবার দেখা ব্যালান্স।",
+    "Offline: showing customers looked up on this till before, with the points they had then.":
+        "অফলাইন: এই টিলে আগে খোঁজা গ্রাহকদের দেখানো হচ্ছে, তখনকার পয়েন্টসহ।",
+    "This device could not save the sale. Free up some space or reconnect, then try again.":
+        "এই ডিভাইস বিক্রিটি সংরক্ষণ করতে পারেনি। কিছু জায়গা খালি করুন বা আবার সংযোগ করুন, তারপর আবার চেষ্টা করুন।",
 };

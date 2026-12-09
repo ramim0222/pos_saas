@@ -50,8 +50,9 @@ export default function PaymentDialog({ cartPayload, estimate, customer, setting
     const creditPaisa = Math.min(toPaisa(credit), total);
     const pointValue = toPaisa(settings.loyalty_point_value);
     // An exchange is settled with its credit and money only; points aren't taken there.
-    // Offline the balance could be out of date, so points wait for the connection.
-    const canUsePoints = !offline && settings.loyalty_enabled && customer && customer.points > 0 && pointValue > 0 && !(credit > 0);
+    // Offline, points come off the balance last seen on this device; if it has changed
+    // by the time the sale is sent, the sale is kept and flagged for a manager.
+    const canUsePoints = settings.loyalty_enabled && customer && customer.points > 0 && pointValue > 0 && !(credit > 0);
     const maxPoints = canUsePoints ? Math.min(customer.points, Math.floor((total - creditPaisa) / pointValue)) : 0;
     const pointsUsed = Math.min(Number(points) || 0, maxPoints);
     const pointsPaisa = pointsUsed * pointValue;
@@ -236,6 +237,7 @@ export default function PaymentDialog({ cartPayload, estimate, customer, setting
                             </button>
                         </div>
                         {pointsUsed > 0 && <p className="mt-1 text-xs text-front-muted">{t("Worth {amount}", { amount: formatMoney(toTaka(pointsPaisa), symbol) })}</p>}
+                        {offline && <p className="mt-1 text-xs text-front-muted">{t("Offline: this is the balance last seen on this device.")}</p>}
                     </div>
                 )}
 

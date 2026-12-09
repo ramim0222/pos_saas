@@ -68,7 +68,10 @@ export function errorMessage(error) {
         return Array.isArray(first) ? first[0] : String(first);
     }
     if (error?.response?.status === 419) return t("Your session expired. Reload the page.");
-    return error?.response?.data?.message || t("Something went wrong. Try again.");
+    if (error?.response?.data?.message) return error.response.data.message;
+    // A local failure, such as the device refusing to store an offline sale.
+    if (!error?.response && error?.message && !error?.isAxiosError) return error.message;
+    return t("Something went wrong. Try again.");
 }
 
 /** A fresh id for each checkout, so a double submit is recognised as the same sale. */

@@ -14,6 +14,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Shift;
 use App\Models\StoreSetting;
+use App\Models\TillDevice;
 use App\Services\SaleService;
 use App\Services\ShiftService;
 use App\Support\Activity;
@@ -151,6 +152,8 @@ class PosController extends Controller
             'total' => ['required', 'numeric', 'min:0', 'max:100000000'],
             'pins' => ['required', 'array'],
             'pins.group_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            // What a loyalty point was worth at the till, when points were used offline.
+            'pins.point_value' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'pins.lines' => ['required', 'array', 'size:'.count((array) $request->input('items'))],
             'pins.lines.*.unit_price' => ['required', 'numeric', 'min:0', 'max:100000000'],
             'pins.lines.*.tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -193,6 +196,39 @@ class PosController extends Controller
         }
 
         return response()->json(['sale' => $this->saleData($sale), 'issues' => $sale->sync_issues ?? []]);
+    }
+
+    /**
+     * A till reports the offline sales it is holding (all of them on this
+     * device, whoever rang them up), so owners can see a device that has gone
+     * quiet with sales on it.
+     */
+    public function device(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'device_id' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9-]+$/'],
+            'label' => ['nullable', 'string', 'max:120'],
+            'branch_id' => ['nullable', 'integer', StoreRule::exists('branches')],
+            'waiting' => ['required', 'integer', 'min:0', 'max:100000'],
+            'problems' => ['required', 'integer', 'min:0', 'max:100000'],
+            'waiting_total' => ['required', 'numeric', 'min:0', 'max:1000000000'],
+            'oldest_waiting_at' => ['nullable', 'date'],
+        ]);
+
+        TillDevice::updateOrCreate(['device_id' => $validated['device_id']], [
+            'label' => $validated['label'] ?? null,
+            'user_id' => $request->user()->id,
+            'branch_id' => $validated['branch_id'] ?? null,
+            'waiting' => $validated['waiting'],
+            'problems' => $validated['problems'],
+            'waiting_total' => $validated['waiting_total'],
+            'oldest_waiting_at' => isset($validated['oldest_waiting_at']) ? Carbon::parse($validated['oldest_waiting_at'])->utc() : null,
+            'reported_at' => now(),
+            // Heard from again: a later silence is news again.
+            'alerted_at' => null,
+        ]);
+
+        return response()->json(['ok' => true]);
     }
 
     /** Owners and managers hear about an offline sale that didn't match the catalogue. */

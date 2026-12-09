@@ -184,6 +184,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
         Route::post('/shift/cash', 'cash')->name('shift.cash');
         Route::post('/shift/close', 'closeShift')->name('shift.close');
         Route::get('/catalog', 'catalog')->name('catalog');
+        Route::post('/device', 'device')->name('device')->middleware('throttle:30,1');
         Route::post('/quote', 'quote')->name('quote');
         Route::post('/checkout', 'checkout')->name('checkout');
         Route::post('/sync', 'sync')->name('sync');

@@ -8,6 +8,7 @@ use App\Models\ProductBatch;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
 use App\Models\StockLevel;
+use App\Models\TillDevice;
 use App\Support\DateRange;
 use App\Support\Local;
 use App\Support\SalesFigures;
@@ -132,6 +133,7 @@ class DashboardController extends Controller
             'lowStock' => $lowStock->take(8)->values(),
             'expiring' => $this->expiringBatches($today),
             'pendingPurchaseOrders' => $pendingPurchaseOrders,
+            'tills' => $this->tillsHoldingSales(),
         ]);
     }
 
@@ -247,6 +249,30 @@ class DashboardController extends Controller
             ->filter(fn (array $row) => $row['stock'] <= $row['reorder_point'])
             ->sortBy('stock')
             ->values();
+    }
+
+    /** Tills holding offline sales the server doesn't have yet (Phase 11). */
+    private function tillsHoldingSales(): array
+    {
+        return $this->inBranches(TillDevice::query())
+            ->with(['branch:id,name', 'user:id,name'])
+            ->where(fn ($q) => $q->where('waiting', '>', 0)->orWhere('problems', '>', 0))
+            ->orderBy('reported_at')
+            ->limit(10)
+            ->get()
+            ->map(fn (TillDevice $d) => [
+                'id' => $d->id,
+                'label' => $d->label ?: 'Till',
+                'branch' => $d->branch?->name,
+                'user' => $d->user?->name,
+                'waiting' => $d->waiting,
+                'problems' => $d->problems,
+                'total' => (float) $d->waiting_total,
+                'oldest' => $d->oldest_waiting_at ? Local::dateTime($d->oldest_waiting_at) : null,
+                'seen' => $d->reported_at?->diffForHumans(),
+                'quiet' => $d->isQuiet(),
+            ])
+            ->all();
     }
 
     private function inBranches(Builder $query): Builder

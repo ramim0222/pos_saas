@@ -1,7 +1,7 @@
 import '../css/app.css';
 import './bootstrap';
 
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { setLanguage } from './lib/i18n';
@@ -10,6 +10,16 @@ import { reportClientErrors } from './lib/errors';
 import { registerServiceWorker } from './lib/pwa';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+// Signing out wipes the customers the till kept for offline use (lib/customerCache).
+if (typeof window !== 'undefined') {
+    router.on('before', (event) => {
+        const visit = event.detail.visit;
+        if (visit.method === 'post' && new URL(visit.url, window.location.origin).pathname.endsWith('/logout')) {
+            import('./lib/customerCache').then((m) => m.forgetCustomers());
+        }
+    });
+}
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,

@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): Phase 10 is done (uncommitted, on `kimi`).** The till keeps its products on the device (IndexedDB) and after the first download asks only for what changed, so a till with 30,000 products opens from the device copy in about 0.4 s and a barcode scan is one lookup. The inventory page pages, searches and filters in the database, its cards come from aggregate queries, and the adjust, transfer, request and count dialogs search the server as you type. Measured at 30,000 products, every Phase 10 target is met. Tests: 206 pass, including `CataloguesTest.php`. See the Phase 10 notes in section 4.
+> **Update 10 Dec 2026 (latest): Phase 11 is done (uncommitted, on `kimi`).** Sales made offline are kept in IndexedDB instead of localStorage, and the till asks the browser to keep its storage. Each till reports how many offline sales it still holds; the dashboard lists tills holding sales, and owners and managers are told once when one goes quiet for 12 hours with sales on it. Loyalty points can be used offline against the balance last seen on the device; if it has changed by the time the sale arrives, the sale is kept and flagged, not refused. Tests: 214 pass, including `OfflineRoundTwoTest.php`. See the Phase 11 notes in section 4.
+
+> **Update 10 Dec 2026 (earlier): Phase 10 is done (committed in `0b66477`).** The till keeps its products on the device (IndexedDB) and after the first download asks only for what changed, so a till with 30,000 products opens from the device copy in about 0.4 s and a barcode scan is one lookup. The inventory page pages, searches and filters in the database, its cards come from aggregate queries, and the adjust, transfer, request and count dialogs search the server as you type. Measured at 30,000 products, every Phase 10 target is met. Tests: 206 pass, including `CataloguesTest.php`. See the Phase 10 notes in section 4.
 
 > **Update 10 Dec 2026 (earlier): Phase 9 is done (committed in `44afaf3`).** A platform admin can delete a store, with a reason and the name typed to confirm. Everything goes, including staff accounts and uploaded files; its payments are archived and the audit log names it. If any table still holds the store's data, the deletion stops and nothing is removed. With `STORE_PRUNE_ENABLED=true`, unpaid stores are warned by email at 60 and 83 days read-only and deleted at 90. Tests: 199 pass, including `StoreDeletionTest.php`. See the Phase 9 notes in section 4.
 
@@ -556,11 +558,40 @@ Before: at 3,000 products the till loaded 518 KB and the inventory page 1.6 MB i
 - The inventory page takes 0.6–0.7 s at 30,000 products: under the target, but it is the slowest page left. Stock per product kept in a column would make it faster.
 - `PurchaseOrderFormPanel` and `LoyaltyRing` animate numbers the way the adjustment panel did. They haven't crashed in testing, but they could if closed mid-count.
 
-### Phase 11: Offline till, second round (3–4 days), optional
-- [ ] Move waiting sales from `localStorage` to IndexedDB and ask the browser to keep the storage (`navigator.storage.persist()`), so the browser is less likely to clear it when the disk is short of space.
-- [ ] Show owners how many sales are waiting on which device (each till reports its count when online), so a device left offline is noticed.
-- [ ] Loyalty points offline: redeem against the balance cached when the customer was last looked up. If the balance has changed by the time the sale is sent, record the sale and flag it, like a price change, instead of refusing it.
+### Phase 11: Offline till, second round (3–4 days) ✅ done 10 Dec 2026
+- [x] Move waiting sales from `localStorage` to IndexedDB and ask the browser to keep the storage (`navigator.storage.persist()`), so the browser is less likely to clear it when the disk is short of space.
+- [x] Show owners how many sales are waiting on which device (each till reports its count when online), so a device left offline is noticed.
+- [x] Loyalty points offline: redeem against the balance cached when the customer was last looked up. If the balance has changed by the time the sale is sent, record the sale and flag it, like a price change, instead of refusing it.
 - Exchanges stay online-only: they change two sales and stock at once, and an offline exchange can conflict too easily.
+
+**Phase 11 notes**
+- **One database on the device (`resources/js/lib/tillDb.js`, IndexedDB `dokan-till` version 2).** It holds the catalogue (Phase 10), waiting sales and the customers the till has looked up. The upgrade from version 1 keeps the catalogue. Another tab still holding version 1 closes its copy so the upgrade isn't blocked.
+- **Waiting sales (`resources/js/lib/offlineSales.js`).** One row per sale, kept in the order rung up.
+  - On load, anything in the old localStorage queue is copied in and then removed from localStorage.
+  - The cart is cleared only after the sale is safely stored. If IndexedDB refuses the write, the queue goes to localStorage instead; if that fails too, the cashier is told and the cart stays.
+  - Tabs of the till keep each other up to date through a `BroadcastChannel`.
+  - The till asks once per visit for persistent storage. Chrome grants it to installed apps and sites used often; the browser pane in testing said no, which is expected.
+- **Tills reporting (`till_devices`, `POST /admin/pos/device`).** Each browser gets a random id, kept across sign-ins, and a label such as "Chrome on Windows".
+  - While online it reports everything on the device, whoever rang it up: waiting, refused, total and oldest. It reports 2 s after the queue changes and every 5 minutes. Reports are accepted from read-only stores and limited to 30 a minute.
+  - The dashboard lists tills holding sales: label, branch, who was signed in, oldest sale and when it was last online. Managers see their own branches.
+  - `tills:quiet` (hourly) tells owners and managers when a till holding sales hasn't reported for 12 hours, once per silence. The owner also gets an email.
+  - Store deletion removes the rows.
+- **Points offline.**
+  - **On the till.** The customer picker opens offline and searches the customers this till has looked up, showing the points they had then. Adding customers and collecting dues stay online-only. Points already used in sales still waiting on this device come off the balance shown. The point value is pinned with the sale.
+  - **On the server (`SaleService::takePayment`).** An offline sale keeps the points it used, valued as the till showed them.
+    - If the customer had fewer points by the time the sale arrived, it is flagged with the shortfall and the balance goes below zero. New purchases earn it back.
+    - A changed point value, or loyalty switched off since, is also flagged.
+    - Online checkout still refuses points beyond the balance.
+- **Privacy.** At most 2,000 customers per store are kept on the device, only ones already shown at the till. They are wiped whenever anyone signs out. The catalogue stays: it holds no personal data.
+- **Checked in the browser** on the throwaway database:
+  - A browser with the Phase 10 database and an old-style queued sale was upgraded: the sale moved and the 30,000 products stayed.
+  - Offline, the customer was found on the device and a sale was made with 30 of their 50 points.
+  - Their balance was cut to 10 on the server meanwhile. On reconnecting the sale was sent, flagged with the 20-point shortfall, the bell alert was raised, and the balance became −15 (−30 used, +5 earned).
+  - The dashboard listed the till with its waiting sale, and signing out emptied the customer copy.
+
+**Still open:**
+- A till's label can't be renamed yet; two tills of the same browser and system are told apart by branch and cashier only.
+- A customer added while offline isn't possible; the cashier sells to a walk-in and attaches the customer later.
 
 ### Phase 12: Bangla everywhere (6–10 days)
 Today only the till, the menus and the top bar are translated (`bn.js`, about 280 entries).
@@ -582,7 +613,8 @@ Today only the till, the menus and the top bar are translated (`bn.js`, about 28
 | Everything advertised, launched | 0–8 | 54–70 |
 | Store deletion | 9 | 1–2 |
 | Big catalogues | 10 | ✅ done |
-| Offline round two, full Bangla | 11–12 | 9–14 |
+| Offline round two | 11 | ✅ done |
+| Full Bangla | 12 | 6–10 |
 
 ## 5. Decisions needed from you
 
@@ -609,4 +641,5 @@ Today only the till, the menus and the top bar are translated (`bn.js`, about 28
 10. ~~Launch hardening (Phase 8).~~ Done 10 Dec 2026. Follow `DEPLOY.md` to set up the server, then run the pilot.
 11. ~~Deleting a store (Phase 9).~~ Done 10 Dec 2026. Decide when to set `STORE_PRUNE_ENABLED=true`.
 12. ~~Big catalogues (Phase 10).~~ Done 10 Dec 2026. Turn on gzip for JSON on the server.
-13. Next: the pilot. Phases 11–12 can follow what it shows.
+13. ~~Offline till, second round (Phase 11).~~ Done 10 Dec 2026. Installing the till as an app makes it more likely the browser keeps its offline data.
+14. Next: the pilot. Phase 12 can follow what it shows.

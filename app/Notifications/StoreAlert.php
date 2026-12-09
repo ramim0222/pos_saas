@@ -20,7 +20,7 @@ class StoreAlert extends Notification implements ShouldQueue
     use Queueable;
 
     /**
-     * @param  string  $kind  low_stock | daily_summary
+     * @param  string  $kind  low_stock | daily_summary | offline_sync | till_quiet
      * @param  array<int, string>  $lines  extra lines for the email
      */
     public function __construct(

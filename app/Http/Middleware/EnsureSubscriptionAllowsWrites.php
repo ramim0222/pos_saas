@@ -20,6 +20,8 @@ class EnsureSubscriptionAllowsWrites
         'admin.notifications.*',
         // Sales made offline before the store went read-only (the controller checks the time).
         'admin.pos.sync',
+        // A till reporting the sales it still holds changes nothing in the store.
+        'admin.pos.device',
         'admin.pos.shift.close',
         'admin.shifts.close',
     ];

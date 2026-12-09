@@ -233,7 +233,7 @@ class SaleService
                 }
             }
 
-            [$tenders, $pointsUsed, $pointsValue, $change, $cashGiven] = self::takePayment($data, $customer, $settings, $total, $credit);
+            [$tenders, $pointsUsed, $pointsValue, $change, $cashGiven] = self::takePayment($data, $customer, $settings, $total, $credit, $offline ? $offline['pins'] : null, $issues);
 
             $number = $counter + 1;
             DB::table('stores')->where('id', $branch->store_id)->update(['sale_counter' => $number]);
@@ -328,7 +328,7 @@ class SaleService
      *
      * @return array{0: array<string, int>, 1: int, 2: int, 3: int, 4: int} tenders by method (cash as kept), points used, their value, change, cash handed over
      */
-    private static function takePayment(array $data, ?Customer $customer, StoreSetting $settings, int $total, int $credit): array
+    private static function takePayment(array $data, ?Customer $customer, StoreSetting $settings, int $total, int $credit, ?array $pins = null, array &$issues = []): array
     {
         $tenders = [];
         foreach ($data['payments'] ?? [] as $i => $payment) {
@@ -349,7 +349,22 @@ class SaleService
 
         $pointsUsed = (int) ($data['redeem_points'] ?? 0);
         $pointsValue = 0;
-        if ($pointsUsed > 0) {
+        if ($pointsUsed > 0 && $pins !== null && $customer) {
+            // Sold offline against the balance the till last saw. The customer already
+            // had the discount, so the sale is kept; what changed meanwhile is flagged.
+            $pointValue = isset($pins['point_value']) ? (float) $pins['point_value'] : (float) $settings->loyalty_point_value;
+            if (! $settings->loyalty_enabled) {
+                $issues[] = "Loyalty is off now, but {$pointsUsed} points were used offline.";
+            }
+            if (abs($pointValue - (float) $settings->loyalty_point_value) > 0.00001) {
+                $issues[] = 'A point was worth '.self::taka(self::paisa($pointValue)).' offline, '.self::taka(self::paisa($settings->loyalty_point_value)).' now.';
+            }
+            if ($pointsUsed > $customer->loyalty_points) {
+                $short = $pointsUsed - $customer->loyalty_points;
+                $issues[] = "{$customer->name} used {$pointsUsed} points offline but had {$customer->loyalty_points} when the sale arrived: {$short} points short, so their balance went below zero.";
+            }
+            $pointsValue = (int) round($pointsUsed * self::paisa($pointValue));
+        } elseif ($pointsUsed > 0) {
             if (! $customer || ! $settings->loyalty_enabled) {
                 throw ValidationException::withMessages(['redeem_points' => 'Points can only be used by a customer with loyalty on.']);
             }

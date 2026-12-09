@@ -33,8 +33,9 @@ import { OfflineQueueDialog, OfflineStatus, printOfflineReceipt } from "@/Compon
 import LanguageSwitch from "@/Components/LanguageSwitch";
 import { plural, t } from "@/lib/i18n";
 import { formatMoney, priceCart, toPaisa, toTaka } from "@/lib/money";
-import { isNetworkError, isOnline, markOffline, markOnline, queueSale, removeSale, retrySale, syncOfflineSales, useOfflineSales, useOnline } from "@/lib/offlineSales";
+import { isNetworkError, isOnline, markOffline, markOnline, queueSale, removeSale, reportDevice, retrySale, syncOfflineSales, useOfflineSales, useOnline } from "@/lib/offlineSales";
 import { cacheTill } from "@/lib/pwa";
+import { keepStorage } from "@/lib/tillDb";
 import { useTillCatalog } from "@/lib/tillCatalog";
 import useCan from "@/lib/useCan";
 
@@ -113,6 +114,13 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
     const problems = queued.filter((s) => s.status === "problem").length;
     const waitingInShift = queued.filter((s) => s.shift_id === shift.id).length;
 
+    // Points this customer already used in sales still waiting on this device (any cashier).
+    const allQueued = useOfflineSales(null, { everyone: true });
+    const pointsSpentOffline = useMemo(
+        () => (customer ? allQueued.filter((s) => s.customer_id === customer.id).reduce((sum, s) => sum + (s.points_used || 0), 0) : 0),
+        [allQueued, customer],
+    );
+
     // Stock already sold offline but not yet on the server.
     const soldOffline = useMemo(() => {
         const sold = {};
@@ -126,6 +134,9 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
         router.reload({ only: LIVE_PROPS });
         refreshCatalog(true);
     };
+
+    // Ask the browser to keep the till's data (waiting sales, catalogue) when space runs short.
+    useEffect(() => keepStorage(), []);
 
     // Keep a copy of this page so the till can open with no connection.
     useEffect(() => {
@@ -143,13 +154,26 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
             const flagged = result.sent.filter((s) => s.issues.length).length;
             toast(
                 plural(result.sent.length, "Sent {count} offline sale.", "Sent {count} offline sales.") +
-                    (flagged ? " " + plural(flagged, "{count} differed from the catalogue; a manager will see it.", "{count} differed from the catalogue; a manager will see them.") : ""),
+                    (flagged ? " " + plural(flagged, "{count} no longer matched what Dokan has now; a manager will see it.", "{count} no longer matched what Dokan has now; a manager will see them.") : ""),
             );
             refresh();
         }
         if (result.problems) toast(plural(result.problems, "{count} offline sale was refused. Open it to see why.", "{count} offline sales were refused. Open them to see why."), "error");
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [userId]);
+
+    // Tell the server what this device holds, so owners notice a till left offline with sales on it:
+    // soon after the queue changes, and every 5 minutes while online.
+    const deviceState = `${queued.length}:${waiting}:${problems}`;
+    useEffect(() => {
+        if (!online) return;
+        const soon = window.setTimeout(() => reportDevice(shift.branch_id), 2000);
+        const timer = window.setInterval(() => reportDevice(shift.branch_id), 5 * 60000);
+        return () => {
+            window.clearTimeout(soon);
+            window.clearInterval(timer);
+        };
+    }, [online, deviceState, shift.branch_id]);
 
     // Send waiting sales when the connection comes back, and every 30 seconds.
     useEffect(() => {
@@ -285,12 +309,14 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
     /* ---------- Paying ---------- */
 
     /** Keep the sale on this device; it is sent when the connection is back. */
-    const sellOffline = ({ payments }) => {
+    const sellOffline = async ({ payments, redeem_points }) => {
         const rateOf = (cls) => Number(settings.tax_classes.find((c) => c.name === cls)?.rate ?? 0);
+        const points = customer && settings.loyalty_enabled ? Number(redeem_points) || 0 : 0;
+        const pointsPaisa = points * toPaisa(settings.loyalty_point_value);
         const paid = payments.map((p) => ({ method: p.method, amount: Number(p.amount) }));
         const cashGiven = paid.filter((p) => p.method === "cash").reduce((s, p) => s + toPaisa(p.amount), 0);
         const other = paid.filter((p) => p.method !== "cash").reduce((s, p) => s + toPaisa(p.amount), 0);
-        const change = Math.max(0, cashGiven + other - toPaisa(priced.total));
+        const change = Math.max(0, cashGiven + other + pointsPaisa - toPaisa(priced.total));
         const soldAt = new Date().toISOString();
         const entry = {
             client_ref: clientRef,
@@ -302,7 +328,9 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
             sold_at: soldAt,
             total: priced.total,
             change: toTaka(change),
-            payments: paid,
+            payments: points ? [...paid, { method: "points", amount: toTaka(pointsPaisa) }] : paid,
+            customer_id: customer?.id ?? null,
+            points_used: points,
             lines: cart.map((l, i) => ({
                 key: l.key,
                 name: l.variant ? `${l.name} — ${l.variant}` : l.name,
@@ -314,17 +342,22 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
                 ...cartPayload,
                 client_ref: clientRef,
                 payments,
-                redeem_points: null,
+                redeem_points: points || null,
                 shift_id: shift.id,
                 sold_at: soldAt,
                 total: priced.total,
                 pins: {
                     group_percent: customer?.group_discount ?? 0,
+                    point_value: Number(settings.loyalty_point_value) || 0,
                     lines: cart.map((l) => ({ unit_price: l.price, tax_rate: rateOf(l.taxClass) })),
                 },
             },
         };
-        queueSale(entry);
+        try {
+            await queueSale(entry);
+        } catch {
+            throw new Error(t("This device could not save the sale. Free up some space or reconnect, then try again."));
+        }
         clearCart();
         setDialog(null);
         setDoneSale({ offline: true, entry, sale_number: entry.local_number, total: entry.total, change_due: entry.change, points_earned: 0 });
@@ -333,7 +366,7 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
 
     const pay = async ({ payments, redeem_points }) => {
         if (!exchange && !isOnline()) {
-            sellOffline({ payments });
+            await sellOffline({ payments, redeem_points });
             return;
         }
         let data;
@@ -350,9 +383,9 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
             markOnline();
         } catch (error) {
             // The connection dropped mid-sale. The same client_ref makes it safe if the server got it after all.
-            if (isNetworkError(error) && !exchange && !redeem_points) {
+            if (isNetworkError(error) && !exchange) {
                 markOffline();
-                sellOffline({ payments });
+                await sellOffline({ payments, redeem_points });
                 toast(t("No connection. The sale is saved on this device and will be sent later."));
                 return;
             }
@@ -454,7 +487,8 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
         const actions = {
             F2: () => searchRef.current?.focus(),
             F4: openPayment,
-            F6: needsConnection(() => setDialog("customer")),
+            // Offline, the customer picker searches the customers kept on this device.
+            F6: () => setDialog("customer"),
             F8: needsConnection(hold),
             F9: needsConnection(() => setDialog("sales")),
         };
@@ -630,7 +664,7 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
                     <div className="flex shrink-0 items-center gap-2 border-b border-front-line px-4 py-2.5">
                         <button
                             type="button"
-                            onClick={needsConnection(() => setDialog("customer"))}
+                            onClick={() => setDialog("customer")}
                             className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-front-surface"
                         >
                             <UserRound size={18} className={customer ? "text-front-accent" : "text-front-muted"} />
@@ -752,7 +786,7 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
                 <PaymentDialog
                     cartPayload={cartPayload}
                     estimate={priced.total}
-                    customer={customer}
+                    customer={!online && customer ? { ...customer, points: Math.max(0, customer.points - pointsSpentOffline) } : customer}
                     settings={settings}
                     credit={exchange?.credit ?? 0}
                     offline={!online && !exchange}
@@ -764,8 +798,10 @@ function Till({ shift, categories, heldCarts, recentSales, settings, symbol, can
             {dialog === "customer" && (
                 <CustomerDialog
                     current={customer}
+                    storeId={storeId}
                     symbol={symbol}
-                    canAdd={can("customers.manage")}
+                    canAdd={can("customers.manage") && online}
+                    offline={!online}
                     onSelect={(c) => {
                         setCustomer(c);
                         setDialog(null);
