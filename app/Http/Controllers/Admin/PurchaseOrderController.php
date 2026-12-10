@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\Supplier;
@@ -25,7 +26,8 @@ class PurchaseOrderController extends Controller
 {
     public function index(Request $request): Response
     {
-        $branches = BranchAccess::branches();
+        // With is_active, so the order form can grey out closed branches (B38).
+        $branches = BranchAccess::apply(Branch::query(), 'id')->orderBy('name')->get(['id', 'name', 'is_active']);
 
         // Spend and payments summed in two queries, not two per supplier (B50).
         $spend = PurchaseOrder::whereIn('status', ['sent', 'partially_received', 'received'])
@@ -138,7 +140,7 @@ class PurchaseOrderController extends Controller
             throw ValidationException::withMessages(['status' => __('Only draft purchase orders can be edited.')]);
         }
 
-        $validated = $this->validatePurchaseOrder($request);
+        $validated = $this->validatePurchaseOrder($request, $purchaseOrder);
         BranchAccess::authorize($validated['branch_id']);
 
         DB::transaction(function () use ($validated, $purchaseOrder) {
@@ -260,11 +262,17 @@ class PurchaseOrderController extends Controller
         return back()->with('status', 'purchase-order-received');
     }
 
-    private function validatePurchaseOrder(Request $request): array
+    /**
+     * New orders need an active supplier and branch (B38). A draft being
+     * edited may keep the ones it already has, even if they were deactivated since.
+     */
+    private function validatePurchaseOrder(Request $request, ?PurchaseOrder $current = null): array
     {
+        $activeOr = fn (?int $keep) => fn ($q) => $q->where(fn ($q) => $q->where('is_active', true)->when($keep, fn ($q) => $q->orWhere('id', $keep)));
+
         return $request->validate([
-            'supplier_id' => ['required', StoreRule::exists('suppliers')],
-            'branch_id' => ['required', StoreRule::exists('branches')],
+            'supplier_id' => ['required', StoreRule::exists('suppliers')->where($activeOr($current?->supplier_id))],
+            'branch_id' => ['required', StoreRule::exists('branches')->where($activeOr($current?->branch_id))],
             'status' => ['required', 'in:draft,sent'],
             'expected_delivery' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -273,6 +281,9 @@ class PurchaseOrderController extends Controller
             'items.*.variant_id' => ['nullable', StoreRule::exists('product_variants')],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.unit_cost' => ['required', 'numeric', 'min:0'],
+        ], [
+            'supplier_id.exists' => __('This supplier is inactive. Reactivate it or choose another.'),
+            'branch_id.exists' => __('This branch is closed. Choose an open branch.'),
         ]);
     }
 

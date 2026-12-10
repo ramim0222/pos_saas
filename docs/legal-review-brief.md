@@ -33,7 +33,7 @@ Please confirm each is acceptable, or tell us what to change.
 | Refund of a payment if asked within 7 days of a paid period | Terms; pricing FAQ | Handled by hand |
 | At least 30 days' email notice before a price change affects a renewal | Terms | |
 | Upgrades charged pro rata; downgrades at next renewal | Terms | Enforced by the software |
-| Unpaid stores may be deleted after 90 days; sooner on request | Terms | Deletion is a manual action by our team |
+| Unpaid stores may be deleted after 90 days; sooner on request | Terms | `stores:prune` warns the owner and deletes automatically once switched on (off by default) |
 | Backups containing a deleted store are gone within 14 days | Terms; privacy | Backups on the server and their off-site copies are both kept 14 days |
 | Offline sales lost if the device is wiped before syncing are not recoverable | Terms: offline till | |
 | Liability limited to fees paid in the previous 12 months; no indirect losses | Terms: liability | Is this enforceable in Bangladesh against small businesses? |

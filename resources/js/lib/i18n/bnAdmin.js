@@ -982,4 +982,6 @@ export default {
     "Cancel {po_number}? This cannot be undone.": "{po_number} বাতিল করবেন? এটি আর ফেরানো যাবে না।",
     "Delete draft {po_number}?": "খসড়া {po_number} মুছবেন?",
     "orders": "অর্ডার",
+    "{name} (inactive)": "{name} (নিষ্ক্রিয়)",
+    "{name} (closed)": "{name} (বন্ধ)",
 };

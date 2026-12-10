@@ -399,3 +399,34 @@ test('the inventory page pages through products with their stock, with or withou
     $this->get(route('admin.inventory.index', ['status' => 'low']))->assertInertia(fn ($page) => $page
         ->has('rows', 1)->where('rows.0.name', 'Rice 5kg'));
 });
+
+test('new purchase orders need an active supplier and an open branch; a draft keeps what it has (B38)', function () {
+    $s = stockStore();
+    $supplier = Supplier::create(['name' => 'Rahim Traders', 'is_active' => true]);
+    $order = fn (array $override = []) => [
+        'supplier_id' => $supplier->id, 'branch_id' => $s->main->id, 'status' => 'draft',
+        'items' => [['product_id' => $s->product->id, 'quantity' => 2, 'unit_cost' => 500]],
+        ...$override,
+    ];
+
+    $this->post(route('admin.purchases.orders.store'), $order())->assertSessionHasNoErrors();
+    $draft = PurchaseOrder::firstOrFail();
+
+    $supplier->update(['is_active' => false]);
+    $s->second->update(['is_active' => false]);
+
+    $this->post(route('admin.purchases.orders.store'), $order())
+        ->assertSessionHasErrors(['supplier_id' => 'This supplier is inactive. Reactivate it or choose another.']);
+    $this->post(route('admin.purchases.orders.store'), $order(['branch_id' => $s->second->id]))
+        ->assertSessionHasErrors(['branch_id' => 'This branch is closed. Choose an open branch.']);
+    expect(PurchaseOrder::count())->toBe(1);
+
+    // The draft can still be edited with the supplier it already has, but not moved to a closed branch.
+    $this->put(route('admin.purchases.orders.update', $draft), $order(['notes' => 'Call first']))->assertSessionHasNoErrors();
+    expect($draft->fresh()->notes)->toBe('Call first');
+    $this->put(route('admin.purchases.orders.update', $draft), $order(['branch_id' => $s->second->id]))->assertSessionHasErrors('branch_id');
+
+    // The form is told which branches are closed.
+    $this->get(route('admin.purchases.index'))->assertInertia(fn ($page) => $page
+        ->where('branches', fn ($branches) => collect($branches)->firstWhere('name', 'Second')['is_active'] === false));
+});

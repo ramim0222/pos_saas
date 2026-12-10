@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): ready for the outside reviews (uncommitted, on `kimi`).** Backups can now be copied off the server: with `BACKUP_COPY_DISK=offsite` and a bucket's keys in `.env`, each nightly backup is also copied to S3-compatible storage (R2, B2, S3), copies are kept 14 days like the local ones (what the terms promise), `/health` shows the copy's age or its last error, and `backup:restore --from-copy` rebuilds a new server from it. Tested end to end on MariaDB: backed up, copied, restored from the copy, and all 30,002 sales came back. The privacy policy now names the backup storage. Three hand-offs are ready: `docs/legal-review-brief.md` for the lawyer, `docs/pentest-brief.md` for the penetration tester, and `npm run bangla:review`, which writes a sheet of all 1,918 Bangla lines next to their English for a native speaker. Local `.env` now has `APP_NAME=Dokan`. Tests: 231 pass.
+> **Update 10 Dec 2026 (latest): purchase orders and closed branches (uncommitted, on `kimi`).** New purchase orders need an active supplier and an open branch (B38); the form greys out the others and a draft keeps what it already has. The stale "still open" notes above are marked: B7, B26, B34, B41, B44 and B50 are fixed, the inventory page is paged, and unpaid stores are pruned by `stores:prune` once switched on. Tests: 232 pass.
+
+> **Update 10 Dec 2026 (earlier): ready for the outside reviews (committed in `fd4533e`).** Backups can now be copied off the server: with `BACKUP_COPY_DISK=offsite` and a bucket's keys in `.env`, each nightly backup is also copied to S3-compatible storage (R2, B2, S3), copies are kept 14 days like the local ones (what the terms promise), `/health` shows the copy's age or its last error, and `backup:restore --from-copy` rebuilds a new server from it. Tested end to end on MariaDB: backed up, copied, restored from the copy, and all 30,002 sales came back. The privacy policy now names the backup storage. Three hand-offs are ready: `docs/legal-review-brief.md` for the lawyer, `docs/pentest-brief.md` for the penetration tester, and `npm run bangla:review`, which writes a sheet of all 1,918 Bangla lines next to their English for a native speaker. Local `.env` now has `APP_NAME=Dokan`. Tests: 231 pass.
 
 > **Update 10 Dec 2026 (earlier): the website in Bangla, Bangla digits, faster reports (committed in `3b3b4a8`).** The public site and the sign-in, sign-up and password pages are in Bangla, with a switch in the top bar. A visitor's choice is kept for the visit and becomes their account's language when they sign up. The terms and privacy policy stay English until the lawyer's review. Sign-up and password-reset emails are now in the person's language too (they were English). Settings → Receipt has an optional "Bangla digits" switch for Bangla receipts: amounts, quantities, dates and phone numbers print in ০১২৩, and invoice numbers stay as they are. Reports at 30,000 sales over 90 days went from 5.5 s to 2.2 s, and this month's from 3.1 s to 0.9 s. The product table sends one page instead of every product (it was 4 MB at 30,000 products), and a faster local-day calculation saves about 0.3 s per chart. Fixed: words ran together around links in four places from Phase 12 (for example "Head toBilling"). Tests: 229 pass.
 
@@ -143,7 +145,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | B35 ✔ | **[Fixed]** Loyalty balance and ledger drift: redeeming 50 from 10 gives balance 0, ledger −40. |
 | B36 ✔ | **[Fixed]** Stock can be adjusted using a variant from a different product. |
 | B37 ✔ | Supplier payments accept another supplier's PO and any overpayment; the balance is clamped so credit disappears. |
-| B38 ✔ | POs can be raised on inactive suppliers. Deactivated branches stay selectable and lose nothing. |
+| B38 ✔ | **[Fixed]** POs can be raised on inactive suppliers. Deactivated branches stay selectable and lose nothing. *Fixed 10 Dec 2026: new orders need an active supplier and an open branch; a draft keeps the ones it has.* |
 | B39 ✔ | **[Fixed]** Settings and trials belong to a *user*, so a manager sees a different store from the owner. |
 | B40 ✔ | **[Fixed]** Trial shows "13.257432950601851 days left". |
 | B41 | **[Fixed]** Tax, currency, date format, timezone, receipt text and notifications are saved but unused; ৳ is hardcoded on 61 lines. The app runs in UTC, so "today" is 6 hours off for Dhaka. |
@@ -155,7 +157,7 @@ The store back office looks good and covers a lot of ground. The three things th
 | B47 ✔ | **[Fixed]** CSV exports allow formula injection. |
 | B48 ✔ | **[Fixed]** The contact form has no rate limit (30 posts accepted) and nobody can read the messages. |
 | B49 | **[Fixed]** Manual payment screenshots are stored publicly. |
-| B50 ✔ | **[Fixed, except purchase-order paging]** Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
+| B50 ✔ | **[Fixed]** Slow patterns: 26 queries for 10 products (Inventory), 54 for 4 branches. Sales, customers and POs load every row. |
 
 ### Low: cleanup
 
@@ -221,7 +223,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - **Demo data.** The seeder builds "Dokan General Store" plus a second store, *Rahim Traders* (`second@example.com` / `password`), for checking isolation by hand.
 - **Tests.** Inertia SSR is off in `phpunit.xml`. A leftover local `bootstrap/ssr` build made every page wait about 2s for an SSR server that wasn't running (also in `php artisan serve`); run `npm run build` without SSR or delete `bootstrap/ssr` locally if pages feel slow.
 
-**Still open:** B38 (inactive suppliers and branches stay selectable), B26 and the platform admin (Phase 5), and B7, B21–B23, B25, B28, B34, B41, B44 plus the rest without a [Fixed] tag.
+**Still open:** B38 (inactive suppliers and branches stay selectable), B26 and the platform admin (Phase 5), and B7, B21–B23, B25, B28, B34, B41, B44 plus the rest without a [Fixed] tag. *(All fixed since; see the table.)*
 
 ### Phase 2: Stock foundation (5–6 days) ✅ done 8 Dec 2026
 - [x] One `StockService` for all changes: locks, transactions, a movement every time (B21–B23)
@@ -241,7 +243,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - **Batches, counts, requests.** Receiving a purchase order takes an optional batch number and expiry per line. Sales and transfers use batches soonest-expiry first, and transferred batches keep their number and date. Stock counts record expected, counted and difference per line. Transfer requests are created from Inventory and approved on Branches (B25).
 - **Data move.** On existing data the migration merges duplicate rows, fills costs from received purchase orders, gives past sale lines today's cost (an estimate; there was no record), and adds one "balance brought forward" movement wherever a level didn't match its history. On the Phase 1 demo data that was 50 of 70 rows; stock totals were unchanged. Checked on MariaDB 10.4: seed the Phase 1 schema → migrate → `stock:check` passes → rollback → migrate, plus a fresh seed.
 
-**Still open:** B50 outside Inventory (pagination, Phase 6), B38, B26, B7, B34, B41, B44 and the rest without a [Fixed] tag. Quantities are whole numbers, so loose goods sold by kg need decimal stock later.
+**Still open:** B50 outside Inventory (pagination, Phase 6), B38, B26, B7, B34, B41, B44 and the rest without a [Fixed] tag *(all fixed since)*. Quantities are whole numbers, so loose goods sold by kg need decimal stock later.
 
 ### Phase 3: Sales engine and POS (10–13 days) ✅ done 8 Dec 2026
 - [x] `SaleService`: pricing, group discount, inclusive/exclusive tax, split payment, loyalty, cost snapshot per line, safe against double submit
@@ -264,7 +266,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - **Admin pages.** Sales: partial refunds with per-item quantities, method and restocking; "partly refunded" badge. Customers: amount owed and a form to record payments. New Shifts page. Roles: managers and owners refund, void and exchange; cashiers sell, collect dues and reprint.
 - **Data move.** Past refunded sales are marked fully refunded, past lines get their VAT rate, invoice counters continue from the highest existing number, and where a customer's points balance didn't match its ledger, one "balance brought forward" entry is added. Checked on MariaDB 10.4: seed the Phase 2 schema → migrate → rollback → migrate, plus a fresh seed; `stock:check` passes after each.
 
-**Still open:** B41 (timezone and currency: times show in UTC, ৳ is fixed; Phase 6), B29 (cashier service minutes are still invented; Phase 6), B50 outside Inventory, B38, B26, B7, B44 and the rest without a [Fixed] tag. Cash refunds made by someone without an open shift aren't tied to any drawer. The till loads the whole catalogue at once, which suits hundreds of products, not tens of thousands. Quantities are still whole numbers.
+**Still open:** B41 (timezone and currency: times show in UTC, ৳ is fixed; Phase 6), B29 (cashier service minutes are still invented; Phase 6), B50 outside Inventory, B38, B26, B7, B44 and the rest without a [Fixed] tag *(all fixed since; the till catalogue and whole-number quantities remain)*. Cash refunds made by someone without an open shift aren't tied to any drawer. The till loads the whole catalogue at once, which suits hundreds of products, not tens of thousands. Quantities are still whole numbers.
 
 ### Phase 4: Billing (6–8 days) ✅ done 8 Dec 2026
 - [x] `plans` table as the single source for price and limits
@@ -320,7 +322,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 **Still open:**
 - SMS reminders: the toggle says "coming soon".
-- Dates use the server's UTC day (B41, Phase 6).
+- ~~Dates use the server's UTC day (B41, Phase 6).~~ Fixed: dates use the store's timezone.
 - ~~"Up to 500 products" and "POS terminals" in plan features aren't enforced; branch and staff limits are.~~ Fixed in Phase 8: the plans now promise what is enforced ("Unlimited products", no terminal count).
 - ~~Editing plans, custom Enterprise prices and the manual-payment screen wait for the Phase 5 platform admin.~~ Done in Phase 5.
 
@@ -496,11 +498,11 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 **Still open:**
 - The pilot.
-- A lawyer should review the terms and privacy policy. They commit you to 30 days' notice of price changes, a 7-day refund, and deleting stores unpaid for 90 days. Nothing deletes those stores automatically yet. *The brief to send is `docs/legal-review-brief.md`.*
+- A lawyer should review the terms and privacy policy. They commit you to 30 days' notice of price changes, a 7-day refund, and deleting stores unpaid for 90 days. `stores:prune` warns owners and deletes them once `STORE_PRUNE_ENABLED=true`; it is off by default. *The brief to send is `docs/legal-review-brief.md`.*
 - ~~Backups stay on the server unless copied elsewhere (`DEPLOY.md` section 8).~~ Built 10 Dec 2026: off-site copies (`BACKUP_COPY_DISK`). Still needed: create the bucket and put its keys in the server's `.env` (`DEPLOY.md` section 8).
 - An independent penetration test. Ours covered headers, limits, tenancy (`TenancyTest.php`) and dependencies, not an outside attacker's view. *The brief to send is `docs/pentest-brief.md`; it needs a staging server with two test shops.*
 - The About page team section: confirm the people are real, or remove it.
-- The till still loads the whole catalogue (518 KB at 3,000 products) and the inventory page every product (1.6 MB, 2.9 s). Both are fine for a pilot and need paging or search before stores with tens of thousands of products.
+- The till still loads the whole catalogue for offline use (5.6 MB uncompressed at 30,000 products; gzip helps). ~~The inventory page loads every product~~: paged since 10 Dec 2026.
 - ~~Local `.env` has `APP_NAME=pos_saas`, which shows in page titles; set it to `Dokan` (`.env.example` already does).~~ Done 10 Dec 2026.
 
 ### After launch: Phases 9–12 (planned 10 Dec 2026)

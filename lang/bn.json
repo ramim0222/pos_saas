@@ -145,6 +145,8 @@
     "Reset Password": "পাসওয়ার্ড রিসেট করুন",
     "This password reset link will expire in :count minutes.": "এই পাসওয়ার্ড রিসেট লিংকের মেয়াদ :count মিনিট পরে শেষ হবে।",
     "If you did not request a password reset, no further action is required.": "আপনি পাসওয়ার্ড রিসেটের অনুরোধ না করে থাকলে কিছু করার দরকার নেই।",
+    "This supplier is inactive. Reactivate it or choose another.": "এই সরবরাহকারী নিষ্ক্রিয়। আবার সক্রিয় করুন বা অন্য কাউকে বেছে নিন।",
+    "This branch is closed. Choose an open branch.": "এই শাখা বন্ধ। একটি খোলা শাখা বেছে নিন।",
     "Hello!": "হ্যালো!",
     "Regards,": "শুভেচ্ছান্তে,",
     "Whoops!": "দুঃখিত!",

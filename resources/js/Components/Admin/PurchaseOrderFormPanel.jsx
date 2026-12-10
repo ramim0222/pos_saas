@@ -44,7 +44,7 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
     useEffect(() => {
         if (!open) return;
         setSupplierId(order ? String(order.supplier_id) : suppliers.find((s) => s.is_active)?.id ? String(suppliers.find((s) => s.is_active).id) : "");
-        setBranchId(order ? String(order.branch_id) : String(branches[0]?.id ?? ""));
+        setBranchId(order ? String(order.branch_id) : String((branches.find((b) => b.is_active !== false) ?? branches[0])?.id ?? ""));
         setExpectedDelivery(order?.expected_delivery_raw ?? "");
         setNotes(order?.notes ?? "");
         setItems(toFormItems(order));
@@ -178,9 +178,10 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
                             <InputLabel value="Supplier" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                             <FrontSelect value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className="mt-2" required>
                                 <option value="">{t("Select a supplier")}</option>
+                                {/* Inactive suppliers can't take new orders; a draft keeps the one it has (B38). */}
                                 {suppliers.map((s) => (
-                                    <option key={s.id} value={s.id} disabled={!s.is_active}>
-                                        {s.name} {s.is_active ? "" : "(inactive)"}
+                                    <option key={s.id} value={s.id} disabled={!s.is_active && s.id !== order?.supplier_id}>
+                                        {s.is_active ? s.name : t("{name} (inactive)", { name: s.name })}
                                     </option>
                                 ))}
                             </FrontSelect>
@@ -191,11 +192,12 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
                             <InputLabel value="Receiving branch" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                             <FrontSelect value={branchId} onChange={(e) => setBranchId(e.target.value)} className="mt-2" required>
                                 {branches.map((b) => (
-                                    <option key={b.id} value={b.id}>
-                                        {b.name}
+                                    <option key={b.id} value={b.id} disabled={b.is_active === false && b.id !== order?.branch_id}>
+                                        {b.is_active === false ? t("{name} (closed)", { name: b.name }) : b.name}
                                     </option>
                                 ))}
                             </FrontSelect>
+                            {errors.branch_id && <p className="mt-2 text-sm text-red-400">{errors.branch_id}</p>}
                         </div>
 
                         <div>
