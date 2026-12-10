@@ -35,6 +35,7 @@ class StoreSetting extends Model
         'loyalty_spend_per_point',
         'loyalty_point_value',
         'receipt_paper',
+        'receipt_locale',
     ];
 
     public const DEFAULT_TAX_CLASSES = [
@@ -79,6 +80,7 @@ class StoreSetting extends Model
             'loyalty_spend_per_point' => 100,
             'loyalty_point_value' => 1,
             'receipt_paper' => '80',
+            'receipt_locale' => 'en',
             // Same as the column defaults, so a store without a settings row
             // still gets the alerts it would get with one.
             'notify_low_stock' => true,

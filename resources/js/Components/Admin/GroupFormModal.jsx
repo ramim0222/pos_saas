@@ -6,6 +6,7 @@ import { Loader2, X } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 const EMPTY = { name: "", discount_percent: "0", description: "" };
 
 export default function GroupFormModal({ open, onClose, group }) {
@@ -64,11 +65,11 @@ export default function GroupFormModal({ open, onClose, group }) {
             <div data-backdrop className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
             <div ref={panelRef} className="relative w-full max-w-md rounded-2xl border border-front-line bg-front-bg shadow-2xl">
                 <div className="flex items-center justify-between border-b border-front-line px-6 py-5">
-                    <h2 className="font-display text-lg font-medium text-front-ink">{isEdit ? "Edit group" : "Add group"}</h2>
+                    <h2 className="font-display text-lg font-medium text-front-ink">{isEdit ? t("Edit group") : t("Add group")}</h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t("Close")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -77,7 +78,7 @@ export default function GroupFormModal({ open, onClose, group }) {
 
                 <form onSubmit={submit} noValidate className="space-y-4 px-6 py-5">
                     <div>
-                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">Group name</label>
+                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Group name")}</label>
                         <input
                             value={form.name}
                             onChange={(e) => update({ name: e.target.value })}
@@ -88,7 +89,7 @@ export default function GroupFormModal({ open, onClose, group }) {
                     </div>
 
                     <div>
-                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">Discount percent</label>
+                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Discount percent")}</label>
                         <input
                             type="number"
                             min="0"
@@ -103,7 +104,7 @@ export default function GroupFormModal({ open, onClose, group }) {
                     </div>
 
                     <div>
-                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">Description (optional)</label>
+                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Description (optional)")}</label>
                         <textarea
                             value={form.description}
                             onChange={(e) => update({ description: e.target.value })}
@@ -118,16 +119,16 @@ export default function GroupFormModal({ open, onClose, group }) {
                             onClick={onClose}
                             className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                         >
-                            Cancel
+                           {t("Cancel")}
                         </button>
                         <FrontButton type="submit" disabled={processing || !form.name}>
                             {processing ? (
                                 <>
                                     <Loader2 size={15} className="animate-spin" />
-                                    Saving
+                                   {t("Saving")}
                                 </>
                             ) : (
-                                "Save group"
+                                t("Save group")
                             )}
                         </FrontButton>
                     </div>

@@ -1,9 +1,8 @@
 import { Link, usePage } from "@inertiajs/react";
 import { AlertTriangle, Clock, Lock } from "lucide-react";
 
+import { plural, t } from "@/lib/i18n";
 import useCan from "@/lib/useCan";
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * Tells everyone in the store when the trial is nearly over, the
@@ -25,18 +24,22 @@ export default function SubscriptionBanner({ compact = false }) {
     if (status === "suspended") {
         tone = "border-red-400/40 bg-red-400/10 text-red-500";
         Icon = Lock;
-        text = "The subscription has ended, so the store is read-only. You can view and export everything, but sales and changes are paused.";
-        cta = owner ? "Renew now" : "Ask the store owner to renew.";
+        text = t("The subscription has ended, so the store is read-only. You can view and export everything, but sales and changes are paused.");
+        cta = owner ? t("Renew now") : t("Ask the store owner to renew.");
     } else if (status === "grace") {
         tone = "border-amber-400/40 bg-amber-400/10 text-amber-600";
         Icon = AlertTriangle;
-        text = `The subscription has ended. Everything keeps working for ${plural(days ?? 0, "more day")}, then the store becomes read-only.`;
-        cta = owner ? "Renew now" : "Ask the store owner to renew.";
+        text = plural(
+            days ?? 0,
+            "The subscription has ended. Everything keeps working for {count} more day, then the store becomes read-only.",
+            "The subscription has ended. Everything keeps working for {count} more days, then the store becomes read-only.",
+        );
+        cta = owner ? t("Renew now") : t("Ask the store owner to renew.");
     } else if (status === "trial" && days !== null && days <= 3 && owner) {
         tone = "border-front-accent/40 bg-front-accent/10 text-front-accent";
         Icon = Clock;
-        text = days === 0 ? "Your free trial ends today." : `Your free trial ends in ${plural(days, "day")}.`;
-        cta = "Choose a plan";
+        text = days === 0 ? t("Your free trial ends today.") : plural(days, "Your free trial ends in {count} day.", "Your free trial ends in {count} days.");
+        cta = t("Choose a plan");
     } else {
         return null;
     }

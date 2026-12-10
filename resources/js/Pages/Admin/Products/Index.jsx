@@ -9,6 +9,7 @@ import EmptyState from "@/Components/Admin/EmptyState";
 import ProductFormPanel from "@/Components/Admin/ProductFormPanel";
 import ImportExportModal from "@/Components/Admin/ImportExportModal";
 
+import { t } from "@/lib/i18n";
 export default function Index({ products, pagination, categories, brands, units, branches, filters }) {
     const [selectedIds, setSelectedIds] = useState(new Set());
     const [panelOpen, setPanelOpen] = useState(false);
@@ -98,7 +99,7 @@ export default function Index({ products, pagination, categories, brands, units,
     const isEmptyCatalog = products.length === 0 && pagination.total === 0 && !hasActiveFilters;
 
     return (
-        <AdminLayout title="Products" topbarTitle="Products" topbarSubtitle="Your product catalog">
+        <AdminLayout title={t("Products")} topbarTitle="Products" topbarSubtitle="Your product catalog">
             <div className="space-y-6">
                 <ProductsPageHeader
                     total={pagination.total}

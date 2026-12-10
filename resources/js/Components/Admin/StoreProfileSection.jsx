@@ -7,6 +7,7 @@ import { ImageUp, Store } from "lucide-react";
 import InputLabel from "@/Components/InputLabel";
 import SaveButton from "@/Components/Admin/SaveButton";
 
+import { t } from "@/lib/i18n";
 export default function StoreProfileSection({ settings }) {
     const rootRef = useRef(null);
     const [storeName, setStoreName] = useState(settings.store_name);
@@ -74,22 +75,22 @@ export default function StoreProfileSection({ settings }) {
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <div className="flex items-center gap-2">
                 <Store size={16} className="text-front-accent" />
-                <p className="font-display text-lg font-medium text-front-ink">Store profile</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Store profile")}</p>
             </div>
-            <p className="mt-1 text-sm text-front-muted">Your store's identity across receipts, invoices, and the customer-facing side.</p>
+            <p className="mt-1 text-sm text-front-muted">{t("Your store's identity across receipts, invoices, and the customer-facing side.")}</p>
 
             <form id="profile-form" onSubmit={submit} noValidate className="mt-6 space-y-5">
                 <div className="flex items-center gap-4">
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-front-line bg-front-bg">
                         {logoPreview ? (
-                            <img src={logoPreview} alt="Store logo" className="h-full w-full object-cover" />
+                            <img src={logoPreview} alt={t("Store logo")} className="h-full w-full object-cover" />
                         ) : (
                             <Store size={22} className="text-front-muted" />
                         )}
                     </div>
                     <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-front-line px-3.5 py-2 text-xs font-medium text-front-ink hover:border-front-accent">
                         <ImageUp size={13} />
-                        Upload logo
+                       {t("Upload logo")}
                         <input type="file" accept="image/*" onChange={pickLogo} className="hidden" />
                     </label>
                 </div>
@@ -119,9 +120,9 @@ export default function StoreProfileSection({ settings }) {
                     <div className="mt-2 space-y-1.5">
                         {hours.map((day, index) => (
                             <div key={day.day} className="flex flex-wrap items-center gap-2.5 rounded-lg border border-front-line px-3 py-2">
-                                <span className="w-24 shrink-0 text-sm text-front-ink/85">{day.day}</span>
+                                <span className="w-24 shrink-0 text-sm text-front-ink/85">{t(day.day)}</span>
                                 {day.closed ? (
-                                    <span className="text-xs text-front-muted">Closed</span>
+                                    <span className="text-xs text-front-muted">{t("Closed")}</span>
                                 ) : (
                                     <div className="flex items-center gap-1.5">
                                         <input
@@ -130,7 +131,7 @@ export default function StoreProfileSection({ settings }) {
                                             onChange={(e) => updateDay(index, { open: e.target.value })}
                                             className="rounded-md border border-front-line bg-front-bg px-2 py-1 text-xs text-front-ink outline-none focus:border-front-accent"
                                         />
-                                        <span className="text-xs text-front-muted">to</span>
+                                        <span className="text-xs text-front-muted">{t("to")}</span>
                                         <input
                                             type="time"
                                             value={day.close ?? ""}
@@ -146,7 +147,7 @@ export default function StoreProfileSection({ settings }) {
                                         onChange={(e) => updateDay(index, { closed: e.target.checked })}
                                         className="h-3.5 w-3.5 rounded border-front-line accent-front-accent"
                                     />
-                                    Closed
+                                   {t("Closed")}
                                 </label>
                             </div>
                         ))}

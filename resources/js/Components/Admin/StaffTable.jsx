@@ -6,6 +6,7 @@ import { MapPin, Pencil, Power, Send, Trash2 } from "lucide-react";
 
 import StatusBadge from "@/Components/Admin/StatusBadge";
 
+import { t } from "@/lib/i18n";
 const ROLE_STYLES = {
     Owner: "bg-front-accent/15 text-front-accent",
     Manager: "bg-blue-400/15 text-blue-300",
@@ -32,11 +33,11 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
             <table className="w-full min-w-[880px] border-collapse">
                 <thead>
                     <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                        <th scope="col" className="px-4 py-3">Name</th>
-                        <th scope="col" className="px-4 py-3">Role</th>
-                        <th scope="col" className="px-4 py-3">Branches</th>
-                        <th scope="col" className="px-4 py-3">Status</th>
-                        <th scope="col" className="px-4 py-3">Last login</th>
+                        <th scope="col" className="px-4 py-3">{t("Name")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Role")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Branches")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Status")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Last login")}</th>
                         <th scope="col" className="px-4 py-3" />
                     </tr>
                 </thead>
@@ -59,7 +60,7 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                 </td>
                                 <td className="px-4 py-3">
                                     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${ROLE_STYLES[member.role_label] ?? "bg-front-line text-front-muted"}`}>
-                                        {member.role_label}
+                                        {t(member.role_label)}
                                     </span>
                                 </td>
                                 <td className="px-4 py-3 text-sm text-front-muted">
@@ -76,7 +77,7 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                     <StatusBadge status={member.status} />
                                 </td>
                                 <td className="px-4 py-3 text-sm text-front-muted">
-                                    {isPending ? `Invited ${member.invited_at}` : (member.last_login_at ?? "Never")}
+                                    {isPending ? t("Invited {invited_at}", { invited_at: member.invited_at }) : (member.last_login_at ?? t("Never"))}
                                 </td>
                                 <td className="px-4 py-3">
                                     {!isOwner && canManage && (
@@ -85,9 +86,9 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                                 <button
                                                     type="button"
                                                     onClick={() => onResendInvite(member)}
-                                                    aria-label={`Resend invitation to ${member.name}`}
+                                                    aria-label={t("Resend invitation to {name}", { name: member.name })}
                                                     className="rounded-lg p-1.5 text-front-muted hover:bg-front-green/10 hover:text-front-green"
-                                                    title="Resend invitation email"
+                                                    title={t("Resend invitation email")}
                                                 >
                                                     <Send size={14} />
                                                 </button>
@@ -95,9 +96,9 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                             <button
                                                 type="button"
                                                 onClick={() => onEditRole(member)}
-                                                aria-label={`Edit role for ${member.name}`}
+                                                aria-label={t("Edit role for {name}", { name: member.name })}
                                                 className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
-                                                title="Edit role & branches"
+                                                title={t("Edit role & branches")}
                                             >
                                                 <Pencil size={14} />
                                             </button>
@@ -105,9 +106,9 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                                 <button
                                                     type="button"
                                                     onClick={() => onReactivate(member)}
-                                                    aria-label={`Reactivate ${member.name}`}
+                                                    aria-label={t("Reactivate {name}", { name: member.name })}
                                                     className="rounded-lg p-1.5 text-front-muted hover:bg-front-green/10 hover:text-front-green"
-                                                    title="Reactivate"
+                                                    title={t("Reactivate")}
                                                 >
                                                     <Power size={14} />
                                                 </button>
@@ -115,9 +116,9 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                                 <button
                                                     type="button"
                                                     onClick={() => onSuspend(member)}
-                                                    aria-label={`Suspend ${member.name}`}
+                                                    aria-label={t("Suspend {name}", { name: member.name })}
                                                     className="rounded-lg p-1.5 text-front-muted hover:bg-front-accent/10 hover:text-front-accent"
-                                                    title="Suspend"
+                                                    title={t("Suspend")}
                                                 >
                                                     <Power size={14} />
                                                 </button>
@@ -125,9 +126,9 @@ export default function StaffTable({ staff, onEditRole, onEditBranches, onSuspen
                                             <button
                                                 type="button"
                                                 onClick={() => onRemove(member)}
-                                                aria-label={`Remove ${member.name}`}
+                                                aria-label={t("Remove {name}", { name: member.name })}
                                                 className="rounded-lg p-1.5 text-front-muted hover:bg-red-400/10 hover:text-red-400"
-                                                title="Remove"
+                                                title={t("Remove")}
                                             >
                                                 <Trash2 size={14} />
                                             </button>

@@ -8,6 +8,7 @@ import InputLabel from "@/Components/InputLabel";
 import Toggle from "@/Components/Admin/Toggle";
 import SaveButton from "@/Components/Admin/SaveButton";
 
+import { LANGUAGES, t } from "@/lib/i18n";
 const MOCK_ITEMS = [
     { name: "Chinigura Rice, 5kg", qty: 1, price: 620 },
     { name: "Cooking Oil, 5L", qty: 1, price: 890 },
@@ -21,6 +22,7 @@ export default function ReceiptSection({ settings }) {
     const [header, setHeader] = useState(settings.receipt_header ?? "");
     const [footer, setFooter] = useState(settings.receipt_footer ?? "");
     const [paper, setPaper] = useState(settings.receipt_paper ?? "80");
+    const [receiptLocale, setReceiptLocale] = useState(settings.receipt_locale ?? "en");
     const [debounced, setDebounced] = useState({ header, footer, logoEnabled });
     const [processing, setProcessing] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -54,7 +56,7 @@ export default function ReceiptSection({ settings }) {
 
         router.post(
             route("admin.settings.receipt"),
-            { receipt_logo_enabled: logoEnabled, receipt_header: header, receipt_footer: footer, receipt_paper: paper },
+            { receipt_logo_enabled: logoEnabled, receipt_header: header, receipt_footer: footer, receipt_paper: paper, receipt_locale: receiptLocale },
             {
                 preserveScroll: true,
                 onFinish: () => setProcessing(false),
@@ -78,25 +80,25 @@ export default function ReceiptSection({ settings }) {
             <div className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
                 <div className="flex items-center gap-2">
                     <Receipt size={16} className="text-front-accent" />
-                    <p className="font-display text-lg font-medium text-front-ink">Receipt customization</p>
+                    <p className="font-display text-lg font-medium text-front-ink">{t("Receipt customization")}</p>
                 </div>
-                <p className="mt-1 text-sm text-front-muted">What prints at the top and bottom of every customer receipt.</p>
+                <p className="mt-1 text-sm text-front-muted">{t("What prints at the top and bottom of every customer receipt.")}</p>
 
                 <form id="receipt-form" onSubmit={submit} noValidate className="mt-6 space-y-5">
                     <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
                         <div>
-                            <p className="text-sm font-medium text-front-ink">Show logo on receipt</p>
-                            <p className="text-xs text-front-muted">Prints your store logo above the header text</p>
+                            <p className="text-sm font-medium text-front-ink">{t("Show logo on receipt")}</p>
+                            <p className="text-xs text-front-muted">{t("Prints your store logo above the header text")}</p>
                         </div>
-                        <Toggle checked={logoEnabled} onChange={setLogoEnabled} label="Toggle logo on receipt" />
+                        <Toggle checked={logoEnabled} onChange={setLogoEnabled} label={t("Toggle logo on receipt")} />
                     </div>
 
                     <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
                         <div>
-                            <p className="text-sm font-medium text-front-ink">Paper width</p>
-                            <p className="text-xs text-front-muted">Match your receipt printer's roll</p>
+                            <p className="text-sm font-medium text-front-ink">{t("Paper width")}</p>
+                            <p className="text-xs text-front-muted">{t("Match your receipt printer's roll")}</p>
                         </div>
-                        <div className="inline-flex rounded-full border border-front-line p-1" role="radiogroup" aria-label="Paper width">
+                        <div className="inline-flex rounded-full border border-front-line p-1" role="radiogroup" aria-label={t("Paper width")}>
                             {["58", "80"].map((size) => (
                                 <button
                                     key={size}
@@ -106,7 +108,29 @@ export default function ReceiptSection({ settings }) {
                                     onClick={() => setPaper(size)}
                                     className={`rounded-full px-3.5 py-1 text-sm font-medium ${paper === size ? "bg-front-accent text-front-accent-ink" : "text-front-muted hover:text-front-ink"}`}
                                 >
-                                    {size} mm
+                                   {t("{size} mm", { size: size })}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
+                        <div>
+                            <p className="text-sm font-medium text-front-ink">{t("Receipt language")}</p>
+                            <p className="text-xs text-front-muted">{t("Every till prints in this language, whatever each person uses")}</p>
+                        </div>
+                        <div className="inline-flex rounded-full border border-front-line p-1" role="radiogroup" aria-label={t("Receipt language")}>
+                            {LANGUAGES.map((l) => (
+                                <button
+                                    key={l.code}
+                                    type="button"
+                                    role="radio"
+                                    lang={l.code}
+                                    aria-checked={receiptLocale === l.code}
+                                    onClick={() => setReceiptLocale(l.code)}
+                                    className={`rounded-full px-3.5 py-1 text-sm font-medium ${receiptLocale === l.code ? "bg-front-accent text-front-accent-ink" : "text-front-muted hover:text-front-ink"}`}
+                                >
+                                    {l.label}
                                 </button>
                             ))}
                         </div>
@@ -129,7 +153,7 @@ export default function ReceiptSection({ settings }) {
             </div>
 
             <div className="lg:w-72">
-                <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">Live preview</p>
+                <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">{t("Live preview")}</p>
                 <div className="rounded-lg border border-front-line bg-white px-4 py-5 font-mono text-[11px] leading-relaxed text-neutral-800 shadow-inner">
                     <div ref={previewRef}>
                         <div className="text-center">
@@ -154,22 +178,22 @@ export default function ReceiptSection({ settings }) {
                         <div className="my-3 border-t border-dashed border-neutral-300" />
 
                         <div className="flex justify-between">
-                            <span>Subtotal</span>
+                            <span>{t("Subtotal")}</span>
                             <span className="tabular-nums">{subtotal.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between text-neutral-600">
-                            <span>Tax (5%)</span>
+                            <span>{t("Tax (5%)")}</span>
                             <span className="tabular-nums">{tax.toFixed(2)}</span>
                         </div>
                         <div className="mt-1 flex justify-between font-semibold">
-                            <span>TOTAL</span>
+                            <span>{t("TOTAL")}</span>
                             <span className="tabular-nums">{total.toFixed(2)}</span>
                         </div>
 
                         <div className="my-3 border-t border-dashed border-neutral-300" />
 
                         <p className="text-center whitespace-pre-line text-neutral-600">
-                            {debounced.footer || "Thank you for your business."}
+                            {debounced.footer || t("Thank you for your business.")}
                         </p>
                     </div>
                 </div>

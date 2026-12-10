@@ -5,6 +5,7 @@ import { PackageOpen, Plus, Upload } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 export default function EmptyState({ hasFilters, onAddProduct, onImportExport, onClearFilters }) {
     const rootRef = useRef(null);
 
@@ -28,18 +29,17 @@ export default function EmptyState({ hasFilters, onAddProduct, onImportExport, o
             >
                 <PackageOpen size={30} className="text-front-muted" />
                 <h3 className="mt-4 font-display text-lg font-medium text-front-ink">
-                    No products match these filters
+                   {t("No products match these filters")}
                 </h3>
                 <p className="mt-1.5 max-w-sm text-sm text-front-muted">
-                    Try a different search term, or clear your filters to see the
-                    full catalog.
+                   {t("Try a different search term, or clear your filters to see the full catalog.")}
                 </p>
                 <button
                     type="button"
                     onClick={onClearFilters}
                     className="mt-6 text-sm font-medium text-front-accent hover:underline"
                 >
-                    Clear filters
+                   {t("Clear filters")}
                 </button>
             </div>
         );
@@ -54,16 +54,15 @@ export default function EmptyState({ hasFilters, onAddProduct, onImportExport, o
                 <PackageOpen size={26} />
             </span>
             <h3 className="mt-5 font-display text-xl font-medium text-front-ink">
-                Your catalog is empty
+               {t("Your catalog is empty")}
             </h3>
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-front-muted">
-                Add your first product, or import your existing list from a
-                spreadsheet to get your shop set up in minutes.
+               {t("Add your first product, or import your existing list from a spreadsheet to get your shop set up in minutes.")}
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                 <FrontButton onClick={onAddProduct}>
                     <Plus size={15} />
-                    Add your first product
+                   {t("Add your first product")}
                 </FrontButton>
                 <button
                     type="button"
@@ -71,7 +70,7 @@ export default function EmptyState({ hasFilters, onAddProduct, onImportExport, o
                     className="flex items-center gap-2 rounded-full border border-front-line px-4 py-2.5 text-sm font-medium text-front-ink transition-colors hover:border-front-accent hover:text-front-accent"
                 >
                     <Upload size={15} />
-                    Import from CSV
+                   {t("Import from CSV")}
                 </button>
             </div>
         </div>

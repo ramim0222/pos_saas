@@ -5,6 +5,7 @@ import { Check, Loader2 } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 export default function SaveButton({ processing, saved, disabled, form, children = "Save changes" }) {
     const checkRef = useRef(null);
 
@@ -25,15 +26,15 @@ export default function SaveButton({ processing, saved, disabled, form, children
             {processing ? (
                 <>
                     <Loader2 size={14} className="animate-spin" />
-                    Saving
+                   {t("Saving")}
                 </>
             ) : saved ? (
                 <>
                     <Check ref={checkRef} size={14} />
-                    Saved
+                   {t("Saved")}
                 </>
             ) : (
-                children
+                typeof children === "string" ? t(children) : children
             )}
         </FrontButton>
     );

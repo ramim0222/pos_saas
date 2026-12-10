@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Wallet } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function BillingPipelineWidget({ pipeline, href }) {
@@ -41,9 +42,9 @@ export default function BillingPipelineWidget({ pipeline, href }) {
                 </span>
                 <div>
                     <p className="font-display text-lg font-medium text-front-ink">
-                        Billing pipeline
+                       {t("Billing pipeline")}
                     </p>
-                    <p className="text-xs text-front-muted">bKash renewals across the platform</p>
+                    <p className="text-xs text-front-muted">{t("bKash renewals across the platform")}</p>
                 </div>
             </div>
 
@@ -70,7 +71,7 @@ export default function BillingPipelineWidget({ pipeline, href }) {
                 href={href}
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-front-accent hover:underline"
             >
-                Go to payments
+               {t("Go to payments")}
                 <ArrowUpRight size={14} />
             </Link>
         </div>

@@ -18,6 +18,7 @@ import {
 import StatCard from "@/Components/Admin/StatCard";
 import { currencySymbol, money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 function RevenueTooltip({ active, payload, label }) {
@@ -41,7 +42,7 @@ function ComboTooltip({ active, payload, label }) {
                 <p key={p.dataKey} className="mt-0.5 text-sm font-medium tabular-figures text-front-ink">
                     {p.dataKey === "transactions" ? p.value : money(p.value)}
                     <span className="ml-1 text-xs font-normal text-front-muted">
-                        {p.dataKey === "transactions" ? "transactions" : "AOV"}
+                        {p.dataKey === "transactions" ? "transactions" : t("AOV")}
                     </span>
                 </p>
             ))}
@@ -68,15 +69,15 @@ export default function SalesOverviewReport({ overview }) {
     return (
         <div ref={rootRef} className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatCard label="Total revenue" value={overview.total_revenue} format="currency" />
-                <StatCard label="Transactions" value={overview.total_transactions} format="number" />
-                <StatCard label="Average order value" value={overview.average_order_value} format="currency" />
-                <StatCard label="Total refunds" value={overview.total_refunds} format="currency" tone="warning" />
+                <StatCard label={t("Total revenue")} value={overview.total_revenue} format="currency" />
+                <StatCard label={t("Transactions")} value={overview.total_transactions} format="number" />
+                <StatCard label={t("Average order value")} value={overview.average_order_value} format="currency" />
+                <StatCard label={t("Total refunds")} value={overview.total_refunds} format="currency" tone="warning" />
             </div>
 
             <div data-chart-card className="rounded-2xl border border-front-line bg-front-surface p-6">
-                <p className="font-display text-lg font-medium text-front-ink">Revenue over time</p>
-                <p className="mb-5 text-xs text-front-muted">Completed sales within the selected range</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Revenue over time")}</p>
+                <p className="mb-5 text-xs text-front-muted">{t("Completed sales within the selected range")}</p>
                 <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={overview.trend} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
@@ -117,8 +118,8 @@ export default function SalesOverviewReport({ overview }) {
             </div>
 
             <div data-chart-card className="rounded-2xl border border-front-line bg-front-surface p-6">
-                <p className="font-display text-lg font-medium text-front-ink">Transactions &amp; average order value</p>
-                <p className="mb-5 text-xs text-front-muted">Daily transaction volume with AOV trend line</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Transactions & average order value")}</p>
+                <p className="mb-5 text-xs text-front-muted">{t("Daily transaction volume with AOV trend line")}</p>
                 <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={overview.trend} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>

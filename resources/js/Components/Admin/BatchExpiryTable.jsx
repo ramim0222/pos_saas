@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AlertOctagon, CalendarClock, PackageCheck } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 function expiryMeta(days) {
@@ -42,20 +43,20 @@ export default function BatchExpiryTable({ batches }) {
 
     return (
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6">
-            <p className="font-display text-lg font-medium text-front-ink">Batches & expiry</p>
+            <p className="font-display text-lg font-medium text-front-ink">{t("Batches & expiry")}</p>
             <p className="mb-5 text-xs text-front-muted">
-                Tracked batches across your branches, soonest expiry first
+               {t("Tracked batches across your branches, soonest expiry first")}
             </p>
 
             <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] border-collapse">
                     <thead>
                         <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                            <th scope="col" className="px-4 py-3">Product</th>
-                            <th scope="col" className="px-4 py-3">Batch</th>
-                            <th scope="col" className="px-4 py-3">Branch</th>
-                            <th scope="col" className="px-4 py-3">Quantity</th>
-                            <th scope="col" className="px-4 py-3">Expiry</th>
+                            <th scope="col" className="px-4 py-3">{t("Product")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Batch")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Branch")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Quantity")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Expiry")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -75,7 +76,7 @@ export default function BatchExpiryTable({ batches }) {
                                     <td className="px-4 py-3">
                                         <span className={`flex items-center gap-1.5 text-sm font-medium ${meta.className}`}>
                                             <Icon size={13} />
-                                            {meta.label}
+                                            {t(meta.label)}
                                         </span>
                                     </td>
                                 </tr>

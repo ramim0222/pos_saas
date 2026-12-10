@@ -8,6 +8,7 @@ import InputLabel from "@/Components/InputLabel";
 import FrontSelect from "@/Components/Front/FrontSelect";
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 const ROLES = [
     { value: "manager", label: "Manager" },
     { value: "cashier", label: "Cashier" },
@@ -73,11 +74,11 @@ export default function InviteStaffModal({ open, onClose, branches }) {
             <div data-backdrop className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
             <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-md flex-col bg-front-bg shadow-2xl">
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
-                    <h2 className="font-display text-xl font-medium text-front-ink">Invite staff</h2>
+                    <h2 className="font-display text-xl font-medium text-front-ink">{t("Invite staff")}</h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -102,7 +103,7 @@ export default function InviteStaffModal({ open, onClose, branches }) {
                         <FrontSelect value={role} onChange={(e) => setRole(e.target.value)} className="mt-2">
                             {ROLES.map((r) => (
                                 <option key={r.value} value={r.value}>
-                                    {r.label}
+                                    {t(r.label)}
                                 </option>
                             ))}
                         </FrontSelect>
@@ -132,16 +133,16 @@ export default function InviteStaffModal({ open, onClose, branches }) {
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <FrontButton type="submit" form="invite-staff-form" disabled={processing || !name || !email}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Sending
+                               {t("Sending")}
                             </>
                         ) : (
-                            "Send invite"
+                            t("Send invite")
                         )}
                     </FrontButton>
                 </div>

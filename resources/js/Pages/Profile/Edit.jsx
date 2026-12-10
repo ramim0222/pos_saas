@@ -4,6 +4,7 @@ import { Link, useForm, usePage } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 const fieldClass =
     "mt-2 w-full rounded-lg border border-front-line bg-front-bg px-3 py-2.5 text-sm text-front-ink outline-none focus:border-front-accent";
 const labelClass = "text-xs font-medium tracking-wide text-front-muted uppercase";
@@ -33,7 +34,7 @@ function ProfileInformation({ mustVerifyEmail, status }) {
     const { data, setData, patch, errors, processing } = useForm({ name: user.name, email: user.email });
 
     return (
-        <Section title="Profile information" description="Your name and the email you sign in with.">
+        <Section title={t("Profile information")} description={t("Your name and the email you sign in with.")}>
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -41,10 +42,10 @@ function ProfileInformation({ mustVerifyEmail, status }) {
                 }}
                 className="space-y-5"
             >
-                <Field label="Name" error={errors.name}>
+                <Field label={t("Name")} error={errors.name}>
                     <input className={fieldClass} value={data.name} onChange={(e) => setData("name", e.target.value)} required autoComplete="name" />
                 </Field>
-                <Field label="Email" error={errors.email}>
+                <Field label={t("Email")} error={errors.email}>
                     <input
                         type="email"
                         className={fieldClass}
@@ -57,16 +58,16 @@ function ProfileInformation({ mustVerifyEmail, status }) {
 
                 {mustVerifyEmail && user.email_verified_at === null && (
                     <p className="text-sm text-front-muted">
-                        Your email address is unverified.{" "}
+                       {t("Your email address is unverified.")}
                         <Link href={route("verification.send")} method="post" as="button" className="text-front-accent underline">
-                            Re-send the verification email
+                           {t("Re-send the verification email")}
                         </Link>
-                        {status === "verification-link-sent" && <span className="block text-front-green">A new link has been sent.</span>}
+                        {status === "verification-link-sent" && <span className="block text-front-green">{t("A new link has been sent.")}</span>}
                     </p>
                 )}
 
                 <FrontButton type="submit" size="sm" magnetic={false} disabled={processing}>
-                    Save
+                   {t("Save")}
                 </FrontButton>
             </form>
         </Section>
@@ -101,9 +102,9 @@ function UpdatePassword() {
     };
 
     return (
-        <Section title="Password" description="Use a long, random password that you don't use anywhere else.">
+        <Section title={t("Password")} description={t("Use a long, random password that you don't use anywhere else.")}>
             <form onSubmit={submit} className="space-y-5">
-                <Field label="Current password" error={errors.current_password}>
+                <Field label={t("Current password")} error={errors.current_password}>
                     <input
                         ref={currentPasswordInput}
                         type="password"
@@ -113,7 +114,7 @@ function UpdatePassword() {
                         autoComplete="current-password"
                     />
                 </Field>
-                <Field label="New password" error={errors.password}>
+                <Field label={t("New password")} error={errors.password}>
                     <input
                         ref={passwordInput}
                         type="password"
@@ -123,7 +124,7 @@ function UpdatePassword() {
                         autoComplete="new-password"
                     />
                 </Field>
-                <Field label="Confirm new password" error={errors.password_confirmation}>
+                <Field label={t("Confirm new password")} error={errors.password_confirmation}>
                     <input
                         type="password"
                         className={fieldClass}
@@ -133,7 +134,7 @@ function UpdatePassword() {
                     />
                 </Field>
                 <FrontButton type="submit" size="sm" magnetic={false} disabled={processing}>
-                    Update password
+                   {t("Update password")}
                 </FrontButton>
             </form>
         </Section>
@@ -145,17 +146,17 @@ function DeleteAccount() {
 
     const submit = (e) => {
         e.preventDefault();
-        if (!window.confirm("Delete your account? This can't be undone.")) return;
+        if (!window.confirm(t("Delete your account? This can't be undone."))) return;
         destroy(route("profile.destroy"), { preserveScroll: true, onFinish: () => reset() });
     };
 
     return (
         <Section
-            title="Delete account"
-            description="Removes your staff login. Sales and stock records you created stay in the store's history."
+            title={t("Delete account")}
+            description={t("Removes your staff login. Sales and stock records you created stay in the store's history.")}
         >
             <form onSubmit={submit} className="space-y-5">
-                <Field label="Confirm with your password" error={errors.password}>
+                <Field label={t("Confirm with your password")} error={errors.password}>
                     <input
                         type="password"
                         className={fieldClass}
@@ -170,7 +171,7 @@ function DeleteAccount() {
                     disabled={processing}
                     className="rounded-full border border-red-400/60 px-5 py-2 text-xs font-semibold tracking-wide text-red-400 uppercase hover:bg-red-400/10 disabled:opacity-40"
                 >
-                    Delete account
+                   {t("Delete account")}
                 </button>
             </form>
         </Section>
@@ -181,13 +182,13 @@ export default function Edit({ mustVerifyEmail, status }) {
     const isOwner = usePage().props.auth.user.role === "owner";
 
     return (
-        <AdminLayout title="Profile" topbarTitle="Your profile" topbarSubtitle="Account details and password">
+        <AdminLayout title={t("Profile")} topbarTitle="Your profile" topbarSubtitle="Account details and password">
             <div className="space-y-6">
                 <ProfileInformation mustVerifyEmail={mustVerifyEmail} status={status} />
                 <UpdatePassword />
                 {isOwner ? (
                     <section className="rounded-2xl border border-front-line bg-front-surface p-6 text-sm text-front-muted sm:p-8">
-                        You're the store owner, so this account can't be deleted here. Contact support to close your store.
+                       {t("You're the store owner, so this account can't be deleted here. Contact support to close your store.")}
                     </section>
                 ) : (
                     <DeleteAccount />

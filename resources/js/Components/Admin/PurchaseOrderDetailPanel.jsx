@@ -6,6 +6,7 @@ import { PackageCheck, Pencil, Send, X, XCircle } from "lucide-react";
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit, onSend, onReceive, onCancel }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
@@ -47,7 +48,7 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -57,45 +58,45 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                         <div>
-                            <p className="text-xs text-front-muted uppercase">Order date</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Order date")}</p>
                             <p className="mt-1 text-sm font-medium text-front-ink">{order.order_date}</p>
                         </div>
                         <div>
-                            <p className="text-xs text-front-muted uppercase">Expected delivery</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Expected delivery")}</p>
                             <p className="mt-1 text-sm font-medium text-front-ink">{order.expected_delivery ?? "—"}</p>
                         </div>
                         <div>
-                            <p className="text-xs text-front-muted uppercase">Total</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Total")}</p>
                             <p className="mt-1 text-sm font-medium text-front-ink tabular-figures">
                                 {money(order.total_amount)}
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs text-front-muted uppercase">Received</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Received")}</p>
                             <p className="mt-1 text-sm font-medium text-front-ink tabular-figures">{order.receiving_progress}</p>
                         </div>
                     </div>
 
                     {order.notes && (
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
-                            <p className="text-xs text-front-muted uppercase">Notes</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Notes")}</p>
                             <p className="mt-1 text-sm text-front-ink/85">{order.notes}</p>
                         </div>
                     )}
 
                     <div>
                         <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">
-                            Line items & receiving history
+                           {t("Line items & receiving history")}
                         </p>
                         <div className="overflow-hidden rounded-xl border border-front-line">
                             <table className="w-full border-collapse text-sm">
                                 <thead>
                                     <tr className="border-b border-front-line bg-front-surface text-left text-xs font-medium text-front-muted uppercase">
-                                        <th scope="col" className="px-3 py-2.5">Product</th>
-                                        <th scope="col" className="px-3 py-2.5">Ordered</th>
-                                        <th scope="col" className="px-3 py-2.5">Received</th>
-                                        <th scope="col" className="px-3 py-2.5">Unit cost</th>
-                                        <th scope="col" className="px-3 py-2.5">Line total</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Product")}</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Ordered")}</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Received")}</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Unit cost")}</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Line total")}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -142,7 +143,7 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                                 className="flex items-center gap-1.5 rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                             >
                                 <Pencil size={14} />
-                                Edit
+                               {t("Edit")}
                             </button>}
                             {onSend && <button
                                 type="button"
@@ -150,7 +151,7 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                                 className="flex items-center gap-1.5 rounded-full bg-front-accent px-4 py-2 text-sm font-medium text-front-accent-ink"
                             >
                                 <Send size={14} />
-                                Send to supplier
+                               {t("Send to supplier")}
                             </button>}
                         </>
                     )}
@@ -162,7 +163,7 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                                 className="flex items-center gap-1.5 rounded-full border border-red-400/30 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-400/10"
                             >
                                 <XCircle size={14} />
-                                Cancel order
+                               {t("Cancel order")}
                             </button>}
                             <button
                                 type="button"
@@ -170,7 +171,7 @@ export default function PurchaseOrderDetailPanel({ open, onClose, order, onEdit,
                                 className="flex items-center gap-1.5 rounded-full bg-front-accent px-4 py-2 text-sm font-medium text-front-accent-ink"
                             >
                                 <PackageCheck size={14} />
-                                Receive stock
+                               {t("Receive stock")}
                             </button>
                         </>
                     )}

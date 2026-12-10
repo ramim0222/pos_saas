@@ -14,6 +14,7 @@ import SupplierTable from "@/Components/Admin/SupplierTable";
 import SupplierFormPanel from "@/Components/Admin/SupplierFormPanel";
 import SupplierDetailPanel from "@/Components/Admin/SupplierDetailPanel";
 
+import { t } from "@/lib/i18n";
 export default function Index({ branches, suppliers, products, purchaseOrders, payments }) {
     const can = useCan();
     const canManage = can("purchases.manage");
@@ -98,7 +99,7 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
     };
 
     return (
-        <AdminLayout title="Purchases" topbarTitle="Purchases" topbarSubtitle="Suppliers and purchase order lifecycle">
+        <AdminLayout title={t("Purchases")} topbarTitle="Purchases" topbarSubtitle="Suppliers and purchase order lifecycle">
             <PurchasesTabs active={tab} onChange={setTab}>
                 {tab === "orders" ? (
                     <div className="space-y-6">

@@ -68,30 +68,30 @@ class DailySalesSummary extends Command
         $s = DailySummary::for($yesterday);
 
         $lines = [
-            "Transactions: {$s['transactions']}, average ".Local::money($s['average']).'.',
-            'Gross profit: '.Local::money($s['gross_profit']).($s['uncosted_revenue'] > 0
-                ? ' ('.Local::money($s['uncosted_revenue']).' of sales have no cost price, so this is overstated).'
-                : '.'),
-            'VAT collected: '.Local::money($s['tax']).'. Refunds: '.Local::money($s['refunds']).'.',
+            ['Transactions: :count, average :average.', ['count' => $s['transactions'], 'average' => Local::money($s['average'])]],
+            $s['uncosted_revenue'] > 0
+                ? ['Gross profit: :profit (:uncosted of sales have no cost price, so this is overstated).', ['profit' => Local::money($s['gross_profit']), 'uncosted' => Local::money($s['uncosted_revenue'])]]
+                : ['Gross profit: :profit.', ['profit' => Local::money($s['gross_profit'])]],
+            ['VAT collected: :tax. Refunds: :refunds.', ['tax' => Local::money($s['tax']), 'refunds' => Local::money($s['refunds'])]],
         ];
         if ($s['top_products']) {
-            $lines[] = 'Best sellers: '.collect($s['top_products'])
+            $lines[] = ['Best sellers: :list.', ['list' => collect($s['top_products'])
                 ->map(fn ($p) => "{$p['name']} ({$p['quantity']}, ".Local::money($p['revenue']).')')
-                ->join('; ').'.';
+                ->join('; ')]];
         }
         if ($s['low_stock'] > 0) {
-            $lines[] = "{$s['low_stock']} ".($s['low_stock'] === 1 ? 'product is' : 'products are').' at or below the reorder point.';
+            $lines[] = [$s['low_stock'] === 1 ? ':count product is at or below the reorder point.' : ':count products are at or below the reorder point.', ['count' => $s['low_stock']]];
         }
         if ($s['expiring'] > 0) {
-            $lines[] = "{$s['expiring']} ".($s['expiring'] === 1 ? 'batch expires' : 'batches expire').' within a week.';
+            $lines[] = [$s['expiring'] === 1 ? ':count batch expires within a week.' : ':count batches expire within a week.', ['count' => $s['expiring']]];
         }
 
         $owner->notify(new StoreAlert(
             kind: 'daily_summary',
-            title: "{$store->name}: ".Local::money($s['revenue'])." in sales on {$s['date']}",
+            title: [':store: :revenue in sales on :date', ['store' => $store->name, 'revenue' => Local::money($s['revenue']), 'date' => $s['date']]],
             body: $s['transactions'] > 0
-                ? "Sales on {$s['date']} came to ".Local::money($s['revenue']).', after refunds.'
-                : "There were no sales on {$s['date']}.",
+                ? ['Sales on :date came to :revenue, after refunds.', ['date' => $s['date'], 'revenue' => Local::money($s['revenue'])]]
+                : ['There were no sales on :date.', ['date' => $s['date']]],
             url: route('admin.reports.index', ['from' => $yesterday->toDateString(), 'to' => $yesterday->toDateString()]),
             email: true,
             lines: $s['transactions'] > 0 ? $lines : [],

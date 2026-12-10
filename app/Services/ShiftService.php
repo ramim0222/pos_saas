@@ -33,7 +33,7 @@ class ShiftService
             User::whereKey($user->id)->lockForUpdate()->first();
 
             if ($open = self::current($user)) {
-                throw ValidationException::withMessages(['branch_id' => "You already have a shift open at {$open->branch->name}. Close it first."]);
+                throw ValidationException::withMessages(['branch_id' => __('You already have a shift open at :branch. Close it first.', ['branch' => $open->branch->name])]);
             }
 
             return Shift::create([
@@ -51,16 +51,16 @@ class ShiftService
         return DB::transaction(function () use ($shift, $type, $amount, $reason, $user) {
             $shift = Shift::whereKey($shift->id)->lockForUpdate()->firstOrFail();
             if (! $shift->isOpen()) {
-                throw ValidationException::withMessages(['amount' => 'This shift is closed.']);
+                throw ValidationException::withMessages(['amount' => __('This shift is closed.')]);
             }
 
             $paisa = SaleService::paisa($amount);
             if ($paisa <= 0) {
-                throw ValidationException::withMessages(['amount' => 'Enter an amount.']);
+                throw ValidationException::withMessages(['amount' => __('Enter an amount.')]);
             }
             $inDrawer = SaleService::paisa(self::summary($shift)['expected_cash']);
             if ($type === 'out' && $paisa > $inDrawer) {
-                throw ValidationException::withMessages(['amount' => 'Only '.SaleService::taka($inDrawer).' should be in the drawer.']);
+                throw ValidationException::withMessages(['amount' => __('Only :amount should be in the drawer.', ['amount' => SaleService::taka($inDrawer)])]);
             }
 
             return CashMovement::create([
@@ -78,7 +78,7 @@ class ShiftService
         return DB::transaction(function () use ($shift, $counted, $notes, $closer) {
             $shift = Shift::whereKey($shift->id)->lockForUpdate()->firstOrFail();
             if (! $shift->isOpen()) {
-                throw ValidationException::withMessages(['counted_cash' => 'This shift is already closed.']);
+                throw ValidationException::withMessages(['counted_cash' => __('This shift is already closed.')]);
             }
 
             $expected = SaleService::paisa(self::summary($shift)['expected_cash']);

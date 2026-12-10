@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const STATUS_META = {
@@ -32,11 +33,11 @@ export default function RecentPaymentsFeed({ payments }) {
     return (
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6">
             <p className="font-display text-lg font-medium text-front-ink">
-                Recent payments
+               {t("Recent payments")}
             </p>
-            <p className="mb-5 text-xs text-front-muted">Latest subscription payments</p>
+            <p className="mb-5 text-xs text-front-muted">{t("Latest subscription payments")}</p>
             {payments.length === 0 && (
-                <p className="rounded-lg border border-dashed border-front-line px-4 py-6 text-center text-sm text-front-muted">No payments yet.</p>
+                <p className="rounded-lg border border-dashed border-front-line px-4 py-6 text-center text-sm text-front-muted">{t("No payments yet.")}</p>
             )}
 
             <div className="divide-y divide-front-line">

@@ -8,6 +8,7 @@ import StatusBadge from "@/Components/Admin/StatusBadge";
 import { FrontButton } from "@/Components/Front/Button";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 export default function SupplierDetailPanel({ open, onClose, supplier, purchaseOrders, payments, canRecordPayment = false }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
@@ -81,13 +82,13 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                             <StatusBadge status={supplier.is_active ? "active" : "inactive"} />
                         </div>
                         <p className="mt-1 text-sm text-front-muted">
-                            {supplier.contact_person ?? "No contact set"} · {supplier.phone ?? supplier.email ?? "—"}
+                            {supplier.contact_person ?? t("No contact set")} · {supplier.phone ?? supplier.email ?? "—"}
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -97,17 +98,17 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
                     <div className="grid grid-cols-3 gap-4">
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
-                            <p className="text-xs text-front-muted uppercase">Total POs</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Total POs")}</p>
                             <p className="mt-1 font-display text-xl font-semibold text-front-ink tabular-figures">{supplier.total_pos}</p>
                         </div>
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
-                            <p className="text-xs text-front-muted uppercase">Total spend</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Total spend")}</p>
                             <p className="mt-1 font-display text-xl font-semibold text-front-ink tabular-figures">
                                 {money(supplier.total_spend)}
                             </p>
                         </div>
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
-                            <p className="text-xs text-front-muted uppercase">Outstanding</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Outstanding")}</p>
                             <p className="mt-1 font-display text-xl font-semibold text-front-accent tabular-figures">
                                 {money(supplier.outstanding_balance)}
                             </p>
@@ -115,20 +116,20 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                     </div>
 
                     <div>
-                        <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">Purchase history</p>
+                        <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">{t("Purchase history")}</p>
                         {history.length === 0 ? (
                             <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
-                                No purchase orders yet for this supplier.
+                               {t("No purchase orders yet for this supplier.")}
                             </p>
                         ) : (
                             <div className="overflow-hidden rounded-xl border border-front-line">
                                 <table className="w-full border-collapse text-sm">
                                     <thead>
                                         <tr className="border-b border-front-line bg-front-surface text-left text-xs font-medium text-front-muted uppercase">
-                                            <th scope="col" className="px-3 py-2.5">PO number</th>
-                                            <th scope="col" className="px-3 py-2.5">Date</th>
-                                            <th scope="col" className="px-3 py-2.5">Total</th>
-                                            <th scope="col" className="px-3 py-2.5">Status</th>
+                                            <th scope="col" className="px-3 py-2.5">{t("PO number")}</th>
+                                            <th scope="col" className="px-3 py-2.5">{t("Date")}</th>
+                                            <th scope="col" className="px-3 py-2.5">{t("Total")}</th>
+                                            <th scope="col" className="px-3 py-2.5">{t("Status")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -152,14 +153,14 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
 
                     <div>
                         <div className="mb-3 flex items-center justify-between">
-                            <p className="text-xs font-medium tracking-wide text-front-muted uppercase">Payment ledger</p>
+                            <p className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Payment ledger")}</p>
                             {canRecordPayment && <button
                                 type="button"
                                 onClick={() => setShowPaymentForm((v) => !v)}
                                 className="flex items-center gap-1 text-xs font-medium text-front-accent hover:underline"
                             >
                                 <Plus size={13} />
-                                Record payment
+                               {t("Record payment")}
                             </button>}
                         </div>
 
@@ -171,7 +172,7 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                                     step="0.01"
                                     value={amount}
                                     onChange={(e) => setAmount(e.target.value)}
-                                    placeholder="Amount"
+                                    placeholder={t("Amount")}
                                     className="rounded-lg border border-front-line bg-front-bg px-2.5 py-2 text-xs text-front-ink outline-none focus:border-front-accent"
                                     required
                                 />
@@ -180,10 +181,10 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                                     onChange={(e) => setMethod(e.target.value)}
                                     className="rounded-lg border border-front-line bg-front-bg px-2.5 py-2 text-xs text-front-ink outline-none focus:border-front-accent"
                                 >
-                                    <option value="bank_transfer">Bank transfer</option>
-                                    <option value="cash">Cash</option>
-                                    <option value="bkash">bKash</option>
-                                    <option value="cheque">Cheque</option>
+                                    <option value="bank_transfer">{t("Bank transfer")}</option>
+                                    <option value="cash">{t("Cash")}</option>
+                                    <option value="bkash">{t("bKash")}</option>
+                                    <option value="cheque">{t("Cheque")}</option>
                                 </select>
                                 <input
                                     type="date"
@@ -193,7 +194,7 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                                     required
                                 />
                                 <FrontButton type="submit" size="sm" disabled={processing || !amount}>
-                                    {processing ? <Loader2 size={14} className="animate-spin" /> : "Save"}
+                                    {processing ? <Loader2 size={14} className="animate-spin" /> : t("Save")}
                                 </FrontButton>
                                 {errors.amount && <p className="col-span-full text-xs text-red-400">{errors.amount}</p>}
                             </form>
@@ -201,7 +202,7 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
 
                         {ledger.length === 0 ? (
                             <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
-                                No payments recorded yet.
+                               {t("No payments recorded yet.")}
                             </p>
                         ) : (
                             <div className="space-y-1">
@@ -209,7 +210,7 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                                     <div key={payment.id} className="flex items-center justify-between rounded-lg px-2 py-2.5 hover:bg-front-surface">
                                         <div>
                                             <p className="text-sm text-front-ink/90">
-                                                {payment.po_number ? `Against ${payment.po_number}` : "General payment"}
+                                                {payment.po_number ? t("Against {po_number}", { po_number: payment.po_number }) : t("General payment")}
                                             </p>
                                             <p className="text-xs text-front-muted capitalize">
                                                 {payment.method?.replace("_", " ")} · {payment.paid_at}

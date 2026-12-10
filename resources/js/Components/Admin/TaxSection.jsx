@@ -8,6 +8,7 @@ import InputLabel from "@/Components/InputLabel";
 import Toggle from "@/Components/Admin/Toggle";
 import SaveButton from "@/Components/Admin/SaveButton";
 
+import { t } from "@/lib/i18n";
 export default function TaxSection({ settings }) {
     const rootRef = useRef(null);
     const [inclusive, setInclusive] = useState(settings.tax_inclusive);
@@ -49,19 +50,19 @@ export default function TaxSection({ settings }) {
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <div className="flex items-center gap-2">
                 <Landmark size={16} className="text-front-accent" />
-                <p className="font-display text-lg font-medium text-front-ink">Tax configuration</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Tax configuration")}</p>
             </div>
-            <p className="mt-1 text-sm text-front-muted">Rates applied to sales based on each product's tax class.</p>
+            <p className="mt-1 text-sm text-front-muted">{t("Rates applied to sales based on each product's tax class.")}</p>
 
             <form id="tax-form" onSubmit={submit} noValidate className="mt-6 space-y-5">
                 <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
                     <div>
-                        <p className="text-sm font-medium text-front-ink">Prices are tax-inclusive</p>
+                        <p className="text-sm font-medium text-front-ink">{t("Prices are tax-inclusive")}</p>
                         <p className="text-xs text-front-muted">
-                            {inclusive ? "Listed prices already include tax" : "Tax is added on top of listed prices at checkout"}
+                            {inclusive ? t("Listed prices already include tax") : t("Tax is added on top of listed prices at checkout")}
                         </p>
                     </div>
-                    <Toggle checked={inclusive} onChange={setInclusive} label="Toggle tax-inclusive pricing" />
+                    <Toggle checked={inclusive} onChange={setInclusive} label={t("Toggle tax-inclusive pricing")} />
                 </div>
 
                 <div>
@@ -90,7 +91,7 @@ export default function TaxSection({ settings }) {
                         ))}
                     </div>
                     <p className="mt-2 text-xs text-front-muted">
-                        Classes match each product's tax class field (Standard / Reduced / Zero) set in Products.
+                       {t("Classes match each product's tax class field (Standard / Reduced / Zero) set in Products.")}
                     </p>
                 </div>
             </form>

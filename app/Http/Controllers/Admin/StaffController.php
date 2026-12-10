@@ -9,9 +9,9 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Notifications\StaffInvitation;
 use App\Support\Activity;
+use App\Support\Local;
 use App\Support\Plans;
 use App\Support\StoreRule;
-use App\Support\Local;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -81,7 +81,7 @@ class StaffController extends Controller
         ['used' => $used, 'limit' => $limit, 'plan' => $plan] = $this->usage();
 
         if ($limit !== null && $used >= $limit) {
-            throw ValidationException::withMessages(['email' => "You've reached your {$plan} plan's staff limit ({$limit}). Upgrade to invite more team members."]);
+            throw ValidationException::withMessages(['email' => __('You\'ve reached your :plan plan\'s staff limit (:limit). Upgrade to invite more team members.', ['plan' => $plan, 'limit' => $limit])]);
         }
 
         $staff = User::create([
@@ -92,6 +92,7 @@ class StaffController extends Controller
             'role' => $validated['role'],
             'staff_status' => 'invited',
             'invited_at' => now(),
+            'locale' => $request->user()->locale ?: 'en',
         ]);
 
         $staff->branches()->sync($validated['branch_ids'] ?? []);
@@ -99,13 +100,13 @@ class StaffController extends Controller
 
         Activity::log('staff.invite', "Invited {$staff->name} as ".self::ROLE_LABELS[$validated['role']]);
 
-        return back()->with('status', "Invitation sent to {$staff->email}.");
+        return back()->with('status', __('Invitation sent to :email.', ['email' => $staff->email]));
     }
 
     public function resendInvite(Request $request, User $staff): RedirectResponse
     {
         if ($staff->staff_status !== 'invited') {
-            throw ValidationException::withMessages(['status' => "{$staff->name} has already joined."]);
+            throw ValidationException::withMessages(['status' => __(':name has already joined.', ['name' => $staff->name])]);
         }
 
         $staff->update(['invited_at' => now()]);
@@ -113,7 +114,7 @@ class StaffController extends Controller
 
         Activity::log('staff.invite', "Resent the invitation to {$staff->name}");
 
-        return back()->with('status', "Invitation sent again to {$staff->email}.");
+        return back()->with('status', __('Invitation sent again to :email.', ['email' => $staff->email]));
     }
 
     public function updateRole(Request $request, User $staff): RedirectResponse
@@ -160,12 +161,12 @@ class StaffController extends Controller
         $this->guardStaff($staff);
 
         if ($staff->staff_status !== 'suspended') {
-            throw ValidationException::withMessages(['status' => "{$staff->name} is not suspended."]);
+            throw ValidationException::withMessages(['status' => __(':name is not suspended.', ['name' => $staff->name])]);
         }
 
         ['used' => $used, 'limit' => $limit, 'plan' => $plan] = $this->usage();
         if ($limit !== null && $used >= $limit) {
-            throw ValidationException::withMessages(['status' => "You've reached your {$plan} plan's staff limit ({$limit})."]);
+            throw ValidationException::withMessages(['status' => __('You\'ve reached your :plan plan\'s staff limit (:limit).', ['plan' => $plan, 'limit' => $limit])]);
         }
 
         $staff->update(['staff_status' => 'active']);
@@ -204,7 +205,7 @@ class StaffController extends Controller
     private function guardStaff(User $staff): void
     {
         if ($staff->isOwner()) {
-            throw ValidationException::withMessages(['role' => 'The store owner account cannot be modified here.']);
+            throw ValidationException::withMessages(['role' => __('The store owner account cannot be modified here.')]);
         }
     }
 

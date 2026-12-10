@@ -85,10 +85,10 @@ class LowStock
         foreach ($recipients as $user) {
             $user->notify(new StoreAlert(
                 kind: 'low_stock',
-                title: $stock <= 0 ? "Out of stock: {$product->name}" : "Low stock: {$product->name}",
+                title: [$stock <= 0 ? 'Out of stock: :name' : 'Low stock: :name', ['name' => $product->name]],
                 body: $stock <= 0
-                    ? "{$product->name} ({$product->sku}) has run out across all branches."
-                    : "{$product->name} ({$product->sku}) is down to {$stock} across all branches; it reorders at {$product->reorder_point}.",
+                    ? [':name (:sku) has run out across all branches.', ['name' => $product->name, 'sku' => $product->sku]]
+                    : [':name (:sku) is down to :stock across all branches; it reorders at :reorder.', ['name' => $product->name, 'sku' => $product->sku, 'stock' => $stock, 'reorder' => $product->reorder_point]],
                 url: route('admin.inventory.index'),
                 email: $user->isOwner(),
             ));

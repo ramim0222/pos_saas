@@ -6,6 +6,7 @@ import { Eye, Pencil, PowerOff, Power } from "lucide-react";
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 export default function SupplierTable({ suppliers, onView, onEdit, onToggleActive }) {
     const rootRef = useRef(null);
 
@@ -23,7 +24,7 @@ export default function SupplierTable({ suppliers, onView, onEdit, onToggleActiv
     if (suppliers.length === 0) {
         return (
             <div className="rounded-2xl border border-dashed border-front-line p-12 text-center">
-                <p className="text-sm text-front-muted">No suppliers match this search.</p>
+                <p className="text-sm text-front-muted">{t("No suppliers match this search.")}</p>
             </div>
         );
     }
@@ -33,12 +34,12 @@ export default function SupplierTable({ suppliers, onView, onEdit, onToggleActiv
             <table className="w-full min-w-[880px] border-collapse">
                 <thead>
                     <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                        <th scope="col" className="px-4 py-3">Supplier</th>
-                        <th scope="col" className="px-4 py-3">Contact</th>
-                        <th scope="col" className="px-4 py-3">Total POs</th>
-                        <th scope="col" className="px-4 py-3">Total spend</th>
-                        <th scope="col" className="px-4 py-3">Outstanding</th>
-                        <th scope="col" className="px-4 py-3">Status</th>
+                        <th scope="col" className="px-4 py-3">{t("Supplier")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Contact")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Total POs")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Total spend")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Outstanding")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Status")}</th>
                         <th scope="col" className="px-4 py-3" />
                     </tr>
                 </thead>
@@ -53,7 +54,7 @@ export default function SupplierTable({ suppliers, onView, onEdit, onToggleActiv
                                 >
                                     {supplier.name}
                                 </button>
-                                <p className="text-xs text-front-muted">{supplier.payment_terms ?? "No terms set"}</p>
+                                <p className="text-xs text-front-muted">{supplier.payment_terms ?? t("No terms set")}</p>
                             </td>
                             <td className="px-4 py-3 text-sm text-front-muted">
                                 <p>{supplier.contact_person ?? "—"}</p>
@@ -76,7 +77,7 @@ export default function SupplierTable({ suppliers, onView, onEdit, onToggleActiv
                                     <button
                                         type="button"
                                         onClick={() => onView(supplier)}
-                                        aria-label={`View ${supplier.name}`}
+                                        aria-label={t("View {name}", { name: supplier.name })}
                                         className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                     >
                                         <Eye size={14} />
@@ -84,7 +85,7 @@ export default function SupplierTable({ suppliers, onView, onEdit, onToggleActiv
                                     {onEdit && <button
                                         type="button"
                                         onClick={() => onEdit(supplier)}
-                                        aria-label={`Edit ${supplier.name}`}
+                                        aria-label={t("Edit {name}", { name: supplier.name })}
                                         className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                     >
                                         <Pencil size={14} />
@@ -92,7 +93,7 @@ export default function SupplierTable({ suppliers, onView, onEdit, onToggleActiv
                                     {onToggleActive && <button
                                         type="button"
                                         onClick={() => onToggleActive(supplier)}
-                                        aria-label={supplier.is_active ? `Deactivate ${supplier.name}` : `Activate ${supplier.name}`}
+                                        aria-label={supplier.is_active ? t("Deactivate {name}", { name: supplier.name }) : t("Activate {name}", { name: supplier.name })}
                                         className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                     >
                                         {supplier.is_active ? <PowerOff size={14} /> : <Power size={14} />}

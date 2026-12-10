@@ -8,6 +8,7 @@ import InputLabel from "@/Components/InputLabel";
 import FrontSelect from "@/Components/Front/FrontSelect";
 import SaveButton from "@/Components/Admin/SaveButton";
 
+import { t } from "@/lib/i18n";
 const DATE_FORMATS = [
     { value: "d M Y", example: "20 Jul 2026" },
     { value: "M d, Y", example: "Jul 20, 2026" },
@@ -59,9 +60,9 @@ export default function LocalizationSection({ settings }) {
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <div className="flex items-center gap-2">
                 <Coins size={16} className="text-front-accent" />
-                <p className="font-display text-lg font-medium text-front-ink">Currency & localization</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Currency & localization")}</p>
             </div>
-            <p className="mt-1 text-sm text-front-muted">How money, dates, and times are displayed across the store.</p>
+            <p className="mt-1 text-sm text-front-muted">{t("How money, dates, and times are displayed across the store.")}</p>
 
             <form id="localization-form" onSubmit={submit} noValidate className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>

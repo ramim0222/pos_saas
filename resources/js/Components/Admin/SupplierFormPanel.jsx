@@ -8,6 +8,7 @@ import InputLabel from "@/Components/InputLabel";
 import FrontTextarea from "@/Components/Front/FrontTextarea";
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 const EMPTY = { name: "", contact_person: "", phone: "", email: "", address: "", payment_terms: "", notes: "" };
 
 export default function SupplierFormPanel({ open, onClose, supplier }) {
@@ -78,12 +79,12 @@ export default function SupplierFormPanel({ open, onClose, supplier }) {
             <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-md flex-col bg-front-bg shadow-2xl">
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
                     <h2 className="font-display text-xl font-medium text-front-ink">
-                        {isEdit ? "Edit supplier" : "Add supplier"}
+                        {isEdit ? t("Edit supplier") : t("Add supplier")}
                     </h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -124,7 +125,7 @@ export default function SupplierFormPanel({ open, onClose, supplier }) {
                         <input
                             value={form.payment_terms}
                             onChange={(e) => update({ payment_terms: e.target.value })}
-                            placeholder="e.g. Net 30"
+                            placeholder={t("e.g. Net 30")}
                             className={fieldClass}
                         />
                     </div>
@@ -141,16 +142,16 @@ export default function SupplierFormPanel({ open, onClose, supplier }) {
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <FrontButton type="submit" form="supplier-form" disabled={processing || !form.name}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Saving
+                               {t("Saving")}
                             </>
                         ) : (
-                            "Save supplier"
+                            t("Save supplier")
                         )}
                     </FrontButton>
                 </div>

@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Search } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 const STOCK_OPTIONS = [
     { value: "", label: "All stock" },
     { value: "in_stock", label: "In stock" },
@@ -54,7 +55,7 @@ export default function FilterBar({ filters, categories, brands, onChange }) {
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search name, SKU, or barcode"
+                    placeholder={t("Search name, SKU, or barcode")}
                     className="w-full rounded-lg border border-front-line bg-front-bg py-2 pr-3 pl-9 text-sm text-front-ink outline-none placeholder:text-front-muted focus:border-front-accent"
                 />
             </div>
@@ -64,7 +65,7 @@ export default function FilterBar({ filters, categories, brands, onChange }) {
                 onChange={(e) => onChange({ category: e.target.value })}
                 className={selectClass}
             >
-                <option value="">All categories</option>
+                <option value="">{t("All categories")}</option>
                 {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                         {c.name}
@@ -77,7 +78,7 @@ export default function FilterBar({ filters, categories, brands, onChange }) {
                 onChange={(e) => onChange({ brand: e.target.value })}
                 className={selectClass}
             >
-                <option value="">All brands</option>
+                <option value="">{t("All brands")}</option>
                 {brands.map((b) => (
                     <option key={b} value={b}>
                         {b}
@@ -92,7 +93,7 @@ export default function FilterBar({ filters, categories, brands, onChange }) {
             >
                 {STOCK_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                        {opt.label}
+                        {t(opt.label)}
                     </option>
                 ))}
             </select>

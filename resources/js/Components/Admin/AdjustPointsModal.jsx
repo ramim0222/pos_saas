@@ -6,6 +6,7 @@ import { Loader2, X } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 const TYPES = [
     { value: "earned", label: "Add points (earned)" },
     { value: "redeemed", label: "Deduct points (redeemed)" },
@@ -71,11 +72,11 @@ export default function AdjustPointsModal({ open, onClose, customer }) {
             <div data-backdrop className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
             <div ref={panelRef} className="relative w-full max-w-md rounded-2xl border border-front-line bg-front-bg shadow-2xl">
                 <div className="flex items-center justify-between border-b border-front-line px-6 py-5">
-                    <h2 className="font-display text-lg font-medium text-front-ink">Adjust loyalty points</h2>
+                    <h2 className="font-display text-lg font-medium text-front-ink">{t("Adjust loyalty points")}</h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t("Close")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -84,26 +85,26 @@ export default function AdjustPointsModal({ open, onClose, customer }) {
 
                 <form onSubmit={submit} noValidate className="space-y-4 px-6 py-5">
                     <p className="text-sm text-front-muted">
-                        {customer.name} currently has <strong className="text-front-ink/85">{customer.loyalty_points} pts</strong>.
+                       {t("{name} currently has", { name: customer.name })} <strong className="text-front-ink/85">{t("{loyalty_points} pts", { loyalty_points: customer.loyalty_points })}</strong>.
                     </p>
 
                     <div>
-                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">Type</label>
+                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Type")}</label>
                         <select
                             value={type}
                             onChange={(e) => setType(e.target.value)}
                             className="mt-2 w-full rounded-lg border border-front-line bg-front-surface px-3 py-2.5 text-sm text-front-ink outline-none focus:border-front-accent"
                         >
-                            {TYPES.map((t) => (
-                                <option key={t.value} value={t.value}>
-                                    {t.label}
+                            {TYPES.map((type) => (
+                                <option key={type.value} value={type.value}>
+                                    {t(type.label)}
                                 </option>
                             ))}
                         </select>
                     </div>
 
                     <div>
-                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">Points</label>
+                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Points")}</label>
                         <input
                             type="number"
                             min="1"
@@ -116,12 +117,12 @@ export default function AdjustPointsModal({ open, onClose, customer }) {
                     </div>
 
                     <div>
-                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">Reason</label>
+                        <label className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Reason")}</label>
                         <input
                             type="text"
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            placeholder="e.g. Loyalty campaign bonus"
+                            placeholder={t("e.g. Loyalty campaign bonus")}
                             className="mt-2 w-full rounded-lg border border-front-line bg-front-surface px-3 py-2.5 text-sm text-front-ink outline-none placeholder:text-front-muted focus:border-front-accent"
                             required
                         />
@@ -134,16 +135,16 @@ export default function AdjustPointsModal({ open, onClose, customer }) {
                             onClick={onClose}
                             className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                         >
-                            Cancel
+                           {t("Cancel")}
                         </button>
                         <FrontButton type="submit" disabled={processing || !points || !reason.trim()}>
                             {processing ? (
                                 <>
                                     <Loader2 size={15} className="animate-spin" />
-                                    Saving
+                                   {t("Saving")}
                                 </>
                             ) : (
-                                "Apply"
+                                t("Apply")
                             )}
                         </FrontButton>
                     </div>

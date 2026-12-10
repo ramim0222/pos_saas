@@ -65,7 +65,7 @@ class ProfileController extends Controller
         // billing history and settings while leaving its data ownerless.
         if ($user->role === 'owner') {
             throw ValidationException::withMessages([
-                'password' => 'The store owner account cannot be deleted here. Contact support to close your store.',
+                'password' => __('The store owner account cannot be deleted here. Contact support to close your store.'),
             ]);
         }
 

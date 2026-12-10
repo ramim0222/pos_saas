@@ -9,6 +9,7 @@ import EditStaffModal from "@/Components/Admin/EditStaffModal";
 import RolePermissionsPanel from "@/Components/Admin/RolePermissionsPanel";
 import ActivityLogPanel from "@/Components/Admin/ActivityLogPanel";
 
+import { t } from "@/lib/i18n";
 export default function Index({ staff, branches, usage, activityLogs, filterUser, canManage }) {
     const [inviteOpen, setInviteOpen] = useState(false);
     const [editingStaff, setEditingStaff] = useState(null);
@@ -32,7 +33,7 @@ export default function Index({ staff, branches, usage, activityLogs, filterUser
     };
 
     return (
-        <AdminLayout title="Staff" topbarTitle="Staff" topbarSubtitle="Team access, roles, and activity">
+        <AdminLayout title={t("Staff")} topbarTitle="Staff" topbarSubtitle="Team access, roles, and activity">
             <div className="space-y-6">
                 <StaffPageHeader usage={usage} canManage={canManage} onInvite={() => setInviteOpen(true)} />
 

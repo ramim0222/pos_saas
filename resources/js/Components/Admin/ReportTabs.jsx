@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { BarChart3, PackageSearch, Percent, TrendingUp, UserCheck, Warehouse } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 const TABS = [
     { value: "overview", label: "Sales overview", icon: TrendingUp },
     { value: "profit-loss", label: "Profit & Loss", icon: BarChart3 },
@@ -29,7 +30,7 @@ export default function ReportTabs({ active, onChange, children }) {
 
     return (
         <div>
-            <div role="tablist" aria-label="Report type" className="flex flex-wrap gap-1 rounded-full border border-front-line p-1">
+            <div role="tablist" aria-label={t("Report type")} className="flex flex-wrap gap-1 rounded-full border border-front-line p-1">
                 {TABS.map((tab) => {
                     const Icon = tab.icon;
                     const isActive = active === tab.value;
@@ -45,7 +46,7 @@ export default function ReportTabs({ active, onChange, children }) {
                             }`}
                         >
                             <Icon size={14} />
-                            {tab.label}
+                            {t(tab.label)}
                         </button>
                     );
                 })}

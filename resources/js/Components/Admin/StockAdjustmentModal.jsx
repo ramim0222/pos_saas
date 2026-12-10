@@ -11,6 +11,7 @@ import { FrontButton } from "@/Components/Front/Button";
 import ProductSearchSelect from "@/Components/Admin/ProductSearchSelect";
 import { stockAt, useProduct } from "@/lib/inventoryProducts";
 
+import { t } from "@/lib/i18n";
 const REASONS = [
     { value: "damage", label: "Damage" },
     { value: "return", label: "Return" },
@@ -126,11 +127,11 @@ export default function StockAdjustmentModal({
             <div data-backdrop className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
             <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-md flex-col bg-front-bg shadow-2xl">
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
-                    <h2 className="font-display text-xl font-medium text-front-ink">Stock adjustment</h2>
+                    <h2 className="font-display text-xl font-medium text-front-ink">{t("Stock adjustment")}</h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -155,7 +156,7 @@ export default function StockAdjustmentModal({
                         <div>
                             <InputLabel value="Variant" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                             <FrontSelect value={variantId} onChange={(e) => setVariantId(e.target.value)} className="mt-2">
-                                <option value="">Select a variant</option>
+                                <option value="">{t("Select a variant")}</option>
                                 {selectedProduct.variants.map((v) => (
                                     <option key={v.id} value={v.id}>
                                         {v.name} ({v.sku})
@@ -189,7 +190,7 @@ export default function StockAdjustmentModal({
                                 }`}
                             >
                                 <Plus size={13} />
-                                Add
+                               {t("Add")}
                             </button>
                             <button
                                 type="button"
@@ -199,7 +200,7 @@ export default function StockAdjustmentModal({
                                 }`}
                             >
                                 <Minus size={13} />
-                                Remove
+                               {t("Remove")}
                             </button>
                         </div>
                     </div>
@@ -219,14 +220,14 @@ export default function StockAdjustmentModal({
 
                     <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-surface px-4 py-4">
                         <div className="text-center">
-                            <p className="text-xs text-front-muted">Current</p>
+                            <p className="text-xs text-front-muted">{t("Current")}</p>
                             <p className="font-display text-2xl font-semibold tabular-figures text-front-ink">
                                 {currentStock}
                             </p>
                         </div>
                         <ArrowRight size={18} className="text-front-muted" />
                         <div className="text-center">
-                            <p className="text-xs text-front-muted">Resulting</p>
+                            <p className="text-xs text-front-muted">{t("Resulting")}</p>
                             <p className="font-display text-2xl font-semibold tabular-figures text-front-accent">
                                 <span ref={resultRef}>{currentStock}</span>
                             </p>
@@ -238,7 +239,7 @@ export default function StockAdjustmentModal({
                         <FrontSelect value={reason} onChange={(e) => setReason(e.target.value)} className="mt-2">
                             {REASONS.map((r) => (
                                 <option key={r.value} value={r.value}>
-                                    {r.label}
+                                    {t(r.label)}
                                 </option>
                             ))}
                         </FrontSelect>
@@ -256,16 +257,16 @@ export default function StockAdjustmentModal({
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <FrontButton type="submit" form="adjustment-form" disabled={processing || !productId || !qty}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Saving
+                               {t("Saving")}
                             </>
                         ) : (
-                            "Apply adjustment"
+                            t("Apply adjustment")
                         )}
                     </FrontButton>
                 </div>

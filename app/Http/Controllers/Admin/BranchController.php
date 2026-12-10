@@ -9,15 +9,17 @@ use App\Models\StockLevel;
 use App\Models\Subscription;
 use App\Models\TransferRequest;
 use App\Models\User;
+use App\Services\StockService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
+use App\Support\Local;
 use App\Support\Plans;
 use App\Support\StoreRule;
-use App\Services\StockService;
-use App\Support\Local;
-use Illuminate\Support\Facades\DB;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -81,7 +83,7 @@ class BranchController extends Controller
         $used = Branch::count();
 
         if ($limit !== null && $used >= $limit) {
-            throw ValidationException::withMessages(['name' => "You've reached your {$plan} plan's branch limit ({$limit}). Upgrade to add more branches."]);
+            throw ValidationException::withMessages(['name' => __('You\'ve reached your :plan plan\'s branch limit (:limit). Upgrade to add more branches.', ['plan' => $plan, 'limit' => $limit])]);
         }
 
         Branch::create($validated + ['is_active' => true]);
@@ -123,7 +125,7 @@ class BranchController extends Controller
             $locked = TransferRequest::whereKey($transferRequest->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== 'pending') {
-                throw ValidationException::withMessages(['status' => 'This request has already been decided.']);
+                throw ValidationException::withMessages(['status' => __('This request has already been decided.')]);
             }
 
             // Moves the full quantity or fails with "Only N in stock": never a silent partial (B21).
@@ -153,7 +155,7 @@ class BranchController extends Controller
             $locked = TransferRequest::whereKey($transferRequest->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== 'pending') {
-                throw ValidationException::withMessages(['status' => 'This request has already been decided.']);
+                throw ValidationException::withMessages(['status' => __('This request has already been decided.')]);
             }
 
             $locked->update([
@@ -183,7 +185,7 @@ class BranchController extends Controller
      * Last 7 local days of sales (net of refunds) and stock value at cost,
      * for all the given branches at once.
      *
-     * @return array{days: array<int, \Carbon\CarbonImmutable>, sales: array<int, array<string, float>>, stock: \Illuminate\Support\Collection}
+     * @return array{days: array<int, CarbonImmutable>, sales: array<int, array<string, float>>, stock: Collection}
      */
     private function figures(array $branchIds): array
     {

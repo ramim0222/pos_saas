@@ -3,13 +3,18 @@ import createServer from '@inertiajs/react/server';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import ReactDOMServer from 'react-dom/server';
 import { route } from '../../vendor/tightenco/ziggy';
-import { setLanguage } from './lib/i18n';
+import { loadLanguage, setLanguage } from './lib/i18n';
 import { setLocale } from './lib/locale';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-createServer((page) =>
-    createInertiaApp({
+// The server renders every language, so it loads them all up front.
+const ready = loadLanguage('bn');
+
+createServer(async (page) => {
+    await ready;
+
+    return createInertiaApp({
         page,
         render: ReactDOMServer.renderToString,
         title: (title) => `${title} - ${appName}`,
@@ -35,5 +40,5 @@ createServer((page) =>
                 </App>
             );
         },
-    }),
-);
+    });
+});

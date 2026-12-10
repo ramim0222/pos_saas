@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, History } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const TYPE_META = {
@@ -59,13 +60,13 @@ export default function StockHistoryPanel({ history, filterProduct, onClearFilte
                     <History size={16} className="text-front-accent" />
                     <div>
                         <p className="font-display text-lg font-medium text-front-ink">
-                            Stock movement history
+                           {t("Stock movement history")}
                         </p>
                         {filterProduct && (
                             <p className="text-xs text-front-muted">
-                                Filtered to {filterProduct} —{" "}
+                               {t("Filtered to {filterProduct} —", { filterProduct: filterProduct })}
                                 <button type="button" onClick={onClearFilter} className="text-front-accent hover:underline">
-                                    clear
+                                   {t("clear")}
                                 </button>
                             </p>
                         )}
@@ -78,7 +79,7 @@ export default function StockHistoryPanel({ history, filterProduct, onClearFilte
                 >
                     {TYPE_FILTERS.map((f) => (
                         <option key={f.value} value={f.value}>
-                            {f.label}
+                            {t(f.label)}
                         </option>
                     ))}
                 </select>
@@ -86,7 +87,7 @@ export default function StockHistoryPanel({ history, filterProduct, onClearFilte
 
             {filtered.length === 0 ? (
                 <p className="py-8 text-center text-sm text-front-muted">
-                    No stock movements match this filter yet.
+                   {t("No stock movements match this filter yet.")}
                 </p>
             ) : (
                 <div className="max-h-96 space-y-1 overflow-y-auto">
@@ -112,13 +113,13 @@ export default function StockHistoryPanel({ history, filterProduct, onClearFilte
                                         {event.variant && <span className="text-front-muted"> — {event.variant}</span>}
                                     </p>
                                     <p className="text-xs text-front-muted">
-                                        {meta.label} at {event.branch}
+                                        {t(meta.label)} {t("at")} {event.branch}
                                         {event.related_branch &&
                                             (event.type === "transfer_out"
                                                 ? ` → ${event.related_branch}`
                                                 : ` ← ${event.related_branch}`)}
                                         {" · "}
-                                        {event.reason} · {event.user} · {event.created_at}
+                                        {t(event.reason)} · {event.user} · {event.created_at}
                                     </p>
                                     {event.notes && (
                                         <p className="mt-0.5 text-xs text-front-muted italic">{event.notes}</p>

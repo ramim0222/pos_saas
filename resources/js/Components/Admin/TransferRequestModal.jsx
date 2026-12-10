@@ -11,6 +11,7 @@ import { FrontButton } from "@/Components/Front/Button";
 import ProductSearchSelect from "@/Components/Admin/ProductSearchSelect";
 import { useProduct } from "@/lib/inventoryProducts";
 
+import { t } from "@/lib/i18n";
 const labelClass = "!text-xs !font-medium !tracking-wide !text-front-muted uppercase";
 
 /**
@@ -87,15 +88,15 @@ export default function TransferRequestModal({ open, onClose, branches, allBranc
             <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-lg flex-col bg-front-bg shadow-2xl">
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
                     <div>
-                        <h2 className="font-display text-xl font-medium text-front-ink">Request stock</h2>
+                        <h2 className="font-display text-xl font-medium text-front-ink">{t("Request stock")}</h2>
                         <p className="mt-0.5 text-xs text-front-muted">
-                            The other branch approves it on the Branches page; stock moves only then.
+                           {t("The other branch approves it on the Branches page; stock moves only then.")}
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -120,7 +121,7 @@ export default function TransferRequestModal({ open, onClose, branches, allBranc
                         <div>
                             <InputLabel value="Variant" className={labelClass} />
                             <FrontSelect value={variantId} onChange={(e) => setVariantId(e.target.value)} className="mt-2">
-                                <option value="">Select a variant</option>
+                                <option value="">{t("Select a variant")}</option>
                                 {product.variants.map((v) => (
                                     <option key={v.id} value={v.id}>
                                         {v.name} ({v.sku})
@@ -153,7 +154,7 @@ export default function TransferRequestModal({ open, onClose, branches, allBranc
                         <div>
                             <InputLabel value="Ask from" className={labelClass} />
                             <FrontSelect value={fromBranchId} onChange={(e) => setFromBranchId(e.target.value)} className="mt-2">
-                                <option value="">Select a branch</option>
+                                <option value="">{t("Select a branch")}</option>
                                 {sources.map((b) => (
                                     <option key={b.id} value={b.id}>
                                         {b.name}
@@ -188,16 +189,16 @@ export default function TransferRequestModal({ open, onClose, branches, allBranc
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <FrontButton type="submit" form="transfer-request-form" disabled={processing || sources.length === 0}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Sending
+                               {t("Sending")}
                             </>
                         ) : (
-                            "Send request"
+                            t("Send request")
                         )}
                     </FrontButton>
                 </div>

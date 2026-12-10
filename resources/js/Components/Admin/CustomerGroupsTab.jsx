@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Pencil, Plus, Users } from "lucide-react";
 
+import { plural, t } from "@/lib/i18n";
 export default function CustomerGroupsTab({ groups, onAdd, onEdit }) {
     const rootRef = useRef(null);
 
@@ -21,8 +22,8 @@ export default function CustomerGroupsTab({ groups, onAdd, onEdit }) {
         <div ref={rootRef} className="space-y-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="font-display text-2xl font-semibold text-front-ink">Customer groups</h1>
-                    <p className="mt-1 text-sm text-front-muted">Pricing tiers applied at checkout</p>
+                    <h1 className="font-display text-2xl font-semibold text-front-ink">{t("Customer groups")}</h1>
+                    <p className="mt-1 text-sm text-front-muted">{t("Pricing tiers applied at checkout")}</p>
                 </div>
                 {onAdd && <button
                     type="button"
@@ -30,7 +31,7 @@ export default function CustomerGroupsTab({ groups, onAdd, onEdit }) {
                     className="flex items-center gap-2 rounded-full bg-front-accent px-4 py-2 text-sm font-medium text-front-accent-ink transition-transform hover:scale-[1.03]"
                 >
                     <Plus size={15} />
-                    Add group
+                   {t("Add group")}
                 </button>}
             </div>
 
@@ -43,12 +44,12 @@ export default function CustomerGroupsTab({ groups, onAdd, onEdit }) {
                                 <p className="mt-1 font-display text-3xl font-semibold tabular-figures text-front-accent">
                                     {group.discount_percent}%
                                 </p>
-                                <p className="text-xs text-front-muted">discount at checkout</p>
+                                <p className="text-xs text-front-muted">{t("discount at checkout")}</p>
                             </div>
                             {onEdit && <button
                                 type="button"
                                 onClick={() => onEdit(group)}
-                                aria-label={`Edit ${group.name}`}
+                                aria-label={t("Edit {name}", { name: group.name })}
                                 className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                             >
                                 <Pencil size={14} />
@@ -59,7 +60,7 @@ export default function CustomerGroupsTab({ groups, onAdd, onEdit }) {
 
                         <div className="mt-4 flex items-center gap-1.5 border-t border-front-line pt-4 text-xs text-front-muted">
                             <Users size={13} />
-                            {group.customers_count} customer{group.customers_count === 1 ? "" : "s"}
+                            {plural(group.customers_count, "{count} customer", "{count} customers")}
                         </div>
                     </div>
                 ))}

@@ -4,16 +4,17 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Check, Loader2 } from "lucide-react";
 
+import { plural, t } from "@/lib/i18n";
 const money = (n) => `৳ ${Number(n).toLocaleString("en-US")}`;
 
 function intro(status) {
     switch (status) {
         case "trial":
-            return "Pick the plan you'll continue on after your trial. Yearly is billed once for 12 months.";
+            return t("Pick the plan you'll continue on after your trial. Yearly is billed once for 12 months.");
         case "active":
-            return "Upgrades start now: you pay only the difference for the days left. Downgrades and billing-cycle changes start at your next renewal.";
+            return t("Upgrades start now: you pay only the difference for the days left. Downgrades and billing-cycle changes start at your next renewal.");
         default:
-            return "Choose the plan your renewal pays for.";
+            return t("Choose the plan your renewal pays for.");
     }
 }
 
@@ -47,7 +48,7 @@ export default function PlanComparisonSection({ subscription, plans, upgrades, o
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <p className="font-display text-lg font-medium text-front-ink">Change plan</p>
+                    <p className="font-display text-lg font-medium text-front-ink">{t("Change plan")}</p>
                     <p className="mt-1 max-w-2xl text-sm text-front-muted">{intro(subscription.status)}</p>
                 </div>
                 <div className="inline-flex shrink-0 rounded-full border border-front-line p-1">
@@ -60,7 +61,7 @@ export default function PlanComparisonSection({ subscription, plans, upgrades, o
                                 cycle === c ? "bg-front-accent text-front-accent-ink" : "text-front-muted hover:text-front-ink"
                             }`}
                         >
-                            {c}
+                            {t(c)}
                         </button>
                     ))}
                 </div>
@@ -77,7 +78,7 @@ export default function PlanComparisonSection({ subscription, plans, upgrades, o
                     let label = "Switch to this plan";
                     if (isCurrent) label = renewalPlan === subscription.plan && renewalCycle === subscription.billing_cycle ? "Current plan" : "Keep this plan";
                     else if (isRenewal) label = "Starts at renewal";
-                    else if (upgrade) label = `Upgrade now — ${money(upgrade.amount)}`;
+                    else if (upgrade) label = t("Upgrade now — {amount}", { amount: money(upgrade.amount) });
                     else if (subscription.status === "active") label = "Switch at renewal";
                     else if (subscription.status !== "trial") label = "Renew on this plan";
 
@@ -99,18 +100,18 @@ export default function PlanComparisonSection({ subscription, plans, upgrades, o
                                 <p className="font-display text-lg font-medium text-front-ink">{plan.name}</p>
                                 {isCurrent && (
                                     <span className="rounded-full bg-front-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-front-accent">
-                                        Current
+                                       {t("Current")}
                                     </span>
                                 )}
                                 {isRenewal && (
                                     <span className="rounded-full bg-front-line px-2.5 py-0.5 text-[11px] font-medium text-front-muted">
-                                        Next renewal
+                                       {t("Next renewal")}
                                     </span>
                                 )}
                             </div>
                             <p className="mt-2 font-display text-2xl font-semibold tabular-figures text-front-ink">
                                 {plan.custom ? (
-                                    "Custom"
+                                    t("Custom")
                                 ) : (
                                     <>
                                         {money(price)}
@@ -123,7 +124,7 @@ export default function PlanComparisonSection({ subscription, plans, upgrades, o
                                 {plan.features.map((feature) => (
                                     <li key={feature} className="flex items-start gap-2 text-sm text-front-ink/80">
                                         <Check size={14} className="mt-0.5 shrink-0 text-front-green" />
-                                        {feature}
+                                        {t(feature)}
                                     </li>
                                 ))}
                             </ul>
@@ -133,15 +134,14 @@ export default function PlanComparisonSection({ subscription, plans, upgrades, o
                                     href="mailto:hello@dokan.app?subject=Enterprise%20plan"
                                     className="mt-5 flex items-center justify-center rounded-full border border-front-accent px-4 py-2 text-sm font-medium text-front-accent hover:bg-front-accent hover:text-front-accent-ink"
                                 >
-                                    Contact sales
+                                   {t("Contact sales")}
                                 </a>
                             ) : confirming === plan.name && upgrade ? (
                                 <div className="mt-5 rounded-lg border border-front-accent/40 bg-front-surface p-3 text-sm text-front-ink/85">
                                     <p>
-                                        Pay <strong>{money(upgrade.amount)}</strong> now for the {upgrade.days_left} day
-                                        {upgrade.days_left === 1 ? "" : "s"} left of this period. Then {plan.name} renews at{" "}
+                                       {t("Pay")} <strong>{money(upgrade.amount)}</strong> {plural(upgrade.days_left, "now for the {count} day left of this period. Then", "now for the {count} days left of this period. Then")} {plan.name} {t("renews at")}{" "}
                                         {money(subscription.billing_cycle === "yearly" ? plan.yearly : plan.monthly)} a{" "}
-                                        {subscription.billing_cycle === "yearly" ? "year" : "month"}.
+                                        {subscription.billing_cycle === "yearly" ? t("year") : t("month")}.
                                     </p>
                                     <div className="mt-3 flex flex-wrap gap-2">
                                         <button
@@ -149,14 +149,14 @@ export default function PlanComparisonSection({ subscription, plans, upgrades, o
                                             onClick={() => submit(plan.name)}
                                             className="flex-1 rounded-full bg-[#e2136e] px-3 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-[#c8105f]"
                                         >
-                                            Pay with bKash
+                                           {t("Pay with bKash")}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConfirming(null)}
                                             className="flex-1 rounded-full border border-front-line px-3 py-2 text-xs font-medium whitespace-nowrap text-front-ink"
                                         >
-                                            Cancel
+                                           {t("Cancel")}
                                         </button>
                                     </div>
                                 </div>
@@ -175,14 +175,14 @@ export default function PlanComparisonSection({ subscription, plans, upgrades, o
                                         {busy ? (
                                             <>
                                                 <Loader2 size={14} className="animate-spin" />
-                                                Saving
+                                               {t("Saving")}
                                             </>
                                         ) : (
-                                            label
+                                            t(label)
                                         )}
                                     </button>
                                     {upgrade && !onlineCheckout && (
-                                        <p className="mt-2 text-center text-xs text-front-muted">Upgrades need online bKash checkout. Contact support.</p>
+                                        <p className="mt-2 text-center text-xs text-front-muted">{t("Upgrades need online bKash checkout. Contact support.")}</p>
                                     )}
                                 </>
                             )}

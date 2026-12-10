@@ -6,6 +6,7 @@ import { CloudOff, Printer, RotateCcw, X, XCircle } from "lucide-react";
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
 
+import { t } from "@/lib/i18n";
 export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
@@ -46,11 +47,11 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                             <h2 className="font-display text-xl font-medium text-front-ink">{sale.sale_number}</h2>
                             <StatusBadge status={sale.status} />
                             {sale.partly_refunded && (
-                                <span className="rounded-full bg-front-accent/15 px-2.5 py-0.5 text-xs font-medium text-front-accent">Partly refunded</span>
+                                <span className="rounded-full bg-front-accent/15 px-2.5 py-0.5 text-xs font-medium text-front-accent">{t("Partly refunded")}</span>
                             )}
                             {sale.offline && (
                                 <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
-                                    <CloudOff size={12} /> Offline sale
+                                    <CloudOff size={12} /> {t("Offline sale")}
                                 </span>
                             )}
                         </div>
@@ -61,7 +62,7 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -72,7 +73,7 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                     {sale.offline && (
                         <div className={`rounded-xl border px-4 py-3 ${sale.sync_issues.length ? "border-amber-400/40 bg-amber-400/[0.06]" : "border-front-line"}`}>
                             <p className="text-sm font-medium text-front-ink">
-                                Sold offline at {sale.sold_at}, received {sale.synced_at}
+                               {t("Sold offline at {sold_at}, received {synced_at}", { sold_at: sale.sold_at, synced_at: sale.synced_at })}
                             </p>
                             {sale.sync_issues.length > 0 ? (
                                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-200">
@@ -81,47 +82,47 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="mt-1 text-xs text-front-muted">It matched the catalogue when it arrived.</p>
+                                <p className="mt-1 text-xs text-front-muted">{t("It matched the catalogue when it arrived.")}</p>
                             )}
                         </div>
                     )}
                     {(sale.status === "refunded" || sale.status === "voided") && (
                         <div className="rounded-xl border border-red-400/30 bg-red-400/[0.06] px-4 py-3">
                             <p className="text-sm font-medium text-red-400">
-                                {sale.status === "refunded" ? "Refunded" : "Voided"} — {sale.refunded_at ?? sale.voided_at}
+                                {sale.status === "refunded" ? t("Refunded") : t("Voided")} — {sale.refunded_at ?? sale.voided_at}
                             </p>
                             <p className="mt-1 text-sm text-front-ink/80">{sale.refund_reason ?? sale.void_reason}</p>
                         </div>
                     )}
                     {sale.partly_refunded && (
                         <div className="rounded-xl border border-front-accent/30 bg-front-accent/[0.06] px-4 py-3 text-sm text-front-ink/85">
-                            {formatMoney(sale.refunded_total)} of this sale has been refunded. Kept: {formatMoney(sale.total - sale.refunded_total)}.
+                           {t("{refunded_total} of this sale has been refunded. Kept: {money}.", { refunded_total: formatMoney(sale.refunded_total), money: formatMoney(sale.total - sale.refunded_total) })}
                         </div>
                     )}
 
                     <div>
-                        <p className="text-xs text-front-muted uppercase">Customer</p>
+                        <p className="text-xs text-front-muted uppercase">{t("Customer")}</p>
                         {sale.customer ? (
                             <p className="mt-1 text-sm font-medium text-front-ink">
                                 {sale.customer.name}
                                 {sale.customer.phone && <span className="text-front-muted"> · {sale.customer.phone}</span>}
                             </p>
                         ) : (
-                            <p className="mt-1 text-sm text-front-muted">Walk-in customer</p>
+                            <p className="mt-1 text-sm text-front-muted">{t("Walk-in customer")}</p>
                         )}
                     </div>
 
                     <div>
-                        <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">Line items</p>
+                        <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">{t("Line items")}</p>
                         <div className="overflow-hidden rounded-xl border border-front-line">
                             <table className="w-full border-collapse text-sm">
                                 <thead>
                                     <tr className="border-b border-front-line bg-front-surface text-left text-xs font-medium text-front-muted uppercase">
-                                        <th scope="col" className="px-3 py-2.5">Product</th>
-                                        <th scope="col" className="px-3 py-2.5">Qty</th>
-                                        <th scope="col" className="px-3 py-2.5">Unit price</th>
-                                        <th scope="col" className="px-3 py-2.5">Discount</th>
-                                        <th scope="col" className="px-3 py-2.5 text-right">Amount</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Product")}</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Qty")}</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Unit price")}</th>
+                                        <th scope="col" className="px-3 py-2.5">{t("Discount")}</th>
+                                        <th scope="col" className="px-3 py-2.5 text-right">{t("Amount")}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -134,7 +135,7 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                                             <td className="px-3 py-2.5 tabular-figures text-front-muted">
                                                 {item.quantity}
                                                 {item.refunded_quantity > 0 && (
-                                                    <span className="block text-xs text-front-accent">{item.refunded_quantity} returned</span>
+                                                    <span className="block text-xs text-front-accent">{t("{refunded_quantity} returned", { refunded_quantity: item.refunded_quantity })}</span>
                                                 )}
                                             </td>
                                             <td className="px-3 py-2.5 tabular-figures text-front-muted">{formatMoney(item.unit_price)}</td>
@@ -153,36 +154,36 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
 
                     <div className="space-y-2 rounded-xl border border-front-line bg-front-surface px-4 py-4">
                         <div className="flex items-center justify-between text-sm">
-                            <span className="text-front-muted">Items</span>
+                            <span className="text-front-muted">{t("Items")}</span>
                             <span className="tabular-figures text-front-ink/85">{formatMoney(itemsTotal)}</span>
                         </div>
                         {sale.discount_total > 0 && (
                             <div className="flex items-center justify-between text-sm">
-                                <span className="text-front-muted">Discount</span>
+                                <span className="text-front-muted">{t("Discount")}</span>
                                 <span className="tabular-figures text-front-ink/85">{formatMoney(-sale.discount_total)}</span>
                             </div>
                         )}
                         {!taxIncluded && (
                             <div className="flex items-center justify-between text-sm">
-                                <span className="text-front-muted">VAT</span>
+                                <span className="text-front-muted">{t("VAT")}</span>
                                 <span className="tabular-figures text-front-ink/85">{formatMoney(sale.tax_total)}</span>
                             </div>
                         )}
                         <div className="flex items-center justify-between border-t border-front-line pt-2 text-sm font-medium">
-                            <span className="text-front-ink">Total</span>
+                            <span className="text-front-ink">{t("Total")}</span>
                             <span className="font-display text-lg tabular-figures text-front-ink">{formatMoney(sale.total)}</span>
                         </div>
-                        {taxIncluded && <p className="text-right text-xs text-front-muted">Includes VAT of {formatMoney(sale.tax_total)}</p>}
+                        {taxIncluded && <p className="text-right text-xs text-front-muted">{t("Includes VAT of {tax_total}", { tax_total: formatMoney(sale.tax_total) })}</p>}
                         {sale.refunded_total > 0 && (
                             <div className="flex items-center justify-between text-sm">
-                                <span className="text-front-muted">Refunded</span>
+                                <span className="text-front-muted">{t("Refunded")}</span>
                                 <span className="tabular-figures text-red-400">{formatMoney(-sale.refunded_total)}</span>
                             </div>
                         )}
                     </div>
 
                     <div>
-                        <p className="mb-2 text-xs font-medium tracking-wide text-front-muted uppercase">Payment</p>
+                        <p className="mb-2 text-xs font-medium tracking-wide text-front-muted uppercase">{t("Payment")}</p>
                         <div className="space-y-1.5">
                             {sale.payments.map((payment, idx) => (
                                 <div key={idx} className="flex items-center justify-between rounded-lg border border-front-line px-3 py-2 text-sm">
@@ -190,14 +191,14 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                                     <span className="tabular-figures text-front-ink/85">{formatMoney(payment.amount)}</span>
                                 </div>
                             ))}
-                            {sale.change_due > 0 && <p className="text-xs text-front-muted">Change given: {formatMoney(sale.change_due)}</p>}
+                            {sale.change_due > 0 && <p className="text-xs text-front-muted">{t("Change given: {change_due}", { change_due: formatMoney(sale.change_due) })}</p>}
                             {(sale.points_earned > 0 || sale.points_redeemed > 0) && (
                                 <p className="text-xs text-front-muted">
-                                    {sale.points_redeemed > 0 && `${sale.points_redeemed} points used. `}
-                                    {sale.points_earned > 0 && `${sale.points_earned} points earned.`}
+                                    {sale.points_redeemed > 0 && t("{points_redeemed} points used. ", { points_redeemed: sale.points_redeemed })}
+                                    {sale.points_earned > 0 && t("{points_earned} points earned.", { points_earned: sale.points_earned })}
                                 </p>
                             )}
-                            {sale.payments.length === 0 && <p className="text-sm text-front-muted">No payment recorded.</p>}
+                            {sale.payments.length === 0 && <p className="text-sm text-front-muted">{t("No payment recorded.")}</p>}
                         </div>
                     </div>
                 </div>
@@ -210,7 +211,7 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                         className="flex items-center gap-1.5 rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
                         <Printer size={14} />
-                        Print receipt
+                       {t("Print receipt")}
                     </a>
                     {(canVoid || canRefund) && (
                         <>
@@ -220,7 +221,7 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                                 className="flex items-center gap-1.5 rounded-full border border-red-400/30 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-400/10"
                             >
                                 <XCircle size={14} />
-                                Void
+                               {t("Void")}
                             </button>}
                             {onRefund && canRefund && <button
                                 type="button"
@@ -228,7 +229,7 @@ export default function SaleDetailPanel({ open, onClose, sale, onRefund, onVoid 
                                 className="flex items-center gap-1.5 rounded-full border border-red-400/30 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-400/10"
                             >
                                 <RotateCcw size={14} />
-                                Refund
+                               {t("Refund")}
                             </button>}
                         </>
                     )}

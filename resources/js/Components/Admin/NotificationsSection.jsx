@@ -7,6 +7,7 @@ import { Bell } from "lucide-react";
 import Toggle from "@/Components/Admin/Toggle";
 import SaveButton from "@/Components/Admin/SaveButton";
 
+import { t } from "@/lib/i18n";
 export default function NotificationsSection({ notifications }) {
     const rootRef = useRef(null);
     const [lowStock, setLowStock] = useState(notifications.notify_low_stock);
@@ -68,18 +69,18 @@ export default function NotificationsSection({ notifications }) {
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <div className="flex items-center gap-2">
                 <Bell size={16} className="text-front-accent" />
-                <p className="font-display text-lg font-medium text-front-ink">Notification preferences</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Notification preferences")}</p>
             </div>
-            <p className="mt-1 text-sm text-front-muted">Choose what you want to be alerted about, and how.</p>
+            <p className="mt-1 text-sm text-front-muted">{t("Choose what you want to be alerted about, and how.")}</p>
 
             <form id="notifications-form" onSubmit={submit} noValidate className="mt-6 space-y-3">
                 {rows.map((row) => (
-                    <div key={row.label} className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
+                    <div key={t(row.label)} className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
                         <div>
-                            <p className="text-sm font-medium text-front-ink">{row.label}</p>
-                            <p className="text-xs text-front-muted">{row.hint}</p>
+                            <p className="text-sm font-medium text-front-ink">{t(row.label)}</p>
+                            <p className="text-xs text-front-muted">{t(row.hint)}</p>
                         </div>
-                        <Toggle checked={row.checked} onChange={row.onChange} label={`Toggle ${row.label}`} />
+                        <Toggle checked={row.checked} onChange={row.onChange} label={t("Toggle {value}", { value: t(row.label) })} />
                     </div>
                 ))}
             </form>

@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): Phase 11 is done (uncommitted, on `kimi`).** Sales made offline are kept in IndexedDB instead of localStorage, and the till asks the browser to keep its storage. Each till reports how many offline sales it still holds; the dashboard lists tills holding sales, and owners and managers are told once when one goes quiet for 12 hours with sales on it. Loyalty points can be used offline against the balance last seen on the device; if it has changed by the time the sale arrives, the sale is kept and flagged, not refused. Tests: 214 pass, including `OfflineRoundTwoTest.php`. See the Phase 11 notes in section 4.
+> **Update 10 Dec 2026 (latest): Phase 12 is done, except the public site (uncommitted, on `kimi`).** Store pages, server messages, validation errors, emails, alerts and the staff invitation page follow each person's language; receipts follow a separate store setting ("Receipt language"). The Bangla words are a separate download that only Bangla pages wait for. Tests: 222 pass, including `BanglaTest.php`. A native speaker should review the wording. See the Phase 12 notes in section 4.
+
+> **Update 10 Dec 2026 (earlier): Phase 11 is done (committed in `8fe14f1`).** Sales made offline are kept in IndexedDB instead of localStorage, and the till asks the browser to keep its storage. Each till reports how many offline sales it still holds; the dashboard lists tills holding sales, and owners and managers are told once when one goes quiet for 12 hours with sales on it. Loyalty points can be used offline against the balance last seen on the device; if it has changed by the time the sale arrives, the sale is kept and flagged, not refused. Tests: 214 pass, including `OfflineRoundTwoTest.php`. See the Phase 11 notes in section 4.
 
 > **Update 10 Dec 2026 (earlier): Phase 10 is done (committed in `0b66477`).** The till keeps its products on the device (IndexedDB) and after the first download asks only for what changed, so a till with 30,000 products opens from the device copy in about 0.4 s and a barcode scan is one lookup. The inventory page pages, searches and filters in the database, its cards come from aggregate queries, and the adjust, transfer, request and count dialogs search the server as you type. Measured at 30,000 products, every Phase 10 target is met. Tests: 206 pass, including `CataloguesTest.php`. See the Phase 10 notes in section 4.
 
@@ -436,7 +438,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
   - Translated: the till and all its dialogs, the offline receipt, and the menu, top bar and bell on admin pages.
 
 **Still open:**
-- Admin page content (tables, forms, reports), emails, receipts printed from the server and the public site are still English only.
+- ~~Admin page content (tables, forms, reports), emails, receipts printed from the server and the public site are still English only.~~ Done in Phase 12, except the public site.
 - Offline sales live in one browser's storage. Clearing site data before they are sent loses them, and the till warns before logging out while sales are waiting.
 - The till still needs to have been opened online once on that device (to cache it) before it can work offline.
 - Offline sales can't use loyalty points or exchanges.
@@ -593,15 +595,27 @@ Before: at 3,000 products the till loaded 518 KB and the inventory page 1.6 MB i
 - A till's label can't be renamed yet; two tills of the same browser and system are told apart by branch and cashier only.
 - A customer added while offline isn't possible; the cashier sells to a walk-in and attaches the customer later.
 
-### Phase 12: Bangla everywhere (6–10 days)
-Today only the till, the menus and the top bar are translated (`bn.js`, about 280 entries).
-- [ ] The 45 other pages (about 24,000 lines of JSX): wrap text in `t()`. Expect `bn.js` to grow to about 1,500 entries. Do it area by area (sales, stock, customers, reports, settings, billing) so each can ship alone.
-- [ ] Server messages: `lang/bn` for validation errors and flash messages.
-- [ ] Emails and notifications (`StoreAlert`, `SubscriptionNotice`, `StaffInvitation`) in the recipient's language.
-- [ ] Receipts printed in the store's language, a store setting separate from each person's.
+### Phase 12: Bangla everywhere (6–10 days) ✅ done 10 Dec 2026, except the public site
+Before this, only the till, the menus and the top bar were translated (`bn.js`, about 280 entries).
+- [x] The store pages: text wrapped in `t()`, with about 1,000 entries in `resources/js/lib/i18n/bnAdmin.js` next to the till's `bn.js`.
+- [x] Server messages: `lang/bn/*.php` for validation and `lang/bn.json` for flash and error messages. The `SetLocale` middleware sets the language from `users.locale`.
+- [x] Emails and notifications (`StoreAlert`, `SubscriptionNotice`, `StaffInvitation`) in the recipient's language, queued ones included (`User` implements `HasLocalePreference`).
+- [x] Receipts printed in the store's language: `store_settings.receipt_locale`, under Settings → Receipt, separate from each person's.
 - [ ] Public site in Bangla, with a language switch, and the terms and privacy translated (after the lawyer's review).
-- [ ] Optional: Bangla digits (০১২৩) as a store setting.
+- [ ] Optional: Bangla digits (০১২৩) as a store setting. Prices are formatted with `toLocaleString("en-US")` in 18 files; one shared formatter would come first.
 - A native speaker should review the wording before release.
+
+**Phase 12 notes**
+- **How text is translated.** Components are written in English and wrapped in `t()`; anything without an entry shows in English, never blank. `plural()` handles counts. The server uses `__()` with `lang/bn.json`.
+- **Who gets which language.** Each person's own setting, on every page and in every email. New staff start in the language of whoever invited them, and the invitation page uses it before they sign in. Receipts use the store's receipt language, so an English-speaking cashier can print Bangla receipts. The platform area stays English.
+- **Download size.** The Bangla words (about 26 KB gzipped) are a separate file. A page that needs them waits for it before it first draws; English pages don't. `Vite::prefetch` still fetches it in the background after load, like every other build file, and the service worker keeps it for offline use.
+- **Settings links.** `/admin/settings?tab=receipt` (or `tax`, `loyalty`, `localization`, `data`, `notifications`) opens that tab.
+- **Checked** on the throwaway database: store pages in Bangla, a Bangla receipt printed by an English user, and the invitation page in Bangla.
+
+**Still open:**
+- Text saved earlier stays in the language it was saved in: activity log entries, stock movement notes, the reasons on flagged offline sales, and bell entries written before this phase.
+- Plan features and role names are translated when they match the defaults; plan features a platform admin types in show as typed.
+- The public site, the sign-in and sign-up pages, and the testimonial on the sign-in panel are English.
 
 ### Timeline
 
@@ -614,7 +628,7 @@ Today only the till, the menus and the top bar are translated (`bn.js`, about 28
 | Store deletion | 9 | 1–2 |
 | Big catalogues | 10 | ✅ done |
 | Offline round two | 11 | ✅ done |
-| Full Bangla | 12 | 6–10 |
+| Full Bangla | 12 | ✅ done, except the public site |
 
 ## 5. Decisions needed from you
 
@@ -642,4 +656,5 @@ Today only the till, the menus and the top bar are translated (`bn.js`, about 28
 11. ~~Deleting a store (Phase 9).~~ Done 10 Dec 2026. Decide when to set `STORE_PRUNE_ENABLED=true`.
 12. ~~Big catalogues (Phase 10).~~ Done 10 Dec 2026. Turn on gzip for JSON on the server.
 13. ~~Offline till, second round (Phase 11).~~ Done 10 Dec 2026. Installing the till as an app makes it more likely the browser keeps its offline data.
-14. Next: the pilot. Phase 12 can follow what it shows.
+14. ~~Bangla everywhere (Phase 12).~~ Done 10 Dec 2026, except the public site. Have a native speaker read the Bangla before shops see it.
+15. Next: the pilot.

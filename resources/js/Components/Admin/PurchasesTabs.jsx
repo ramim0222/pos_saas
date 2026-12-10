@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ClipboardList, Truck } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 const TABS = [
     { value: "orders", label: "Purchase Orders", icon: ClipboardList },
     { value: "suppliers", label: "Suppliers", icon: Truck },
@@ -25,7 +26,7 @@ export default function PurchasesTabs({ active, onChange, children }) {
 
     return (
         <div>
-            <div role="tablist" aria-label="Purchases view" className="inline-flex rounded-full border border-front-line p-1">
+            <div role="tablist" aria-label={t("Purchases view")} className="inline-flex rounded-full border border-front-line p-1">
                 {TABS.map((tab) => {
                     const Icon = tab.icon;
                     const isActive = active === tab.value;
@@ -41,7 +42,7 @@ export default function PurchasesTabs({ active, onChange, children }) {
                             }`}
                         >
                             <Icon size={15} />
-                            {tab.label}
+                            {t(tab.label)}
                         </button>
                     );
                 })}

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { GripVertical, ImagePlus, X } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 export default function ImageUploader({ images, onChange }) {
     const inputRef = useRef(null);
     const dragIndex = useRef(null);
@@ -34,7 +35,7 @@ export default function ImageUploader({ images, onChange }) {
         <div>
             <div className="mb-3 flex items-center justify-between">
                 <p className="text-xs font-medium tracking-wide text-front-muted uppercase">
-                    Images
+                   {t("Images")}
                 </p>
                 <button
                     type="button"
@@ -42,7 +43,7 @@ export default function ImageUploader({ images, onChange }) {
                     className="flex items-center gap-1 text-xs font-medium text-front-accent hover:underline"
                 >
                     <ImagePlus size={13} />
-                    Add images
+                   {t("Add images")}
                 </button>
                 <input
                     ref={inputRef}
@@ -64,7 +65,7 @@ export default function ImageUploader({ images, onChange }) {
                     className="flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-front-line py-8 text-front-muted hover:border-front-accent hover:text-front-accent"
                 >
                     <ImagePlus size={20} />
-                    <span className="text-xs">Click to upload, or drag images here</span>
+                    <span className="text-xs">{t("Click to upload, or drag images here")}</span>
                 </button>
             ) : (
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
@@ -85,7 +86,7 @@ export default function ImageUploader({ images, onChange }) {
                                 <button
                                     type="button"
                                     onClick={() => removeAt(img.key)}
-                                    aria-label="Remove image"
+                                    aria-label={t("Remove image")}
                                     className="rounded bg-front-surface/90 p-1 text-front-muted hover:text-red-400"
                                 >
                                     <X size={12} />
@@ -93,7 +94,7 @@ export default function ImageUploader({ images, onChange }) {
                             </div>
                             {index === 0 && (
                                 <span className="absolute bottom-1 left-1 rounded bg-front-accent px-1.5 py-0.5 text-[0.6rem] font-medium text-front-accent-ink">
-                                    Cover
+                                   {t("Cover")}
                                 </span>
                             )}
                         </div>

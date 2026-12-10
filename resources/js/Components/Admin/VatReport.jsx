@@ -3,6 +3,7 @@ import { Download, Receipt } from "lucide-react";
 import StatCard from "@/Components/Admin/StatCard";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 /**
  * Output VAT collected in the range, by rate, net of refunds. Rates are the
  * ones charged on each sale, so changing a tax class later doesn't rewrite them.
@@ -11,17 +12,17 @@ export default function VatReport({ vat, onExport }) {
     return (
         <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <StatCard label="Taxable sales" value={vat.total_taxable} format="currency" />
-                <StatCard label="VAT collected" value={vat.total_tax} format="currency" />
-                <StatCard label="Sales including VAT" value={vat.total_gross} format="currency" />
+                <StatCard label={t("Taxable sales")} value={vat.total_taxable} format="currency" />
+                <StatCard label={t("VAT collected")} value={vat.total_tax} format="currency" />
+                <StatCard label={t("Sales including VAT")} value={vat.total_gross} format="currency" />
             </div>
 
             <div className="rounded-2xl border border-front-line bg-front-surface">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-front-line px-6 py-4">
                     <div>
-                        <p className="font-display text-lg font-medium text-front-ink">VAT by rate</p>
+                        <p className="font-display text-lg font-medium text-front-ink">{t("VAT by rate")}</p>
                         <p className="text-xs text-front-muted">
-                            Completed sales less refunds. Prices are entered {vat.tax_inclusive ? "including" : "before"} VAT.
+                           {t("Completed sales less refunds. Prices are entered")} {vat.tax_inclusive ? "including" : "before"} {t("VAT.")}
                         </p>
                     </div>
                     <button
@@ -30,22 +31,22 @@ export default function VatReport({ vat, onExport }) {
                         className="flex items-center gap-2 rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
                         <Download size={14} />
-                        VAT CSV, sale by sale
+                       {t("VAT CSV, sale by sale")}
                     </button>
                 </div>
 
                 {vat.rows.length === 0 ? (
-                    <p className="px-6 py-12 text-center text-sm text-front-muted">No completed sales in this range.</p>
+                    <p className="px-6 py-12 text-center text-sm text-front-muted">{t("No completed sales in this range.")}</p>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[640px] border-collapse">
                             <thead>
                                 <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                                    <th scope="col" className="px-6 py-3">Rate</th>
-                                    <th scope="col" className="px-4 py-3 text-right">Lines</th>
-                                    <th scope="col" className="px-4 py-3 text-right">Taxable amount</th>
-                                    <th scope="col" className="px-4 py-3 text-right">VAT</th>
-                                    <th scope="col" className="px-6 py-3 text-right">Total with VAT</th>
+                                    <th scope="col" className="px-6 py-3">{t("Rate")}</th>
+                                    <th scope="col" className="px-4 py-3 text-right">{t("Lines")}</th>
+                                    <th scope="col" className="px-4 py-3 text-right">{t("Taxable amount")}</th>
+                                    <th scope="col" className="px-4 py-3 text-right">{t("VAT")}</th>
+                                    <th scope="col" className="px-6 py-3 text-right">{t("Total with VAT")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -67,7 +68,7 @@ export default function VatReport({ vat, onExport }) {
                             </tbody>
                             <tfoot>
                                 <tr className="border-t border-front-line text-sm font-medium text-front-ink">
-                                    <td className="px-6 py-3">Total</td>
+                                    <td className="px-6 py-3">{t("Total")}</td>
                                     <td />
                                     <td className="px-4 py-3 text-right tabular-figures">{money(vat.total_taxable)}</td>
                                     <td className="px-4 py-3 text-right tabular-figures">{money(vat.total_tax)}</td>

@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Download } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 function toDateStr(date) {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -57,8 +58,8 @@ export default function ReportsPageHeader({ filters, activePreset, onPresetChang
         <div ref={rootRef} className="space-y-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="font-display text-2xl font-semibold text-front-ink">Reports</h1>
-                    <p className="mt-1 text-sm text-front-muted">Analytics hub for profit, performance, and inventory</p>
+                    <h1 className="font-display text-2xl font-semibold text-front-ink">{t("Reports")}</h1>
+                    <p className="mt-1 text-sm text-front-muted">{t("Analytics hub for profit, performance, and inventory")}</p>
                 </div>
                 <button
                     type="button"
@@ -66,7 +67,7 @@ export default function ReportsPageHeader({ filters, activePreset, onPresetChang
                     className="flex items-center gap-2 rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink transition-colors hover:border-front-accent hover:text-front-accent"
                 >
                     <Download size={15} />
-                    Export CSV
+                   {t("Export CSV")}
                 </button>
             </div>
 
@@ -81,7 +82,7 @@ export default function ReportsPageHeader({ filters, activePreset, onPresetChang
                                 activePreset === p.value ? "bg-front-accent text-front-accent-ink" : "text-front-muted hover:text-front-ink"
                             }`}
                         >
-                            {p.label}
+                            {t(p.label)}
                         </button>
                     ))}
                 </div>
@@ -92,15 +93,15 @@ export default function ReportsPageHeader({ filters, activePreset, onPresetChang
                             type="date"
                             value={filters.from}
                             onChange={(e) => onDateChange({ from: e.target.value })}
-                            aria-label="From date"
+                            aria-label={t("From date")}
                             className="rounded-full border border-front-line bg-front-bg px-3 py-2 text-xs text-front-ink outline-none focus:border-front-accent"
                         />
-                        <span className="text-xs text-front-muted">to</span>
+                        <span className="text-xs text-front-muted">{t("to")}</span>
                         <input
                             type="date"
                             value={filters.to}
                             onChange={(e) => onDateChange({ to: e.target.value })}
-                            aria-label="To date"
+                            aria-label={t("To date")}
                             className="rounded-full border border-front-line bg-front-bg px-3 py-2 text-xs text-front-ink outline-none focus:border-front-accent"
                         />
                     </div>
@@ -109,10 +110,10 @@ export default function ReportsPageHeader({ filters, activePreset, onPresetChang
                 <select
                     value={filters.branch}
                     onChange={(e) => onBranchChange(e.target.value)}
-                    aria-label="Filter by branch"
+                    aria-label={t("Filter by branch")}
                     className="rounded-full border border-front-line bg-front-bg px-3 py-2 text-sm text-front-ink outline-none focus:border-front-accent"
                 >
-                    <option value="all">All branches</option>
+                    <option value="all">{t("All branches")}</option>
                     {branches.map((b) => (
                         <option key={b.id} value={b.id}>
                             {b.name}

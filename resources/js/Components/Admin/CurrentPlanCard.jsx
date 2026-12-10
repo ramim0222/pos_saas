@@ -3,33 +3,31 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { CalendarClock, Repeat } from "lucide-react";
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+import { plural, t } from "@/lib/i18n";
 
 const STATUS_META = {
-    trial: { label: (s) => `Trial — ${plural(s.days_left ?? 0, "day")} left`, className: "bg-front-accent/15 text-front-accent" },
-    active: { label: () => "Active", className: "bg-front-green/15 text-front-green" },
-    grace: { label: (s) => `Grace period — ${plural(s.days_left ?? 0, "day")} left`, className: "bg-amber-400/15 text-amber-500" },
-    suspended: { label: () => "Read-only", className: "bg-red-400/15 text-red-400" },
+    trial: { label: (s) => plural(s.days_left ?? 0, "Trial — {count} day left", "Trial — {count} days left"), className: "bg-front-accent/15 text-front-accent" },
+    active: { label: () => t("Active"), className: "bg-front-green/15 text-front-green" },
+    grace: { label: (s) => plural(s.days_left ?? 0, "Grace period — {count} day left", "Grace period — {count} days left"), className: "bg-amber-400/15 text-amber-500" },
+    suspended: { label: () => t("Read-only"), className: "bg-red-400/15 text-red-400" },
 };
 
 function periodLine(s) {
     switch (s.status) {
         case "trial":
-            return <>Free trial until <strong className="font-medium text-front-ink">{s.current_period_end}</strong></>;
+            return <>{t("Free trial until")} <strong className="font-medium text-front-ink">{s.current_period_end}</strong></>;
         case "active":
-            return <>Paid until <strong className="font-medium text-front-ink">{s.current_period_end}</strong> (renewal date)</>;
+            return <>{t("Paid until")} <strong className="font-medium text-front-ink">{s.current_period_end}</strong> {t("(renewal date)")}</>;
         case "grace":
             return (
                 <>
-                    Ended <strong className="font-medium text-front-ink">{s.current_period_end}</strong>. Everything keeps working
-                    until <strong className="font-medium text-front-ink">{s.grace_ends_at}</strong>, then the store becomes read-only.
+                   {t("Ended")} <strong className="font-medium text-front-ink">{s.current_period_end}</strong>{t(". Everything keeps working until")} <strong className="font-medium text-front-ink">{s.grace_ends_at}</strong>{t(", then the store becomes read-only.")}
                 </>
             );
         default:
             return (
                 <>
-                    Read-only since <strong className="font-medium text-front-ink">{s.grace_ends_at ?? s.current_period_end}</strong>.
-                    You can view and export everything; renew to sell and make changes again.
+                   {t("Read-only since")} <strong className="font-medium text-front-ink">{s.grace_ends_at ?? s.current_period_end}</strong>{t(". You can view and export everything; renew to sell and make changes again.")}
                 </>
             );
     }
@@ -61,10 +59,10 @@ export default function CurrentPlanCard({ subscription }) {
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <p className="text-xs font-medium tracking-wide text-front-muted uppercase">Current plan</p>
+                    <p className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Current plan")}</p>
                     <p className="mt-2 font-display text-3xl font-semibold text-front-ink">{subscription.plan}</p>
                     <p className="mt-1 text-sm text-front-muted">
-                        ৳ {subscription.amount.toLocaleString("en-US")} / {subscription.billing_cycle === "yearly" ? "year" : "month"}
+                        ৳ {subscription.amount.toLocaleString("en-US")} / {subscription.billing_cycle === "yearly" ? t("year") : t("month")}
                     </p>
                 </div>
 
@@ -82,8 +80,7 @@ export default function CurrentPlanCard({ subscription }) {
                     <div className="flex items-start gap-2 rounded-xl border border-front-line bg-front-bg px-4 py-3 text-sm text-front-ink/85">
                         <Repeat size={16} className="mt-0.5 shrink-0 text-front-muted" />
                         <span>
-                            From your next renewal: <strong className="font-medium text-front-ink">{subscription.pending_plan ?? subscription.plan}</strong>,
-                            billed {subscription.pending_billing_cycle ?? subscription.billing_cycle}.
+                           {t("From your next renewal:")} <strong className="font-medium text-front-ink">{subscription.pending_plan ?? subscription.plan}</strong>{t(", billed")} {subscription.pending_billing_cycle ?? subscription.billing_cycle}.
                         </span>
                     </div>
                 )}

@@ -15,6 +15,7 @@ import {
 import StatCard from "@/Components/Admin/StatCard";
 import { currencySymbol, money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 function PLTooltip({ active, payload, label }) {
     if (!active || !payload?.length) return null;
     return (
@@ -44,22 +45,21 @@ export default function ProfitLossReport({ profitLoss }) {
     return (
         <div ref={rootRef} className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatCard label="Revenue" value={profitLoss.total_revenue} format="currency" />
-                <StatCard label="Cost of goods sold" value={profitLoss.total_cogs} format="currency" />
-                <StatCard label="Gross profit" value={profitLoss.gross_profit} format="currency" />
-                <StatCard label="Gross margin" value={profitLoss.margin} format="number" />
+                <StatCard label={t("Revenue")} value={profitLoss.total_revenue} format="currency" />
+                <StatCard label={t("Cost of goods sold")} value={profitLoss.total_cogs} format="currency" />
+                <StatCard label={t("Gross profit")} value={profitLoss.gross_profit} format="currency" />
+                <StatCard label={t("Gross margin")} value={profitLoss.margin} format="number" />
             </div>
 
             {profitLoss.uncosted_revenue > 0 && (
                 <p className="rounded-xl border border-front-line bg-front-surface px-4 py-3 text-sm text-front-muted">
-                    {money(profitLoss.uncosted_revenue)} of revenue came from items with no cost price, so it has no
-                    cost of goods and is counted as full profit. Add cost prices to those products for an accurate margin.
+                   {t("{uncosted_revenue} of revenue came from items with no cost price, so it has no cost of goods and is counted as full profit. Add cost prices to those products for an accurate margin.", { uncosted_revenue: money(profitLoss.uncosted_revenue) })}
                 </p>
             )}
 
             <div data-pl-card className="rounded-2xl border border-front-line bg-front-surface p-6">
-                <p className="font-display text-lg font-medium text-front-ink">Revenue vs. cost of goods</p>
-                <p className="mb-5 text-xs text-front-muted">Cost of goods at the average cost recorded when each item was sold. Revenue excludes tax.</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Revenue vs. cost of goods")}</p>
+                <p className="mb-5 text-xs text-front-muted">{t("Cost of goods at the average cost recorded when each item was sold. Revenue excludes tax.")}</p>
                 <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={profitLoss.trend} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
@@ -88,17 +88,17 @@ export default function ProfitLossReport({ profitLoss }) {
             </div>
 
             <div data-pl-card className="rounded-2xl border border-front-line bg-front-surface p-6">
-                <p className="font-display text-lg font-medium text-front-ink">Breakdown by category</p>
-                <p className="mb-5 text-xs text-front-muted">Revenue, COGS, and margin per product category</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Breakdown by category")}</p>
+                <p className="mb-5 text-xs text-front-muted">{t("Revenue, COGS, and margin per product category")}</p>
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[560px] border-collapse">
                         <thead>
                             <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                                <th scope="col" className="px-4 py-3">Category</th>
-                                <th scope="col" className="px-4 py-3">Revenue</th>
-                                <th scope="col" className="px-4 py-3">COGS</th>
-                                <th scope="col" className="px-4 py-3">Profit</th>
-                                <th scope="col" className="px-4 py-3">Margin</th>
+                                <th scope="col" className="px-4 py-3">{t("Category")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Revenue")}</th>
+                                <th scope="col" className="px-4 py-3">{t("COGS")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Profit")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Margin")}</th>
                             </tr>
                         </thead>
                         <tbody>

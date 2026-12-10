@@ -11,6 +11,7 @@ import { FrontButton } from "@/Components/Front/Button";
 import PurchaseOrderItemsBuilder, { emptyItem } from "@/Components/Admin/PurchaseOrderItemsBuilder";
 import { currencySymbol } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 function toFormItems(po) {
     if (!po) return [emptyItem()];
     return po.items.map((item) => ({
@@ -132,12 +133,12 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
             <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-2xl flex-col bg-front-bg shadow-2xl">
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
                     <h2 className="font-display text-xl font-medium text-front-ink">
-                        {isEdit ? `Edit ${order.po_number}` : "New purchase order"}
+                        {isEdit ? t("Edit {po_number}", { po_number: order.po_number }) : t("New purchase order")}
                     </h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -149,7 +150,7 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
                         <div>
                             <InputLabel value="Supplier" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                             <FrontSelect value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className="mt-2" required>
-                                <option value="">Select a supplier</option>
+                                <option value="">{t("Select a supplier")}</option>
                                 {suppliers.map((s) => (
                                     <option key={s.id} value={s.id} disabled={!s.is_active}>
                                         {s.name} {s.is_active ? "" : "(inactive)"}
@@ -190,7 +191,7 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
                     </div>
 
                     <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-surface px-4 py-4">
-                        <span className="text-sm font-medium text-front-muted">Order total</span>
+                        <span className="text-sm font-medium text-front-muted">{t("Order total")}</span>
                         <span className="font-display text-2xl font-semibold tabular-figures text-front-ink">
                             {currencySymbol()} <span ref={totalRef}>{total.toLocaleString("en-US")}</span>
                         </span>
@@ -203,7 +204,7 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <button
                         type="button"
@@ -211,16 +212,16 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
                         onClick={() => submit("draft")}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent disabled:opacity-40"
                     >
-                        Save as draft
+                       {t("Save as draft")}
                     </button>
                     <FrontButton disabled={processing || !supplierId || !branchId} onClick={() => submit("sent")}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Saving
+                               {t("Saving")}
                             </>
                         ) : (
-                            "Save & send"
+                            t("Save & send")
                         )}
                     </FrontButton>
                 </div>

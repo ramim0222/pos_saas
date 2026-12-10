@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { UserCog } from "lucide-react";
 import { currencySymbol, money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 function CashierTooltip({ active, payload, label }) {
     if (!active || !payload?.length) return null;
     return (
@@ -36,7 +37,7 @@ export default function CashierPerformanceReport({ cashierPerformance }) {
     if (rows.length === 0) {
         return (
             <div className="rounded-2xl border border-dashed border-front-line p-12 text-center">
-                <p className="text-sm text-front-muted">No sales recorded by any cashier in this range.</p>
+                <p className="text-sm text-front-muted">{t("No sales recorded by any cashier in this range.")}</p>
             </div>
         );
     }
@@ -44,8 +45,8 @@ export default function CashierPerformanceReport({ cashierPerformance }) {
     return (
         <div ref={rootRef} className="space-y-6">
             <div data-cashier-card className="rounded-2xl border border-front-line bg-front-surface p-6">
-                <p className="font-display text-lg font-medium text-front-ink">Sales by cashier</p>
-                <p className="mb-5 text-xs text-front-muted">Total completed sales value per cashier</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Sales by cashier")}</p>
+                <p className="mb-5 text-xs text-front-muted">{t("Total completed sales value per cashier")}</p>
                 <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={rows} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
@@ -74,13 +75,13 @@ export default function CashierPerformanceReport({ cashierPerformance }) {
                 <table className="w-full min-w-[720px] border-collapse">
                     <thead>
                         <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                            <th scope="col" className="px-4 py-3">Cashier</th>
-                            <th scope="col" className="px-4 py-3">Transactions</th>
-                            <th scope="col" className="px-4 py-3">Total sales</th>
-                            <th scope="col" className="px-4 py-3">Avg. order value</th>
-                            <th scope="col" className="px-4 py-3">Items per sale</th>
-                            <th scope="col" className="px-4 py-3">Discounts given</th>
-                            <th scope="col" className="px-4 py-3">Refunds</th>
+                            <th scope="col" className="px-4 py-3">{t("Cashier")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Transactions")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Total sales")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Avg. order value")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Items per sale")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Discounts given")}</th>
+                            <th scope="col" className="px-4 py-3">{t("Refunds")}</th>
                         </tr>
                     </thead>
                     <tbody>

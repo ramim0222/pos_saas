@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { currencySymbol, money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 function CustomTooltip({ active, payload, label }) {
@@ -54,10 +55,10 @@ export default function RevenueChart({ series, title = "Revenue trend", subtitle
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <p className="font-display text-lg font-medium text-front-ink">
-                        {title}
+                        {t(title)}
                     </p>
                     <p className="text-xs text-front-muted">
-                        {subtitle}
+                        {t(subtitle)}
                     </p>
                 </div>
                 <div className="inline-flex rounded-full border border-front-line p-1">
@@ -72,7 +73,7 @@ export default function RevenueChart({ series, title = "Revenue trend", subtitle
                                     : "text-front-muted hover:text-front-ink"
                             }`}
                         >
-                            {option === "7d" ? "7 days" : "30 days"}
+                            {option === "7d" ? t("7 days") : t("30 days")}
                         </button>
                     ))}
                 </div>

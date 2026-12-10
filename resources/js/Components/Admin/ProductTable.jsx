@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 function SortHeader({ field, label, sort, direction, onSort, className = "" }) {
     const active = sort === field;
     return (
@@ -50,19 +51,19 @@ function StatusPill({ status }) {
                     : "bg-front-line text-front-muted"
             }`}
         >
-            {status === "active" ? "Active" : "Inactive"}
+            {status === "active" ? t("Active") : t("Inactive")}
         </span>
     );
 }
 
 function StockCell({ product }) {
     if (product.is_out_of_stock) {
-        return <span className="text-sm font-medium text-red-400">Out of stock</span>;
+        return <span className="text-sm font-medium text-red-400">{t("Out of stock")}</span>;
     }
     if (product.is_low_stock) {
         return (
             <span className="text-sm font-medium text-front-accent">
-                {product.total_stock} low
+               {t("{total_stock} low", { total_stock: product.total_stock })}
             </span>
         );
     }
@@ -107,7 +108,7 @@ export default function ProductTable({
             {selectedIds.size > 0 && (
                 <div className="flex flex-wrap items-center gap-3 border-b border-front-line bg-front-accent/[0.06] px-4 py-3">
                     <span className="text-sm font-medium text-front-ink">
-                        {selectedIds.size} selected
+                       {t("{size} selected", { size: selectedIds.size })}
                     </span>
                     <select
                         onChange={(e) => {
@@ -118,7 +119,7 @@ export default function ProductTable({
                         className="rounded-lg border border-front-line bg-front-bg px-2.5 py-1.5 text-xs text-front-ink"
                     >
                         <option value="" disabled>
-                            Change category…
+                           {t("Change category…")}
                         </option>
                         {categories.map((c) => (
                             <option key={c.id} value={c.id}>
@@ -132,7 +133,7 @@ export default function ProductTable({
                         className="ml-auto flex items-center gap-1.5 rounded-full border border-front-line px-3 py-1.5 text-xs font-medium text-front-ink hover:border-front-accent"
                     >
                         <Barcode size={13} />
-                        Print labels
+                       {t("Print labels")}
                     </button>
                     <button
                         type="button"
@@ -140,7 +141,7 @@ export default function ProductTable({
                         className="flex items-center gap-1.5 rounded-full border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-400/10"
                     >
                         <Trash2 size={13} />
-                        Delete selected
+                       {t("Delete selected")}
                     </button>
                 </div>
             )}
@@ -154,28 +155,28 @@ export default function ProductTable({
                                     type="checkbox"
                                     checked={allSelected}
                                     onChange={onToggleSelectAll}
-                                    aria-label="Select all products on this page"
+                                    aria-label={t("Select all products on this page")}
                                     className="h-4 w-4 rounded border-front-line accent-front-accent"
                                 />
                             </th>
                             <th scope="col" className="px-4 py-3" />
-                            <SortHeader field="name" label="Product" sort={sort} direction={direction} onSort={onSort} />
-                            <SortHeader field="sku" label="SKU" sort={sort} direction={direction} onSort={onSort} />
+                            <SortHeader field="name" label={t("Product")} sort={sort} direction={direction} onSort={onSort} />
+                            <SortHeader field="sku" label={t("SKU")} sort={sort} direction={direction} onSort={onSort} />
                             <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-front-muted uppercase">
-                                Category
+                               {t("Category")}
                             </th>
                             <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-front-muted uppercase">
-                                Variants
+                               {t("Variants")}
                             </th>
                             <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-front-muted uppercase">
-                                Stock
+                               {t("Stock")}
                             </th>
-                            <SortHeader field="price" label="Price" sort={sort} direction={direction} onSort={onSort} />
+                            <SortHeader field="price" label={t("Price")} sort={sort} direction={direction} onSort={onSort} />
                             <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-front-muted uppercase">
-                                Tax
+                               {t("Tax")}
                             </th>
                             <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-front-muted uppercase">
-                                Status
+                               {t("Status")}
                             </th>
                             <th scope="col" className="px-4 py-3" />
                         </tr>
@@ -192,7 +193,7 @@ export default function ProductTable({
                                         type="checkbox"
                                         checked={selectedIds.has(product.id)}
                                         onChange={() => onToggleSelect(product.id)}
-                                        aria-label={`Select ${product.name}`}
+                                        aria-label={t("Select {name}", { name: product.name })}
                                         className="h-4 w-4 rounded border-front-line accent-front-accent"
                                     />
                                 </td>
@@ -237,7 +238,7 @@ export default function ProductTable({
                                     {money(product.price)}
                                 </td>
                                 <td className="px-4 py-3 text-sm text-front-muted capitalize">
-                                    {product.tax_class}
+                                    {t(product.tax_class)}
                                 </td>
                                 <td className="px-4 py-3">
                                     <StatusPill status={product.status} />
@@ -247,7 +248,7 @@ export default function ProductTable({
                                         <button
                                             type="button"
                                             onClick={() => onEdit(product)}
-                                            aria-label={`Edit ${product.name}`}
+                                            aria-label={t("Edit {name}", { name: product.name })}
                                             className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                         >
                                             <Pencil size={14} />
@@ -255,7 +256,7 @@ export default function ProductTable({
                                         <button
                                             type="button"
                                             onClick={() => onDuplicate(product)}
-                                            aria-label={`Duplicate ${product.name}`}
+                                            aria-label={t("Duplicate {name}", { name: product.name })}
                                             className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                         >
                                             <Copy size={14} />
@@ -263,7 +264,7 @@ export default function ProductTable({
                                         <button
                                             type="button"
                                             onClick={() => onDelete(product)}
-                                            aria-label={`Delete ${product.name}`}
+                                            aria-label={t("Delete {name}", { name: product.name })}
                                             className="rounded-lg p-1.5 text-front-muted hover:bg-red-400/10 hover:text-red-400"
                                         >
                                             <Trash2 size={14} />
@@ -279,8 +280,7 @@ export default function ProductTable({
             {pagination.last_page > 1 && (
                 <div className="flex items-center justify-between border-t border-front-line px-4 py-3">
                     <p className="text-xs text-front-muted">
-                        Page {pagination.current_page} of {pagination.last_page} ·{" "}
-                        {pagination.total} products
+                       {t("Page {current_page} of {last_page} · {total} products", { current_page: pagination.current_page, last_page: pagination.last_page, total: pagination.total })}
                     </p>
                     <div className="flex items-center gap-2">
                         <button

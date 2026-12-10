@@ -41,15 +41,24 @@ class TillsQuiet extends Command
                 $people = User::inCurrentStore()->whereIn('role', ['owner', 'manager'])->where('staff_status', 'active')->get();
                 foreach ($quiet as $device) {
                     $count = $device->waiting + $device->problems;
-                    $where = collect([$device->label, $device->branch?->name])->filter()->join(' at ') ?: 'A till';
-                    $body = "{$where} has {$count} offline ".($count === 1 ? 'sale' : 'sales')
-                        .' ('.Local::money((float) $device->waiting_total).') that '.($count === 1 ? "hasn't" : "haven't").' reached Dokan.'
-                        .' It was last online '.Local::dateTime($device->reported_at).($device->user ? ", signed in as {$device->user->name}" : '').'.'
-                        .' Connect it to the internet and open the till so they are sent.';
+                    $where = ['device' => $device->label, 'branch' => $device->branch?->name];
+                    $which = match (true) {
+                        $where['device'] && $where['branch'] => ':device at :branch',
+                        (bool) $where['device'] => ':device',
+                        (bool) $where['branch'] => 'A till at :branch',
+                        default => 'A till',
+                    };
+                    $seen = ['when' => Local::dateTime($device->reported_at), 'name' => $device->user?->name];
+                    $body = [
+                        [$count === 1 ? "{$which} has :count offline sale (:total) that hasn't reached Dokan." : "{$which} has :count offline sales (:total) that haven't reached Dokan.",
+                            [...$where, 'count' => $count, 'total' => Local::money((float) $device->waiting_total)]],
+                        [$device->user ? 'It was last online :when, signed in as :name.' : 'It was last online :when.', $seen],
+                        ['Connect it to the internet and open the till so they are sent.'],
+                    ];
                     foreach ($people as $person) {
                         $person->notify(new StoreAlert(
                             kind: 'till_quiet',
-                            title: 'A till is holding unsent sales',
+                            title: ['A till is holding unsent sales'],
                             body: $body,
                             url: route('admin.dashboard'),
                             email: $person->id === $store->owner_id,

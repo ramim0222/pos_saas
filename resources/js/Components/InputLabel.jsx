@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 export default function InputLabel({
     value,
     className = '',
@@ -12,7 +14,7 @@ export default function InputLabel({
                 className
             }
         >
-            {value ? value : children}
+            {value ? (typeof value === "string" ? t(value) : value) : children}
         </label>
     );
 }

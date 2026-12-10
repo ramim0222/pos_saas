@@ -13,6 +13,7 @@ import CustomerGroupsTab from "@/Components/Admin/CustomerGroupsTab";
 import GroupFormModal from "@/Components/Admin/GroupFormModal";
 import Pagination from "@/Components/Admin/Pagination";
 
+import { t } from "@/lib/i18n";
 export default function Index({ search: initialSearch, customers, groups, pagination }) {
     const can = useCan();
     const [tab, setTab] = useState("customers");
@@ -71,7 +72,7 @@ export default function Index({ search: initialSearch, customers, groups, pagina
     };
 
     return (
-        <AdminLayout title="Customers" topbarTitle="Customers" topbarSubtitle="CRM, loyalty, and pricing groups">
+        <AdminLayout title={t("Customers")} topbarTitle="Customers" topbarSubtitle="CRM, loyalty, and pricing groups">
             <CustomersTabs active={tab} onChange={setTab}>
                 {tab === "customers" ? (
                     <div className="space-y-6">

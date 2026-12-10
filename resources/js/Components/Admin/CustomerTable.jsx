@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { Eye, Pencil, Sparkles } from "lucide-react";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 const GROUP_STYLES = {
     VIP: "bg-front-accent/15 text-front-accent",
     Wholesale: "bg-blue-400/15 text-blue-300",
@@ -38,7 +39,7 @@ export default function CustomerTable({ customers, onView, onEdit }) {
     if (customers.length === 0) {
         return (
             <div className="rounded-2xl border border-dashed border-front-line p-12 text-center">
-                <p className="text-sm text-front-muted">No customers match this search.</p>
+                <p className="text-sm text-front-muted">{t("No customers match this search.")}</p>
             </div>
         );
     }
@@ -48,13 +49,13 @@ export default function CustomerTable({ customers, onView, onEdit }) {
             <table className="w-full min-w-[900px] border-collapse">
                 <thead>
                     <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                        <th scope="col" className="px-4 py-3">Customer</th>
-                        <th scope="col" className="px-4 py-3">Contact</th>
-                        <th scope="col" className="px-4 py-3">Group</th>
-                        <th scope="col" className="px-4 py-3">Orders</th>
-                        <th scope="col" className="px-4 py-3">Total spend</th>
-                        <th scope="col" className="px-4 py-3">Points</th>
-                        <th scope="col" className="px-4 py-3">Last purchase</th>
+                        <th scope="col" className="px-4 py-3">{t("Customer")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Contact")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Group")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Orders")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Total spend")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Points")}</th>
+                        <th scope="col" className="px-4 py-3">{t("Last purchase")}</th>
                         <th scope="col" className="px-4 py-3" />
                     </tr>
                 </thead>
@@ -81,7 +82,7 @@ export default function CustomerTable({ customers, onView, onEdit }) {
                             <td className="px-4 py-3 text-sm font-medium text-front-ink/90 tabular-figures">
                                 {money(customer.total_spend)}
                                 {customer.due_balance > 0 && (
-                                    <span className="block text-xs font-normal text-front-accent">owes {money(customer.due_balance)}</span>
+                                    <span className="block text-xs font-normal text-front-accent">{t("owes {due_balance}", { due_balance: money(customer.due_balance) })}</span>
                                 )}
                             </td>
                             <td className="px-4 py-3 text-sm tabular-figures">
@@ -90,13 +91,13 @@ export default function CustomerTable({ customers, onView, onEdit }) {
                                     {customer.loyalty_points}
                                 </span>
                             </td>
-                            <td className="px-4 py-3 text-sm text-front-muted">{customer.last_purchase_at ?? "Never"}</td>
+                            <td className="px-4 py-3 text-sm text-front-muted">{customer.last_purchase_at ?? t("Never")}</td>
                             <td className="px-4 py-3">
                                 <div className="flex items-center justify-end gap-1">
                                     <button
                                         type="button"
                                         onClick={() => onView(customer)}
-                                        aria-label={`View ${customer.name}`}
+                                        aria-label={t("View {name}", { name: customer.name })}
                                         className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                     >
                                         <Eye size={14} />
@@ -104,7 +105,7 @@ export default function CustomerTable({ customers, onView, onEdit }) {
                                     <button
                                         type="button"
                                         onClick={() => onEdit(customer)}
-                                        aria-label={`Edit ${customer.name}`}
+                                        aria-label={t("Edit {name}", { name: customer.name })}
                                         className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                                     >
                                         <Pencil size={14} />

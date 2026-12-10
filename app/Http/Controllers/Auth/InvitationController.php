@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Activity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
@@ -21,14 +22,17 @@ class InvitationController extends Controller
 {
     public function show(Request $request, User $user): Response|RedirectResponse
     {
+        App::setLocale($user->preferredLocale());
+
         if ($user->staff_status !== 'invited') {
-            return redirect()->route('login')->with('status', 'This invitation has already been used. Sign in instead.');
+            return redirect()->route('login')->with('status', __('This invitation has already been used. Sign in instead.'));
         }
 
         return Inertia::render('Auth/AcceptInvitation', [
             'name' => $user->name,
             'email' => $user->email,
             'storeName' => $user->store?->name,
+            'language' => $user->preferredLocale(),
             // The signed URL authorises the POST as well.
             'action' => $request->fullUrl(),
         ]);
@@ -36,8 +40,10 @@ class InvitationController extends Controller
 
     public function accept(Request $request, User $user): RedirectResponse
     {
+        App::setLocale($user->preferredLocale());
+
         if ($user->staff_status !== 'invited') {
-            return redirect()->route('login')->with('status', 'This invitation has already been used. Sign in instead.');
+            return redirect()->route('login')->with('status', __('This invitation has already been used. Sign in instead.'));
         }
 
         $validated = $request->validate([

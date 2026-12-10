@@ -190,7 +190,7 @@ test('owners hear once about a till that has gone quiet with sales on it', funct
     Notification::assertSentToTimes($t->owner, StoreAlert::class, 1);
     Notification::assertSentTo($t->owner, StoreAlert::class, fn ($n) => $n->kind === 'till_quiet'
         && $n->email
-        && str_contains($n->body, 'Chrome on Windows at Main has 4 offline sales'));
+        && str_contains($n->toArray($t->owner)['body'], 'Chrome on Windows at Main has 4 offline sales'));
 
     // Told once per silence.
     $this->artisan('tills:quiet')->assertSuccessful();

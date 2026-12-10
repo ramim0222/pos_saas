@@ -3,6 +3,7 @@ import { Loader2, Search, X } from "lucide-react";
 
 import { useProductSearch } from "@/lib/inventoryProducts";
 
+import { t } from "@/lib/i18n";
 /**
  * Pick a product by typing part of its name, SKU or barcode; the search runs
  * on the server (lib/inventoryProducts). A scanned barcode is the top match,
@@ -26,7 +27,7 @@ export default function ProductSearchSelect({ value, onChange, placeholder = "Se
                         onChange(null);
                         setTerm("");
                     }}
-                    aria-label="Change product"
+                    aria-label={t("Change product")}
                     className="shrink-0 rounded p-0.5 text-front-muted hover:text-front-ink"
                 >
                     <X size={14} />
@@ -78,7 +79,7 @@ export default function ProductSearchSelect({ value, onChange, placeholder = "Se
                             </button>
                         </li>
                     ))}
-                    {!loading && results.length === 0 && <li className="px-3 py-2 text-sm text-front-muted">No products match.</li>}
+                    {!loading && results.length === 0 && <li className="px-3 py-2 text-sm text-front-muted">{t("No products match.")}</li>}
                 </ul>
             )}
         </div>

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Support\Paging;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -15,6 +14,7 @@ use App\Support\BranchAccess;
 use App\Support\CsvSafe;
 use App\Support\DateRange;
 use App\Support\Local;
+use App\Support\Paging;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -158,6 +158,7 @@ class SalesController extends Controller
                 'currency' => $settings->currency_symbol ?: '৳',
                 'tax_inclusive' => (bool) $settings->tax_inclusive,
                 'paper' => $settings->receipt_paper ?: '80',
+                'locale' => $settings->receipt_locale ?: 'en',
             ],
             'autoPrint' => $request->boolean('print'),
         ]);

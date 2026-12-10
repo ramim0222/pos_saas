@@ -2,10 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Carbon;
-use App\Notifications\StoreAlert;
-use App\Models\User;
-use App\Models\Subscription;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\HeldCart;
@@ -14,17 +10,21 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Shift;
 use App\Models\StoreSetting;
+use App\Models\Subscription;
 use App\Models\TillDevice;
+use App\Models\User;
+use App\Notifications\StoreAlert;
 use App\Services\SaleService;
 use App\Services\ShiftService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
+use App\Support\Local;
 use App\Support\StoreRule;
 use App\Support\TillCatalog;
-use App\Support\Local;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -57,6 +57,7 @@ class PosController extends Controller
                 'tax_classes' => $settings->tax_classes ?: StoreSetting::DEFAULT_TAX_CLASSES,
                 'currency_symbol' => $settings->currency_symbol ?: '৳',
                 'receipt_paper' => $settings->receipt_paper ?: '80',
+                'receipt_locale' => $settings->receipt_locale ?: 'en',
                 'loyalty_enabled' => (bool) $settings->loyalty_enabled,
                 'loyalty_spend_per_point' => (float) $settings->loyalty_spend_per_point,
                 'loyalty_point_value' => (float) $settings->loyalty_point_value,
@@ -77,7 +78,7 @@ class PosController extends Controller
         $shift = ShiftService::open($request->user(), (int) $validated['branch_id'], (float) $validated['opening_float'], $validated['notes'] ?? null);
         Activity::log('shift.open', "Opened a shift at {$shift->branch->name} with a float of {$shift->opening_float}");
 
-        return back()->with('status', 'Shift opened. Ready to sell.');
+        return back()->with('status', __('Shift opened. Ready to sell.'));
     }
 
     public function cash(Request $request): RedirectResponse
@@ -105,7 +106,7 @@ class PosController extends Controller
         $shift = ShiftService::close($this->requireShift($request), (float) $validated['counted_cash'], $validated['notes'] ?? null, $request->user());
         Activity::log('shift.close', "Closed shift #{$shift->id}: counted {$shift->counted_cash}, expected {$shift->expected_cash}");
 
-        return redirect()->route('admin.shifts.report', $shift)->with('status', 'Shift closed.');
+        return redirect()->route('admin.shifts.report', $shift)->with('status', __('Shift closed.'));
     }
 
     /* ---------- Selling ---------- */
@@ -167,18 +168,18 @@ class PosController extends Controller
         // Only the cashier's own shift: a sale can't be pushed into someone else's drawer.
         $shift = Shift::where('user_id', $request->user()->id)->find($validated['shift_id']);
         if (! $shift) {
-            throw ValidationException::withMessages(['shift_id' => 'This sale belongs to a shift that isn\'t yours. Sign in as the cashier who made it to send it.']);
+            throw ValidationException::withMessages(['shift_id' => __('This sale belongs to a shift that isn\'t yours. Sign in as the cashier who made it to send it.')]);
         }
 
         $soldAt = Carbon::parse($validated['sold_at'])->utc();
         if ($soldAt->gt(now()->addMinutes(10)) || $soldAt->lt($shift->opened_at->copy()->subMinutes(5))) {
-            throw ValidationException::withMessages(['sold_at' => 'The sale time is outside its shift. Check the till\'s clock.']);
+            throw ValidationException::withMessages(['sold_at' => __('The sale time is outside its shift. Check the till\'s clock.')]);
         }
 
         // A read-only store can still send what it sold before it became read-only.
         $subscription = Subscription::current();
         if ($subscription->isReadOnly() && $subscription->grace_ends_at && $soldAt->gt($subscription->grace_ends_at->copy()->endOfDay())) {
-            throw ValidationException::withMessages(['sold_at' => 'The store was read-only when this was sold. Renew to record new sales.']);
+            throw ValidationException::withMessages(['sold_at' => __('The store was read-only when this was sold. Renew to record new sales.')]);
         }
 
         $alreadyHere = Sale::where('client_ref', $validated['client_ref'])->exists();
@@ -238,7 +239,7 @@ class PosController extends Controller
         foreach ($users as $user) {
             $user->notify(new StoreAlert(
                 kind: 'offline_sync',
-                title: "Offline sale {$sale->sale_number} needs a look",
+                title: ['Offline sale :number needs a look', ['number' => $sale->sale_number]],
                 body: implode(' ', $sale->sync_issues),
                 url: route('admin.sales.index', ['search' => $sale->sale_number, 'from' => Local::dateOf($sale->sold_at)]),
             ));
@@ -352,7 +353,7 @@ class PosController extends Controller
             ->first();
 
         if (! $sale) {
-            throw ValidationException::withMessages(['number' => "No sale {$number} found."]);
+            throw ValidationException::withMessages(['number' => __('No sale :number found.', ['number' => $number])]);
         }
 
         $basis = SaleService::refundBasis($sale);
@@ -418,7 +419,7 @@ class PosController extends Controller
     {
         $shift = ShiftService::current($request->user());
         if (! $shift) {
-            throw ValidationException::withMessages(['shift' => 'Open a shift first.']);
+            throw ValidationException::withMessages(['shift' => __('Open a shift first.')]);
         }
 
         return $shift;

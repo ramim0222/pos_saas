@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Carbon\CarbonImmutable;
-use App\Support\Paging;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerGroup;
@@ -12,8 +10,10 @@ use App\Models\Sale;
 use App\Services\SaleService;
 use App\Services\ShiftService;
 use App\Support\Activity;
-use App\Support\StoreRule;
 use App\Support\Local;
+use App\Support\Paging;
+use App\Support\StoreRule;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +100,7 @@ class CustomerController extends Controller
         DB::transaction(function () use ($customer, $delta, $validated, $request) {
             $locked = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
             if ($locked->loyalty_points + $delta < 0) {
-                throw ValidationException::withMessages(['points' => "{$locked->name} has only {$locked->loyalty_points} points."]);
+                throw ValidationException::withMessages(['points' => __(':name has only :points points.', ['name' => $locked->name, 'points' => $locked->loyalty_points])]);
             }
 
             LoyaltyLedgerEntry::create([
@@ -131,7 +131,7 @@ class CustomerController extends Controller
             ShiftService::current($request->user()), $validated['notes'] ?? null);
         Activity::log('customer.due', "Collected {$validated['amount']} from {$customer->name} ({$validated['method']})");
 
-        return back()->with('status', 'Payment recorded.');
+        return back()->with('status', __('Payment recorded.'));
     }
 
     private function validateCustomer(Request $request): array

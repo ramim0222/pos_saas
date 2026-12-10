@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Support\LowStock;
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\ProductBatch;
@@ -10,6 +9,7 @@ use App\Models\ProductVariant;
 use App\Models\StockCount;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
+use App\Support\LowStock;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -63,7 +63,7 @@ class StockService
     public static function transfer(int $productId, ?int $variantId, int $fromBranchId, int $toBranchId, int $quantity, array $meta = []): array
     {
         if ($fromBranchId === $toBranchId) {
-            throw ValidationException::withMessages([$meta['error_key'] ?? 'to_branch_id' => 'Pick two different branches.']);
+            throw ValidationException::withMessages([$meta['error_key'] ?? 'to_branch_id' => __('Pick two different branches.')]);
         }
 
         return DB::transaction(function () use ($productId, $variantId, $fromBranchId, $toBranchId, $quantity, $meta) {
@@ -164,14 +164,14 @@ class StockService
     {
         if ($variantId) {
             if (! ProductVariant::where('product_id', $productId)->whereKey($variantId)->exists()) {
-                throw ValidationException::withMessages([$errorKey => 'That variant belongs to a different product.']);
+                throw ValidationException::withMessages([$errorKey => __('That variant belongs to a different product.')]);
             }
 
             return;
         }
 
         if (ProductVariant::where('product_id', $productId)->exists()) {
-            throw ValidationException::withMessages([$errorKey => 'Pick a variant: this product keeps its stock per variant.']);
+            throw ValidationException::withMessages([$errorKey => __('Pick a variant: this product keeps its stock per variant.')]);
         }
     }
 
@@ -299,11 +299,11 @@ class StockService
     {
         $product = Product::withTrashed()->find($productId)?->name ?? 'This product';
         $variant = $variantId ? ProductVariant::find($variantId)?->name : null;
-        $branch = Branch::withoutGlobalScopes()->find($branchId)?->name ?? 'this branch';
+        $branch = Branch::withoutGlobalScopes()->find($branchId)?->name ?? __('this branch');
         $label = $variant ? "{$product} ({$variant})" : $product;
 
         return ValidationException::withMessages([
-            $key => "Only {$available} of {$label} in stock at {$branch}.",
+            $key => __('Only :count of :item in stock at :branch.', ['count' => $available, 'item' => $label, 'branch' => $branch]),
         ]);
     }
 }

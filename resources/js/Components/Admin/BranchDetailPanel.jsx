@@ -6,6 +6,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { ArrowUpRight, Boxes, ReceiptText, Users, X } from "lucide-react";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 function TrendTooltip({ active, payload, label }) {
@@ -52,12 +53,12 @@ export default function BranchDetailPanel({ open, onClose, branch }) {
                 <div className="flex shrink-0 items-start justify-between border-b border-front-line px-6 py-5">
                     <div>
                         <h2 className="font-display text-xl font-medium text-front-ink">{branch.name}</h2>
-                        <p className="mt-1 text-sm text-front-muted">{branch.address ?? "No address on file"}</p>
+                        <p className="mt-1 text-sm text-front-muted">{branch.address ?? t("No address on file")}</p>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -67,29 +68,29 @@ export default function BranchDetailPanel({ open, onClose, branch }) {
                 <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
-                            <p className="text-xs text-front-muted uppercase">Today's sales</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Today's sales")}</p>
                             <p className="mt-1 font-display text-lg font-semibold tabular-figures text-front-ink">
                                 {money(branch.today_sales)}
                             </p>
                         </div>
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
-                            <p className="text-xs text-front-muted uppercase">Stock value</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Stock value")}</p>
                             <p className="mt-1 font-display text-lg font-semibold tabular-figures text-front-ink">
                                 {money(branch.stock_value)}
                             </p>
                         </div>
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
-                            <p className="text-xs text-front-muted uppercase">Staff</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Staff")}</p>
                             <p className="mt-1 font-display text-lg font-semibold tabular-figures text-front-ink">{branch.staff_count}</p>
                         </div>
                         <div className="rounded-xl border border-front-line bg-front-surface px-4 py-3">
-                            <p className="text-xs text-front-muted uppercase">Manager</p>
+                            <p className="text-xs text-front-muted uppercase">{t("Manager")}</p>
                             <p className="mt-1 truncate text-sm font-medium text-front-ink">{branch.manager?.name ?? "—"}</p>
                         </div>
                     </div>
 
                     <div className="rounded-2xl border border-front-line bg-front-surface p-5">
-                        <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">7-day sales trend</p>
+                        <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">{t("7-day sales trend")}</p>
                         <div className="h-36 w-full">
                             <ResponsiveContainer width="100%" height="100%">
                                 <AreaChart data={branch.sales_trend} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
@@ -118,7 +119,7 @@ export default function BranchDetailPanel({ open, onClose, branch }) {
                                 className="flex items-center gap-1 font-medium text-front-accent hover:underline"
                             >
                                 <ReceiptText size={12} />
-                                View sales for this branch
+                               {t("View sales for this branch")}
                                 <ArrowUpRight size={11} />
                             </a>
                             <a
@@ -126,7 +127,7 @@ export default function BranchDetailPanel({ open, onClose, branch }) {
                                 className="flex items-center gap-1 font-medium text-front-accent hover:underline"
                             >
                                 <Boxes size={12} />
-                                View inventory for this branch
+                               {t("View inventory for this branch")}
                                 <ArrowUpRight size={11} />
                             </a>
                         </div>
@@ -135,11 +136,11 @@ export default function BranchDetailPanel({ open, onClose, branch }) {
                     <div>
                         <p className="mb-3 flex items-center gap-1.5 text-xs font-medium tracking-wide text-front-muted uppercase">
                             <Users size={13} />
-                            Staff at this branch
+                           {t("Staff at this branch")}
                         </p>
                         {branch.staff_list.length === 0 ? (
                             <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
-                                No staff assigned yet.
+                               {t("No staff assigned yet.")}
                             </p>
                         ) : (
                             <div className="space-y-1.5">
@@ -156,11 +157,11 @@ export default function BranchDetailPanel({ open, onClose, branch }) {
                     <div>
                         <p className="mb-3 flex items-center gap-1.5 text-xs font-medium tracking-wide text-front-muted uppercase">
                             <Boxes size={13} />
-                            Top stock on hand
+                           {t("Top stock on hand")}
                         </p>
                         {branch.top_stock.length === 0 ? (
                             <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
-                                No stock recorded at this branch.
+                               {t("No stock recorded at this branch.")}
                             </p>
                         ) : (
                             <div className="space-y-1.5">

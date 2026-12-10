@@ -10,6 +10,7 @@ import SaleDetailPanel from "@/Components/Admin/SaleDetailPanel";
 import RefundVoidModal from "@/Components/Admin/RefundVoidModal";
 import Pagination from "@/Components/Admin/Pagination";
 
+import { t } from "@/lib/i18n";
 export default function Index({ filters, branches, cashiers, summary, sales, pagination }) {
     const can = useCan();
     const [search, setSearch] = useState(filters.search ?? "");
@@ -52,7 +53,7 @@ export default function Index({ filters, branches, cashiers, summary, sales, pag
     };
 
     return (
-        <AdminLayout title="Sales" topbarTitle="Sales" topbarSubtitle="All POS transactions across your branches">
+        <AdminLayout title={t("Sales")} topbarTitle="Sales" topbarSubtitle="All POS transactions across your branches">
             <div className="space-y-6">
                 <SalesPageHeader
                     total={pagination?.total ?? sales.length}
@@ -66,10 +67,10 @@ export default function Index({ filters, branches, cashiers, summary, sales, pag
                 />
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <StatCard label="Total sales" value={summary.total_sales} format="currency" />
-                    <StatCard label="Transactions" value={summary.total_transactions} format="number" />
-                    <StatCard label="Average order value" value={summary.average_order_value} format="currency" />
-                    <StatCard label="Total refunds" value={summary.total_refunds} format="currency" tone="warning" />
+                    <StatCard label={t("Total sales")} value={summary.total_sales} format="currency" />
+                    <StatCard label={t("Transactions")} value={summary.total_transactions} format="number" />
+                    <StatCard label={t("Average order value")} value={summary.average_order_value} format="currency" />
+                    <StatCard label={t("Total refunds")} value={summary.total_refunds} format="currency" tone="warning" />
                 </div>
 
                 <SalesTable sales={sales} onView={openDetail} />

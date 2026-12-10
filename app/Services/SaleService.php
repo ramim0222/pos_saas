@@ -55,7 +55,7 @@ class SaleService
         $settings ??= StoreSetting::current();
         $items = array_values($cart['items'] ?? []);
         if ($items === []) {
-            throw ValidationException::withMessages(['items' => 'The cart is empty.']);
+            throw ValidationException::withMessages(['items' => __('The cart is empty.')]);
         }
 
         $pins = $cart['pins'] ?? null;
@@ -73,7 +73,7 @@ class SaleService
         foreach ($items as $i => $item) {
             $product = $products->get((int) $item['product_id']);
             if (! $product || (! $pins && $product->status !== 'active')) {
-                throw ValidationException::withMessages(["items.{$i}.product_id" => 'This product is not for sale.']);
+                throw ValidationException::withMessages(["items.{$i}.product_id" => __('This product is not for sale.')]);
             }
             if ($pins && ($product->trashed() || $product->status !== 'active')) {
                 $issues[] = "{$product->name} is no longer for sale, but was sold offline.";
@@ -85,7 +85,7 @@ class SaleService
 
             $quantity = (int) $item['quantity'];
             if ($quantity < 1) {
-                throw ValidationException::withMessages(["items.{$i}.quantity" => 'Quantity must be at least 1.']);
+                throw ValidationException::withMessages(["items.{$i}.quantity" => __('Quantity must be at least 1.')]);
             }
 
             $unit = self::paisa($variant?->price ?? $product->price);
@@ -93,7 +93,7 @@ class SaleService
             if ($pins) {
                 $pin = $pins['lines'][$i] ?? null;
                 if (! $pin) {
-                    throw ValidationException::withMessages(["items.{$i}" => 'The offline sale is missing the price of a line.']);
+                    throw ValidationException::withMessages(["items.{$i}" => __('The offline sale is missing the price of a line.')]);
                 }
                 $charged = self::paisa($pin['unit_price']);
                 if ($charged !== $unit) {
@@ -108,7 +108,7 @@ class SaleService
             $gross = $unit * $quantity;
             $manual = self::paisa($item['discount'] ?? 0);
             if ($manual < 0 || $manual > $gross) {
-                throw ValidationException::withMessages(["items.{$i}.discount" => 'A line discount must be between 0 and the line amount.']);
+                throw ValidationException::withMessages(["items.{$i}.discount" => __('A line discount must be between 0 and the line amount.')]);
             }
             $afterManual = $gross - $manual;
             $group = (int) round($afterManual * $groupPercent / 100);
@@ -131,7 +131,7 @@ class SaleService
         $cartDiscount = self::paisa($cart['cart_discount'] ?? 0);
         $base = array_sum(array_column($lines, 'base'));
         if ($cartDiscount < 0 || $cartDiscount > $base) {
-            throw ValidationException::withMessages(['cart_discount' => 'The discount can\'t be more than the bill.']);
+            throw ValidationException::withMessages(['cart_discount' => __('The discount can\'t be more than the bill.')]);
         }
         $left = $cartDiscount;
         foreach ($lines as $i => &$line) {
@@ -202,7 +202,7 @@ class SaleService
     {
         $offline = $data['offline'] ?? null;
         if (! $offline && ! $shift->isOpen()) {
-            throw ValidationException::withMessages(['shift' => 'Open a shift before selling.']);
+            throw ValidationException::withMessages(['shift' => __('Open a shift before selling.')]);
         }
 
         return DB::transaction(function () use ($data, $cashier, $shift, $credit, $offline) {
@@ -226,7 +226,7 @@ class SaleService
 
             if ($offline) {
                 if (self::paisa($offline['total']) !== $total) {
-                    throw ValidationException::withMessages(['total' => 'The till showed '.self::taka(self::paisa($offline['total'])).' but this sale works out at '.self::taka($total).'. Check it and ring it up again.']);
+                    throw ValidationException::withMessages(['total' => __('The till showed :shown but this sale works out at :total. Check it and ring it up again.', ['shown' => self::taka(self::paisa($offline['total'])), 'total' => self::taka($total)])]);
                 }
                 if (! $shift->isOpen()) {
                     $issues[] = 'Arrived after its shift was closed, so it is not in that shift\'s cash count.';
@@ -335,16 +335,16 @@ class SaleService
             $method = $payment['method'] ?? null;
             $amount = self::paisa($payment['amount'] ?? 0);
             if (! in_array($method, self::TENDER_METHODS, true)) {
-                throw ValidationException::withMessages(["payments.{$i}.method" => 'Unknown payment method.']);
+                throw ValidationException::withMessages(["payments.{$i}.method" => __('Unknown payment method.')]);
             }
             if ($amount <= 0) {
-                throw ValidationException::withMessages(["payments.{$i}.amount" => 'Each payment must be more than zero.']);
+                throw ValidationException::withMessages(["payments.{$i}.amount" => __('Each payment must be more than zero.')]);
             }
             $tenders[$method] = ($tenders[$method] ?? 0) + $amount;
         }
 
         if (($tenders['due'] ?? 0) > 0 && ! $customer) {
-            throw ValidationException::withMessages(['payments' => 'Pick a customer to put this on their account.']);
+            throw ValidationException::withMessages(['payments' => __('Pick a customer to put this on their account.')]);
         }
 
         $pointsUsed = (int) ($data['redeem_points'] ?? 0);
@@ -366,10 +366,10 @@ class SaleService
             $pointsValue = (int) round($pointsUsed * self::paisa($pointValue));
         } elseif ($pointsUsed > 0) {
             if (! $customer || ! $settings->loyalty_enabled) {
-                throw ValidationException::withMessages(['redeem_points' => 'Points can only be used by a customer with loyalty on.']);
+                throw ValidationException::withMessages(['redeem_points' => __('Points can only be used by a customer with loyalty on.')]);
             }
             if ($pointsUsed > $customer->loyalty_points) {
-                throw ValidationException::withMessages(['redeem_points' => "{$customer->name} has only {$customer->loyalty_points} points."]);
+                throw ValidationException::withMessages(['redeem_points' => __(':name has only :points points.', ['name' => $customer->name, 'points' => $customer->loyalty_points])]);
             }
             $pointsValue = (int) round($pointsUsed * self::paisa($settings->loyalty_point_value));
         }
@@ -377,12 +377,12 @@ class SaleService
         $cashGiven = $tenders['cash'] ?? 0;
         $exact = $credit + $pointsValue + array_sum($tenders) - $cashGiven;
         if ($exact > $total) {
-            throw ValidationException::withMessages(['payments' => 'Card, mobile, credit and points can\'t add up to more than the bill. Only cash gets change.']);
+            throw ValidationException::withMessages(['payments' => __('Card, mobile, credit and points can\'t add up to more than the bill. Only cash gets change.')]);
         }
 
         $paid = $exact + $cashGiven;
         if ($paid < $total) {
-            throw ValidationException::withMessages(['payments' => self::taka($total - $paid).' still to pay.']);
+            throw ValidationException::withMessages(['payments' => __(':amount still to pay.', ['amount' => self::taka($total - $paid)])]);
         }
 
         $change = $paid - $total;
@@ -411,16 +411,16 @@ class SaleService
     public static function refund(Sale $sale, array $lines, string $method, string $reason, User $user, ?Shift $shift, bool $restock = true, string $type = 'refund', ?int $exchangeCap = null): SaleRefund
     {
         if (! in_array($method, self::MONEY_METHODS, true)) {
-            throw ValidationException::withMessages(['method' => 'Pick how the money goes back.']);
+            throw ValidationException::withMessages(['method' => __('Pick how the money goes back.')]);
         }
 
         return DB::transaction(function () use ($sale, $lines, $method, $reason, $user, $shift, $restock, $type, $exchangeCap) {
             $sale = Sale::whereKey($sale->id)->lockForUpdate()->with(['items', 'refunds', 'payments'])->firstOrFail();
             if ($sale->status !== 'completed') {
-                throw ValidationException::withMessages(['status' => "{$sale->sale_number} is already {$sale->status}."]);
+                throw ValidationException::withMessages(['status' => __(':number is already :status.', ['number' => $sale->sale_number, 'status' => __($sale->status)])]);
             }
             if ($lines === []) {
-                throw ValidationException::withMessages(['lines' => 'Pick at least one item to return.']);
+                throw ValidationException::withMessages(['lines' => __('Pick at least one item to return.')]);
             }
 
             // Work out what each returned line is worth.
@@ -430,13 +430,13 @@ class SaleService
                 $item = $sale->items->firstWhere('id', (int) $line['sale_item_id']);
                 $quantity = (int) $line['quantity'];
                 if (! $item) {
-                    throw ValidationException::withMessages(["lines.{$i}.sale_item_id" => 'That item is not on this sale.']);
+                    throw ValidationException::withMessages(["lines.{$i}.sale_item_id" => __('That item is not on this sale.')]);
                 }
                 if (isset($taken[$item->id])) {
-                    throw ValidationException::withMessages(["lines.{$i}.sale_item_id" => 'Each item can only be listed once.']);
+                    throw ValidationException::withMessages(["lines.{$i}.sale_item_id" => __('Each item can only be listed once.')]);
                 }
                 if ($quantity < 1 || $quantity > $item->refundableQuantity()) {
-                    throw ValidationException::withMessages(["lines.{$i}.quantity" => "Only {$item->refundableQuantity()} of this item can be returned."]);
+                    throw ValidationException::withMessages(["lines.{$i}.quantity" => __('Only :count of this item can be returned.', ['count' => $item->refundableQuantity()])]);
                 }
 
                 $remaining = self::paisa($item->gross()) - self::paisa($item->refunded_amount);
@@ -576,7 +576,7 @@ class SaleService
     public static function void(Sale $sale, string $reason, User $user, ?Shift $shift): SaleRefund
     {
         if ((float) $sale->refunded_total > 0) {
-            throw ValidationException::withMessages(['status' => "{$sale->sale_number} is already partly refunded. Refund the rest instead."]);
+            throw ValidationException::withMessages(['status' => __(':number is already partly refunded. Refund the rest instead.', ['number' => $sale->sale_number])]);
         }
 
         $lines = $sale->items()->get()->map(fn (SaleItem $item) => ['sale_item_id' => $item->id, 'quantity' => $item->quantity])->all();
@@ -614,7 +614,7 @@ class SaleService
     public static function collectDue(Customer $customer, float $amount, string $method, User $user, ?Shift $shift, ?string $notes = null): CustomerPayment
     {
         if (! in_array($method, self::MONEY_METHODS, true)) {
-            throw ValidationException::withMessages(['method' => 'Pick how they paid.']);
+            throw ValidationException::withMessages(['method' => __('Pick how they paid.')]);
         }
 
         return DB::transaction(function () use ($customer, $amount, $method, $user, $shift, $notes) {
@@ -623,10 +623,10 @@ class SaleService
             $owed = self::paisa($customer->due_balance);
 
             if ($paying <= 0) {
-                throw ValidationException::withMessages(['amount' => 'Enter an amount.']);
+                throw ValidationException::withMessages(['amount' => __('Enter an amount.')]);
             }
             if ($paying > $owed) {
-                throw ValidationException::withMessages(['amount' => "{$customer->name} owes only ".self::taka($owed).'.']);
+                throw ValidationException::withMessages(['amount' => __(':name owes only :amount.', ['name' => $customer->name, 'amount' => self::taka($owed)])]);
             }
 
             $customer->update(['due_balance' => self::taka($owed - $paying)]);

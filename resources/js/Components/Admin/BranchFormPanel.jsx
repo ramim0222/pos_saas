@@ -8,6 +8,7 @@ import InputLabel from "@/Components/InputLabel";
 import FrontSelect from "@/Components/Front/FrontSelect";
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 const DEFAULT_HOURS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => ({
     day,
     open: "09:00",
@@ -81,11 +82,11 @@ export default function BranchFormPanel({ open, onClose, branch, managers }) {
             <div data-backdrop className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
             <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-md flex-col bg-front-bg shadow-2xl">
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
-                    <h2 className="font-display text-xl font-medium text-front-ink">{isEdit ? `Edit ${branch.name}` : "Add branch"}</h2>
+                    <h2 className="font-display text-xl font-medium text-front-ink">{isEdit ? t("Edit {name}", { name: branch.name }) : t("Add branch")}</h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -112,7 +113,7 @@ export default function BranchFormPanel({ open, onClose, branch, managers }) {
                     <div>
                         <InputLabel value="Branch manager" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                         <FrontSelect value={managerId} onChange={(e) => setManagerId(e.target.value)} className="mt-2">
-                            <option value="">No manager assigned</option>
+                            <option value="">{t("No manager assigned")}</option>
                             {managers.map((m) => (
                                 <option key={m.id} value={m.id}>
                                     {m.name}
@@ -126,9 +127,9 @@ export default function BranchFormPanel({ open, onClose, branch, managers }) {
                         <div className="mt-2 space-y-1.5">
                             {hours.map((day, index) => (
                                 <div key={day.day} className="flex flex-wrap items-center gap-2.5 rounded-lg border border-front-line px-3 py-2">
-                                    <span className="w-20 shrink-0 text-xs text-front-ink/85">{day.day.slice(0, 3)}</span>
+                                    <span className="w-20 shrink-0 text-xs text-front-ink/85">{t(day.day.slice(0, 3))}</span>
                                     {day.closed ? (
-                                        <span className="text-xs text-front-muted">Closed</span>
+                                        <span className="text-xs text-front-muted">{t("Closed")}</span>
                                     ) : (
                                         <div className="flex items-center gap-1.5">
                                             <input
@@ -137,7 +138,7 @@ export default function BranchFormPanel({ open, onClose, branch, managers }) {
                                                 onChange={(e) => updateDay(index, { open: e.target.value })}
                                                 className="rounded-md border border-front-line bg-front-bg px-2 py-1 text-xs text-front-ink outline-none focus:border-front-accent"
                                             />
-                                            <span className="text-xs text-front-muted">to</span>
+                                            <span className="text-xs text-front-muted">{t("to")}</span>
                                             <input
                                                 type="time"
                                                 value={day.close ?? ""}
@@ -153,7 +154,7 @@ export default function BranchFormPanel({ open, onClose, branch, managers }) {
                                             onChange={(e) => updateDay(index, { closed: e.target.checked })}
                                             className="h-3.5 w-3.5 rounded border-front-line accent-front-accent"
                                         />
-                                        Closed
+                                       {t("Closed")}
                                     </label>
                                 </div>
                             ))}
@@ -167,16 +168,16 @@ export default function BranchFormPanel({ open, onClose, branch, managers }) {
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <FrontButton type="submit" form="branch-form" disabled={processing || !name}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Saving
+                               {t("Saving")}
                             </>
                         ) : (
-                            "Save branch"
+                            t("Save branch")
                         )}
                     </FrontButton>
                 </div>

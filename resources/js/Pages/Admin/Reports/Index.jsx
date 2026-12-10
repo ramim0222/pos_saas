@@ -11,6 +11,7 @@ import CashierPerformanceReport from "@/Components/Admin/CashierPerformanceRepor
 import StockValuationReport from "@/Components/Admin/StockValuationReport";
 import VatReport from "@/Components/Admin/VatReport";
 
+import { t } from "@/lib/i18n";
 export default function Index({ filters, branches, overview, profitLoss, productPerformance, cashierPerformance, vat, stockValuation }) {
     const [tab, setTab] = useState("overview");
     const [activePreset, setActivePreset] = useState("month");
@@ -37,7 +38,7 @@ export default function Index({ filters, branches, overview, profitLoss, product
     };
 
     return (
-        <AdminLayout title="Reports" topbarTitle="Reports" topbarSubtitle="Profit, performance, and inventory analytics">
+        <AdminLayout title={t("Reports")} topbarTitle="Reports" topbarSubtitle="Profit, performance, and inventory analytics">
             <div className="space-y-6">
                 <ReportsPageHeader
                     filters={filters}

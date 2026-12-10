@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Http\Middleware\SetLocale;
 use App\Support\CurrentStore;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
@@ -102,5 +104,11 @@ class User extends Authenticatable implements MustVerifyEmail
             'invited_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    /** Notifications (mail and bell) are written in this person's language. */
+    public function preferredLocale(): string
+    {
+        return in_array($this->locale, SetLocale::SUPPORTED, true) ? $this->locale : 'en';
     }
 }

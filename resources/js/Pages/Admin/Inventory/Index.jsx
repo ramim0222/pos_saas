@@ -15,6 +15,7 @@ import BatchExpiryTable from "@/Components/Admin/BatchExpiryTable";
 import Pagination from "@/Components/Admin/Pagination";
 import useCan from "@/lib/useCan";
 
+import { plural, t } from "@/lib/i18n";
 const STATUSES = [
     { value: "", label: "All stock" },
     { value: "low", label: "Low stock" },
@@ -33,10 +34,10 @@ function TransferRequestList({ requests }) {
         <section className="rounded-2xl border border-front-line bg-front-surface p-6">
             <div className="mb-4 flex items-center gap-2">
                 <Inbox size={16} className="text-front-accent" />
-                <h2 className="font-display text-lg font-medium text-front-ink">Transfer requests</h2>
+                <h2 className="font-display text-lg font-medium text-front-ink">{t("Transfer requests")}</h2>
             </div>
             {requests.length === 0 ? (
-                <p className="py-6 text-center text-sm text-front-muted">No transfer requests yet.</p>
+                <p className="py-6 text-center text-sm text-front-muted">{t("No transfer requests yet.")}</p>
             ) : (
                 <ul className="divide-y divide-front-line">
                     {requests.map((r) => (
@@ -50,7 +51,7 @@ function TransferRequestList({ requests }) {
                                 </p>
                             </div>
                             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${REQUEST_STATUS[r.status] ?? ""}`}>
-                                {r.status}
+                                {t(r.status)}
                             </span>
                         </li>
                     ))}
@@ -65,10 +66,10 @@ function RecentCounts({ counts }) {
         <section className="rounded-2xl border border-front-line bg-front-surface p-6">
             <div className="mb-4 flex items-center gap-2">
                 <ClipboardCheck size={16} className="text-front-accent" />
-                <h2 className="font-display text-lg font-medium text-front-ink">Recent stock counts</h2>
+                <h2 className="font-display text-lg font-medium text-front-ink">{t("Recent stock counts")}</h2>
             </div>
             {counts.length === 0 ? (
-                <p className="py-6 text-center text-sm text-front-muted">No stock counts yet.</p>
+                <p className="py-6 text-center text-sm text-front-muted">{t("No stock counts yet.")}</p>
             ) : (
                 <ul className="divide-y divide-front-line">
                     {counts.map((c) => (
@@ -80,7 +81,7 @@ function RecentCounts({ counts }) {
                                 </p>
                             </div>
                             <p className="shrink-0 text-xs text-front-muted">
-                                {c.lines} counted · <span className={c.changed ? "text-front-accent" : ""}>{c.changed} changed</span>
+                               {t("{lines} counted", { lines: c.lines })} · <span className={c.changed ? "text-front-accent" : ""}>{t("{changed} changed", { changed: c.changed })}</span>
                             </p>
                         </li>
                     ))}
@@ -148,7 +149,7 @@ export default function Index({
     const canRequest = canManage && allBranches.length > 1;
 
     return (
-        <AdminLayout title="Inventory" topbarTitle="Inventory" topbarSubtitle="Stock across your branches">
+        <AdminLayout title={t("Inventory")} topbarTitle="Inventory" topbarSubtitle="Stock across your branches">
             <div className="space-y-6">
                 <InventoryPageHeader
                     branches={branches}
@@ -161,18 +162,22 @@ export default function Index({
                 />
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <StatCard label="Total SKUs" value={summary.total_skus} format="number" />
-                    <StatCard label="Stock value (at cost)" value={summary.total_stock_value} format="currency" />
-                    <StatCard label="Low stock" value={summary.low_stock} format="number" />
-                    <StatCard label="Out of stock" value={summary.out_of_stock} format="number" />
+                    <StatCard label={t("Total SKUs")} value={summary.total_skus} format="number" />
+                    <StatCard label={t("Stock value (at cost)")} value={summary.total_stock_value} format="currency" />
+                    <StatCard label={t("Low stock")} value={summary.low_stock} format="number" />
+                    <StatCard label={t("Out of stock")} value={summary.out_of_stock} format="number" />
                 </div>
 
                 {summary.uncosted_items > 0 && (
                     <p className="flex items-start gap-2 rounded-xl border border-front-line bg-front-surface px-4 py-3 text-sm text-front-muted">
                         <Info size={15} className="mt-0.5 shrink-0 text-front-accent" />
-                        {summary.uncosted_items} product{summary.uncosted_items === 1 ? " has" : "s have"} stock but no cost price, so
-                        {summary.uncosted_items === 1 ? " it isn't" : " they aren't"} counted in the stock value. Add a cost price on the
-                        product, or receive it through a purchase order.
+                        <span>
+                            {plural(
+                                summary.uncosted_items,
+                                "{count} product has stock but no cost price, so it isn't counted in the stock value. Add a cost price on the product, or receive it through a purchase order.",
+                                "{count} products have stock but no cost price, so they aren't counted in the stock value. Add a cost price on the product, or receive it through a purchase order.",
+                            )}
+                        </span>
                     </p>
                 )}
 
@@ -183,20 +188,20 @@ export default function Index({
                             type="search"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search name, SKU or barcode"
-                            aria-label="Search stock"
+                            placeholder={t("Search name, SKU or barcode")}
+                            aria-label={t("Search stock")}
                             className="w-full rounded-full border border-front-line bg-front-surface py-2 pr-4 pl-9 text-sm text-front-ink outline-none focus:border-front-accent"
                         />
                     </div>
                     <select
                         value={status}
                         onChange={(e) => load({ status: e.target.value })}
-                        aria-label="Filter by stock status"
+                        aria-label={t("Filter by stock status")}
                         className="rounded-full border border-front-line bg-front-surface px-4 py-2 text-sm text-front-ink outline-none focus:border-front-accent"
                     >
                         {STATUSES.map((s) => (
                             <option key={s.value} value={s.value}>
-                                {s.label}
+                                {t(s.label)}
                             </option>
                         ))}
                     </select>

@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Bell, Building2, Coins, Database, Receipt, Sparkles, Store } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 const SECTIONS = [
     { value: "profile", label: "Store Profile", icon: Store },
     { value: "receipt", label: "Receipt", icon: Receipt },
@@ -31,7 +32,7 @@ export default function SettingsTabs({ active, onChange, children }) {
     return (
         <div className="flex flex-col gap-6 lg:flex-row">
             <nav
-                aria-label="Settings sections"
+                aria-label={t("Settings sections")}
                 className="flex shrink-0 gap-1 overflow-x-auto pb-1 lg:w-56 lg:flex-col lg:overflow-visible lg:pb-0"
             >
                 {SECTIONS.map((section) => {
@@ -48,7 +49,7 @@ export default function SettingsTabs({ active, onChange, children }) {
                             }`}
                         >
                             <Icon size={15} />
-                            {section.label}
+                            {t(section.label)}
                         </button>
                     );
                 })}

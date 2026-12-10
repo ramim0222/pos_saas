@@ -6,6 +6,7 @@ import { Boxes, MapPin, Pencil, Phone, Power, TrendingUp, UserCog, Users } from 
 import StatusBadge from "@/Components/Admin/StatusBadge";
 import { money } from "@/lib/locale";
 
+import { plural, t } from "@/lib/i18n";
 export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
     const cardRef = useRef(null);
 
@@ -61,11 +62,11 @@ export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
                 )}
                 <p className="flex items-center gap-1.5">
                     <UserCog size={12} />
-                    {branch.manager?.name ?? "No manager assigned"}
+                    {branch.manager?.name ?? t("No manager assigned")}
                 </p>
                 <p className="flex items-center gap-1.5">
                     <Users size={12} />
-                    {branch.staff_count} staff member{branch.staff_count === 1 ? "" : "s"}
+                    {plural(branch.staff_count, "{count} staff member", "{count} staff members")}
                 </p>
             </div>
 
@@ -73,7 +74,7 @@ export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
                 <div>
                     <p className="flex items-center gap-1 text-[11px] text-front-muted uppercase">
                         <TrendingUp size={11} />
-                        Today's sales
+                       {t("Today's sales")}
                     </p>
                     <p className="mt-1 font-display text-base font-semibold tabular-figures text-front-ink">
                         {money(branch.today_sales)}
@@ -82,7 +83,7 @@ export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
                 <div>
                     <p className="flex items-center gap-1 text-[11px] text-front-muted uppercase">
                         <Boxes size={11} />
-                        Stock value
+                       {t("Stock value")}
                     </p>
                     <p className="mt-1 font-display text-base font-semibold tabular-figures text-front-ink">
                         {money(branch.stock_value)}
@@ -94,7 +95,7 @@ export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
                 {onEdit && <button
                     type="button"
                     onClick={() => onEdit(branch)}
-                    aria-label={`Edit ${branch.name}`}
+                    aria-label={t("Edit {name}", { name: branch.name })}
                     className="rounded-lg p-1.5 text-front-muted hover:bg-front-bg hover:text-front-ink"
                 >
                     <Pencil size={14} />
@@ -102,7 +103,7 @@ export default function BranchCard({ branch, onView, onEdit, onToggleActive }) {
                 {onToggleActive && <button
                     type="button"
                     onClick={() => onToggleActive(branch)}
-                    aria-label={branch.is_active ? `Deactivate ${branch.name}` : `Reactivate ${branch.name}`}
+                    aria-label={branch.is_active ? t("Deactivate {name}", { name: branch.name }) : t("Reactivate {name}", { name: branch.name })}
                     className={`rounded-lg p-1.5 text-front-muted ${branch.is_active ? "hover:bg-front-accent/10 hover:text-front-accent" : "hover:bg-front-green/10 hover:text-front-green"}`}
                 >
                     <Power size={14} />

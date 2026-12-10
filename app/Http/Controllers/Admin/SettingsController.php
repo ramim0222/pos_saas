@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Illuminate\Support\Str;
-use App\Support\StoreExport;
 use App\Http\Controllers\Controller;
 use App\Models\StoreSetting;
 use App\Models\Subscription;
 use App\Support\Activity;
 use App\Support\CurrentStore;
 use App\Support\Local;
+use App\Support\StoreExport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SettingsController extends Controller
 {
@@ -84,6 +84,7 @@ class SettingsController extends Controller
             'receipt_header' => ['nullable', 'string', 'max:255'],
             'receipt_footer' => ['nullable', 'string', 'max:1000'],
             'receipt_paper' => ['nullable', 'in:58,80'],
+            'receipt_locale' => ['sometimes', 'in:en,bn'],
         ]);
 
         $this->currentSettings($request)->update($validated);
@@ -122,7 +123,7 @@ class SettingsController extends Controller
 
         Activity::log('settings.update', 'Updated loyalty settings');
 
-        return back()->with('status', 'Loyalty settings saved.');
+        return back()->with('status', __('Loyalty settings saved.'));
     }
 
     public function updateLocalization(Request $request): RedirectResponse
@@ -219,6 +220,7 @@ class SettingsController extends Controller
             'receipt_header' => $s->receipt_header,
             'receipt_footer' => $s->receipt_footer,
             'receipt_paper' => $s->receipt_paper ?: '80',
+            'receipt_locale' => $s->receipt_locale ?: 'en',
             'loyalty_enabled' => (bool) ($s->loyalty_enabled ?? true),
             'loyalty_spend_per_point' => (float) ($s->loyalty_spend_per_point ?? 100),
             'loyalty_point_value' => (float) ($s->loyalty_point_value ?? 1),

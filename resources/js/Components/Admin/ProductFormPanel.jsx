@@ -14,6 +14,7 @@ import VariantBuilder, { emptyVariant } from "@/Components/Admin/VariantBuilder"
 import ImageUploader from "@/Components/Admin/ImageUploader";
 import { currencySymbol } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 function generateBarcode() {
     const digits = Array.from({ length: 12 }, () => Math.floor(Math.random() * 10));
     const sum = digits.reduce((acc, d, i) => acc + (i % 2 === 0 ? d : d * 3), 0);
@@ -183,12 +184,12 @@ export default function ProductFormPanel({ open, product, categories, brands = [
             >
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
                     <h2 className="font-display text-xl font-medium text-front-ink">
-                        {product ? "Edit product" : "Add product"}
+                        {product ? t("Edit product") : t("Add product")}
                     </h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -238,7 +239,7 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                                     className="flex shrink-0 items-center gap-1.5 rounded-full border border-front-line px-3 text-xs font-medium text-front-muted hover:border-front-accent hover:text-front-accent"
                                 >
                                     <RotateCw size={12} />
-                                    Generate
+                                   {t("Generate")}
                                 </button>
                             </div>
                             <InputError message={errors.barcode} className="mt-2 !text-red-400" />
@@ -251,7 +252,7 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                                 onChange={(e) => setField("category_id", e.target.value)}
                                 className="mt-2"
                             >
-                                <option value="">No category</option>
+                                <option value="">{t("No category")}</option>
                                 {categories.map((c) => (
                                     <option key={c.id} value={c.id}>
                                         {c.name}
@@ -266,7 +267,7 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                                 value={fields.brand}
                                 onChange={(e) => setField("brand", e.target.value)}
                                 list="brand-options"
-                                placeholder="Pick or type a new one"
+                                placeholder={t("Pick or type a new one")}
                                 className="mt-2"
                             />
                             <datalist id="brand-options">
@@ -300,9 +301,9 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                                 onChange={(e) => setField("tax_class", e.target.value)}
                                 className="mt-2"
                             >
-                                {["standard", "reduced", "zero"].map((t) => (
-                                    <option key={t} value={t}>
-                                        {t}
+                                {["standard", "reduced", "zero"].map((rate) => (
+                                    <option key={rate} value={rate}>
+                                        {t(rate)}
                                     </option>
                                 ))}
                             </FrontSelect>
@@ -329,10 +330,10 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                                 min="0"
                                 value={fields.cost_price}
                                 onChange={(e) => setField("cost_price", e.target.value)}
-                                placeholder="Unknown"
+                                placeholder={t("Unknown")}
                                 className="mt-2"
                             />
-                            <p className="mt-1.5 text-xs text-front-muted">Average cost. Receiving purchase orders updates it.</p>
+                            <p className="mt-1.5 text-xs text-front-muted">{t("Average cost. Receiving purchase orders updates it.")}</p>
                             <InputError message={errors.cost_price} className="mt-2 !text-red-400" />
                         </div>
 
@@ -343,8 +344,8 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                                 onChange={(e) => setField("status", e.target.value)}
                                 className="mt-2"
                             >
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
+                                <option value="active">{t("Active")}</option>
+                                <option value="inactive">{t("Inactive")}</option>
                             </FrontSelect>
                         </div>
 
@@ -372,15 +373,15 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                     {variants.length === 0 && (
                         <div>
                             <p className="mb-1 text-xs font-medium tracking-wide text-front-muted uppercase">
-                                {product ? "Stock by branch" : "Opening stock by branch"}
+                                {product ? t("Stock by branch") : t("Opening stock by branch")}
                             </p>
                             <p className="mb-3 text-xs text-front-muted">
                                 {product
-                                    ? "Stock changes go through Inventory so every change is recorded."
-                                    : "Recorded as opening stock. Later changes go through Inventory."}
+                                    ? t("Stock changes go through Inventory so every change is recorded.")
+                                    : t("Recorded as opening stock. Later changes go through Inventory.")}
                             </p>
                             {branches.length === 0 ? (
-                                <p className="text-xs text-front-muted">Add a branch first to record stock.</p>
+                                <p className="text-xs text-front-muted">{t("Add a branch first to record stock.")}</p>
                             ) : (
                                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                     {branches.map((branch) => (
@@ -445,18 +446,18 @@ export default function ProductFormPanel({ open, product, categories, brands = [
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <FrontButton type="submit" form="product-form" disabled={processing}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Saving
+                               {t("Saving")}
                             </>
                         ) : product ? (
-                            "Save changes"
+                            t("Save changes")
                         ) : (
-                            "Add product"
+                            t("Add product")
                         )}
                     </FrontButton>
                 </div>

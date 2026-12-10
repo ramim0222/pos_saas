@@ -110,10 +110,10 @@ class CatalogController extends Controller
             $column = $type === 'brands' ? 'brand' : 'unit_type';
             $inUse = Product::withTrashed()->where($column, $model->name)->count();
             if ($inUse > 0) {
-                throw ValidationException::withMessages(['name' => "{$inUse} product(s) use \"{$model->name}\". Change them first, or rename this ".self::LABELS[$type].' instead.']);
+                throw ValidationException::withMessages(['name' => __(':count product(s) use ":name". Change them first, or rename this :kind instead.', ['count' => $inUse, 'name' => $model->name, 'kind' => __(self::LABELS[$type])])]);
             }
             if ($type === 'units' && Unit::count() <= 1) {
-                throw ValidationException::withMessages(['name' => 'Keep at least one unit: every product needs one.']);
+                throw ValidationException::withMessages(['name' => __('Keep at least one unit: every product needs one.')]);
             }
             $model->delete();
         }
@@ -152,7 +152,7 @@ class CatalogController extends Controller
     {
         while ($parentId) {
             if ($parentId === $category->id) {
-                throw ValidationException::withMessages(['parent_id' => 'A category can\'t be placed inside itself or one of its sub-categories.']);
+                throw ValidationException::withMessages(['parent_id' => __('A category can\'t be placed inside itself or one of its sub-categories.')]);
             }
             $parentId = ProductCategory::whereKey($parentId)->value('parent_id');
         }

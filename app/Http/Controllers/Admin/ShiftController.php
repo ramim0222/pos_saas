@@ -84,7 +84,7 @@ class ShiftController extends Controller
         ShiftService::close($shift, (float) $validated['counted_cash'], $validated['notes'] ?? null, $request->user());
         Activity::log('shift.close', "Closed shift #{$shift->id} for {$shift->user?->name}");
 
-        return back()->with('status', 'Shift closed.');
+        return back()->with('status', __('Shift closed.'));
     }
 
     private function authorizeShift(Request $request, Shift $shift): void

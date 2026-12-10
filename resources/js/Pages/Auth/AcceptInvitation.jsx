@@ -7,6 +7,7 @@ import FrontTextInput from "@/Components/Front/FrontTextInput";
 import { FrontButton } from "@/Components/Front/Button";
 import AuthLayout from "@/Layouts/AuthLayout";
 
+import { t } from "@/lib/i18n";
 const labelClass = "!text-xs !font-medium !tracking-wide !text-front-muted uppercase";
 
 export default function AcceptInvitation({ name, email, storeName, action }) {
@@ -24,17 +25,17 @@ export default function AcceptInvitation({ name, email, storeName, action }) {
     return (
         <AuthLayout
             panelEyebrow="Dokan"
-            panelTitle="Your team is waiting."
-            panelIntro="Set a password to start working with your store on Dokan."
+            panelTitle={t("Your team is waiting.")}
+            panelIntro={t("Set a password to start working with your store on Dokan.")}
         >
-            <Head title="Accept invitation" />
+            <Head title={t("Accept invitation")} />
 
             <div data-auth-item>
                 <h1 className="font-display text-3xl font-semibold tracking-tight text-front-ink">
-                    Join {storeName ?? "your store"}
+                    {storeName ? t("Join {store}", { store: storeName }) : t("Join your store")}
                 </h1>
                 <p className="mt-2 text-sm text-front-muted">
-                    Hi {name}, choose a password for <span className="text-front-ink">{email}</span>.
+                    {t("Hi {name}, choose a password for", { name })} <span className="text-front-ink">{email}</span>.
                 </p>
             </div>
 
@@ -72,10 +73,10 @@ export default function AcceptInvitation({ name, email, storeName, action }) {
                     {processing ? (
                         <>
                             <Loader2 size={15} className="animate-spin" />
-                            Joining
+                           {t("Joining")}
                         </>
                     ) : (
-                        "Accept and sign in"
+                        t("Accept and sign in")
                     )}
                 </FrontButton>
             </form>

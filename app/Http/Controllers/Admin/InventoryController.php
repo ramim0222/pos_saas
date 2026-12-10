@@ -13,13 +13,15 @@ use App\Models\TransferRequest;
 use App\Services\StockService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
-use App\Support\StoreRule;
 use App\Support\CurrentStore;
 use App\Support\Local;
 use App\Support\Paging;
+use App\Support\StoreRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -79,7 +81,7 @@ class InventoryController extends Controller
                 'reorder_point' => $product->reorder_point,
                 'stock' => (int) $product->stock,
                 'status' => $product->stock_status,
-                'updated_at' => ($lastAt ? \Illuminate\Support\Carbon::parse($lastAt) : $product->updated_at)->diffForHumans(),
+                'updated_at' => ($lastAt ? Carbon::parse($lastAt) : $product->updated_at)->diffForHumans(),
                 'cost_price' => $product->cost_price !== null ? (float) $product->cost_price : null,
                 'branch_label' => $branchLabel,
             ];
@@ -182,7 +184,7 @@ class InventoryController extends Controller
     }
 
     /** Stock rows at the branches the user may see (all, or the one picked). */
-    private function stockInView(string|int $branchId): \Illuminate\Database\Query\Builder
+    private function stockInView(string|int $branchId): Builder
     {
         return DB::table('stock_levels as sl')
             ->where('sl.store_id', CurrentStore::id())
@@ -317,7 +319,7 @@ class InventoryController extends Controller
         $product = Product::find($validated['product_id']);
         Activity::log('transfer.request', "Requested {$validated['quantity']} × {$product?->name} (request #{$transfer->id})");
 
-        return back()->with('status', 'Transfer request sent.');
+        return back()->with('status', __('Transfer request sent.'));
     }
 
     /** Record a stock count: counted quantities replace the books, differences are logged. */
@@ -339,7 +341,7 @@ class InventoryController extends Controller
             StockService::requireMatchingVariant((int) $line['product_id'], $line['variant_id'] ?? null, "lines.{$i}.variant_id");
         }
         if ($lines->map(fn ($l) => $l['product_id'].':'.($l['variant_id'] ?? 0))->duplicates()->isNotEmpty()) {
-            throw ValidationException::withMessages(['lines' => 'Each product can only be counted once per count.']);
+            throw ValidationException::withMessages(['lines' => __('Each product can only be counted once per count.')]);
         }
 
         $count = StockService::count((int) $validated['branch_id'], $validated['lines'], $validated['notes'] ?? null);
@@ -348,6 +350,6 @@ class InventoryController extends Controller
         $branch = Branch::find($validated['branch_id']);
         Activity::log('inventory.count', "Recorded stock count #{$count->id} at {$branch?->name}: {$lines->count()} line(s), {$changed} changed");
 
-        return back()->with('status', "Stock count saved. {$changed} of {$lines->count()} line(s) changed.");
+        return back()->with('status', __('Stock count saved. :changed of :total line(s) changed.', ['changed' => $changed, 'total' => $lines->count()]));
     }
 }

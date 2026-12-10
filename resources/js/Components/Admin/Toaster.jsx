@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { router, usePage } from "@inertiajs/react";
 import { CheckCircle2, X, XCircle } from "lucide-react";
 
+import { t } from "@/lib/i18n";
+
 /*
  * Shared success/error toasts for the store admin.
  *
@@ -43,17 +45,17 @@ export function toast(message, type = "success") {
 }
 
 function dismiss(id) {
-    toasts = toasts.filter((t) => t.id !== id);
+    toasts = toasts.filter((item) => item.id !== id);
     emit();
 }
 
 export function humanizeStatus(status) {
     if (typeof status !== "string" || status.trim() === "") return null;
-    if (MESSAGES[status]) return MESSAGES[status];
+    if (MESSAGES[status]) return t(MESSAGES[status]);
     // Already a sentence (contains spaces or punctuation) — show as is.
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(status)) return status;
     const words = status.replace(/-/g, " ");
-    return words.charAt(0).toUpperCase() + words.slice(1);
+    return t(words.charAt(0).toUpperCase() + words.slice(1));
 }
 
 function listen() {
@@ -115,7 +117,7 @@ export default function Toaster() {
                             type="button"
                             onClick={() => dismiss(item.id)}
                             className="shrink-0 text-front-muted hover:text-front-ink"
-                            aria-label="Dismiss"
+                            aria-label={t("Dismiss")}
                         >
                             <X size={16} />
                         </button>

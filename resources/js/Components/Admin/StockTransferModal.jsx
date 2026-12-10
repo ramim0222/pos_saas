@@ -11,6 +11,7 @@ import { FrontButton } from "@/Components/Front/Button";
 import ProductSearchSelect from "@/Components/Admin/ProductSearchSelect";
 import { useProduct } from "@/lib/inventoryProducts";
 
+import { t } from "@/lib/i18n";
 let lineIdCounter = 0;
 function emptyLine() {
     lineIdCounter += 1;
@@ -99,11 +100,11 @@ export default function StockTransferModal({ open, onClose, branches, presetProd
             <div data-backdrop className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
             <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-lg flex-col bg-front-bg shadow-2xl">
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
-                    <h2 className="font-display text-xl font-medium text-front-ink">Transfer stock</h2>
+                    <h2 className="font-display text-xl font-medium text-front-ink">{t("Transfer stock")}</h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -134,7 +135,7 @@ export default function StockTransferModal({ open, onClose, branches, presetProd
                         </div>
                     </div>
                     {sameBranch && (
-                        <p className="text-sm text-red-400">Pick two different branches to transfer between.</p>
+                        <p className="text-sm text-red-400">{t("Pick two different branches to transfer between.")}</p>
                     )}
                     {(errors.from_branch_id || errors.to_branch_id) && (
                         <p className="text-sm text-red-400">{errors.from_branch_id || errors.to_branch_id}</p>
@@ -143,7 +144,7 @@ export default function StockTransferModal({ open, onClose, branches, presetProd
                     <div>
                         <div className="mb-3 flex items-center justify-between">
                             <p className="text-xs font-medium tracking-wide text-front-muted uppercase">
-                                Items
+                               {t("Items")}
                             </p>
                             <button
                                 type="button"
@@ -151,7 +152,7 @@ export default function StockTransferModal({ open, onClose, branches, presetProd
                                 className="flex items-center gap-1 text-xs font-medium text-front-accent hover:underline"
                             >
                                 <Plus size={13} />
-                                Add line
+                               {t("Add line")}
                             </button>
                         </div>
 
@@ -168,7 +169,7 @@ export default function StockTransferModal({ open, onClose, branches, presetProd
                                             <ProductSearchSelect
                                                 value={item.product}
                                                 onChange={(p) => updateItem(item.clientId, { product: p, variantId: "" })}
-                                                placeholder="Find product"
+                                                placeholder={t("Find product")}
                                                 className="col-span-3"
                                             />
                                             <FrontSelect
@@ -178,7 +179,7 @@ export default function StockTransferModal({ open, onClose, branches, presetProd
                                                 disabled={!product?.variants?.length}
                                             >
                                                 <option value="">
-                                                    {product?.variants?.length ? "Pick variant" : "No variants"}
+                                                    {product?.variants?.length ? t("Pick variant") : t("No variants")}
                                                 </option>
                                                 {product?.variants?.map((v) => (
                                                     <option key={v.id} value={v.id}>
@@ -192,14 +193,14 @@ export default function StockTransferModal({ open, onClose, branches, presetProd
                                                     min="1"
                                                     value={item.quantity}
                                                     onChange={(e) => updateItem(item.clientId, { quantity: e.target.value })}
-                                                    placeholder="Qty"
+                                                    placeholder={t("Qty")}
                                                     className="w-full rounded-lg border border-front-line bg-front-bg px-2 py-2 text-xs text-front-ink outline-none focus:border-front-accent"
                                                 />
                                                 {items.length > 1 && (
                                                     <button
                                                         type="button"
                                                         onClick={() => removeItem(item.clientId)}
-                                                        aria-label="Remove line"
+                                                        aria-label={t("Remove line")}
                                                         className="shrink-0 rounded-lg p-1.5 text-front-muted hover:bg-red-400/10 hover:text-red-400"
                                                     >
                                                         <X size={13} />
@@ -231,16 +232,16 @@ export default function StockTransferModal({ open, onClose, branches, presetProd
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <FrontButton type="submit" form="transfer-form" disabled={processing || sameBranch}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Transferring
+                               {t("Transferring")}
                             </>
                         ) : (
-                            "Transfer stock"
+                            t("Transfer stock")
                         )}
                     </FrontButton>
                 </div>

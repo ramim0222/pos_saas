@@ -4,6 +4,7 @@ import gsap from "gsap";
 
 import BranchCard from "@/Components/Admin/BranchCard";
 
+import { t } from "@/lib/i18n";
 export default function BranchGrid({ branches, onView, onEdit, onToggleActive }) {
     const rootRef = useRef(null);
 
@@ -21,7 +22,7 @@ export default function BranchGrid({ branches, onView, onEdit, onToggleActive })
     if (branches.length === 0) {
         return (
             <div className="rounded-2xl border border-dashed border-front-line p-12 text-center">
-                <p className="text-sm text-front-muted">No branches yet. Add your first location to get started.</p>
+                <p className="text-sm text-front-muted">{t("No branches yet. Add your first location to get started.")}</p>
             </div>
         );
     }

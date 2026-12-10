@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
+import { t } from "@/lib/i18n";
 const TIERS = [
     { name: "Bronze", min: 0, max: 100, className: "text-amber-600" },
     { name: "Silver", min: 100, max: 300, className: "text-slate-300" },
@@ -10,7 +11,7 @@ const TIERS = [
 ];
 
 function tierFor(points) {
-    return TIERS.find((t) => points < t.max) ?? TIERS[TIERS.length - 1];
+    return TIERS.find((tier) => points < tier.max) ?? TIERS[TIERS.length - 1];
 }
 
 const RADIUS = 42;
@@ -78,12 +79,12 @@ export default function LoyaltyRing({ points }) {
                 />
             </svg>
             <div>
-                <p className="text-xs font-medium tracking-wide text-front-muted uppercase">{tier.name} tier</p>
+                <p className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("{name} tier", { name: tier.name })}</p>
                 <p className="font-display text-2xl font-semibold tabular-figures text-front-ink">
-                    <span ref={numberRef}>0</span> <span className="text-sm font-normal text-front-muted">pts</span>
+                    <span ref={numberRef}>0</span> <span className="text-sm font-normal text-front-muted">{t("pts")}</span>
                 </p>
                 <p className="mt-0.5 text-xs text-front-muted">
-                    {tier.max - points > 0 ? `${tier.max - points} pts to next tier` : "Highest tier reached"}
+                    {tier.max - points > 0 ? `${tier.max - points} pts to next tier` : t("Highest tier reached")}
                 </p>
             </div>
         </div>

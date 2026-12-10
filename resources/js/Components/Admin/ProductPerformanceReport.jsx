@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 function RankedTable({ title, subtitle, rows, icon: Icon, accent }) {
     return (
         <div className="rounded-2xl border border-front-line bg-front-surface p-6">
@@ -18,9 +19,9 @@ function RankedTable({ title, subtitle, rows, icon: Icon, accent }) {
                 <table className="w-full min-w-[420px] border-collapse">
                     <thead>
                         <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                            <th scope="col" className="px-3 py-2.5">Product</th>
-                            <th scope="col" className="px-3 py-2.5">Units sold</th>
-                            <th scope="col" className="px-3 py-2.5">Revenue</th>
+                            <th scope="col" className="px-3 py-2.5">{t("Product")}</th>
+                            <th scope="col" className="px-3 py-2.5">{t("Units sold")}</th>
+                            <th scope="col" className="px-3 py-2.5">{t("Revenue")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -28,7 +29,7 @@ function RankedTable({ title, subtitle, rows, icon: Icon, accent }) {
                             <tr key={row.id} data-perf-row className="border-b border-front-line last:border-b-0">
                                 <td className="px-3 py-2.5">
                                     <p className="text-sm text-front-ink/90">{row.name}</p>
-                                    <p className="text-xs text-front-muted">{row.category ?? "Uncategorized"}</p>
+                                    <p className="text-xs text-front-muted">{row.category ?? t("Uncategorized")}</p>
                                 </td>
                                 <td className="px-3 py-2.5 text-sm tabular-figures text-front-ink/85">{row.quantity_sold}</td>
                                 <td className="px-3 py-2.5 text-sm font-medium tabular-figures text-front-ink/90">
@@ -61,15 +62,15 @@ export default function ProductPerformanceReport({ productPerformance }) {
         <div ref={rootRef} className="space-y-6">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <RankedTable
-                    title="Best sellers"
-                    subtitle="Ranked by units sold"
+                    title={t("Best sellers")}
+                    subtitle={t("Ranked by units sold")}
                     rows={productPerformance.best_sellers}
                     icon={TrendingUp}
                     accent="text-front-green"
                 />
                 <RankedTable
-                    title="Worst sellers"
-                    subtitle="Ranked by units sold, lowest first"
+                    title={t("Worst sellers")}
+                    subtitle={t("Ranked by units sold, lowest first")}
                     rows={productPerformance.worst_sellers}
                     icon={TrendingDown}
                     accent="text-red-400"
@@ -77,19 +78,19 @@ export default function ProductPerformanceReport({ productPerformance }) {
             </div>
 
             <div className="rounded-2xl border border-front-line bg-front-surface p-6">
-                <p className="font-display text-lg font-medium text-front-ink">Stock turnover</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Stock turnover")}</p>
                 <p className="mb-5 text-xs text-front-muted">
-                    Units sold ÷ current stock — higher means faster-moving inventory
+                   {t("Units sold ÷ current stock — higher means faster-moving inventory")}
                 </p>
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[640px] border-collapse">
                         <thead>
                             <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                                <th scope="col" className="px-4 py-3">Product</th>
-                                <th scope="col" className="px-4 py-3">Category</th>
-                                <th scope="col" className="px-4 py-3">Units sold</th>
-                                <th scope="col" className="px-4 py-3">Current stock</th>
-                                <th scope="col" className="px-4 py-3">Turnover rate</th>
+                                <th scope="col" className="px-4 py-3">{t("Product")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Category")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Units sold")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Current stock")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Turnover rate")}</th>
                             </tr>
                         </thead>
                         <tbody>

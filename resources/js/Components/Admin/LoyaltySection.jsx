@@ -8,6 +8,7 @@ import InputLabel from "@/Components/InputLabel";
 import Toggle from "@/Components/Admin/Toggle";
 import SaveButton from "@/Components/Admin/SaveButton";
 
+import { t } from "@/lib/i18n";
 /** How customers earn and spend loyalty points at the till. */
 export default function LoyaltySection({ settings }) {
     const rootRef = useRef(null);
@@ -56,17 +57,17 @@ export default function LoyaltySection({ settings }) {
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-front-accent" />
-                <p className="font-display text-lg font-medium text-front-ink">Loyalty points</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Loyalty points")}</p>
             </div>
-            <p className="mt-1 text-sm text-front-muted">Customers earn points on what they pay and can spend them at the till.</p>
+            <p className="mt-1 text-sm text-front-muted">{t("Customers earn points on what they pay and can spend them at the till.")}</p>
 
             <form id="loyalty-form" onSubmit={submit} noValidate className="mt-6 space-y-5">
                 <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
                     <div>
-                        <p className="text-sm font-medium text-front-ink">Loyalty programme</p>
-                        <p className="text-xs text-front-muted">{enabled ? "Points are earned and can be redeemed" : "No points are earned or redeemed"}</p>
+                        <p className="text-sm font-medium text-front-ink">{t("Loyalty programme")}</p>
+                        <p className="text-xs text-front-muted">{enabled ? t("Points are earned and can be redeemed") : t("No points are earned or redeemed")}</p>
                     </div>
-                    <Toggle checked={enabled} onChange={setEnabled} label="Toggle loyalty points" />
+                    <Toggle checked={enabled} onChange={setEnabled} label={t("Toggle loyalty points")} />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -100,9 +101,7 @@ export default function LoyaltySection({ settings }) {
 
                 {enabled && spend > 0 && value > 0 && (
                     <p className="rounded-lg bg-front-bg px-4 py-3 text-sm text-front-muted">
-                        A customer who pays {symbol} {spend.toLocaleString("en-US")} earns 1 point, worth {symbol} {value.toLocaleString("en-US")} off a later bill: about{" "}
-                        {returnPercent.toLocaleString("en-US", { maximumFractionDigits: 2 })}% back. Points aren't earned on the part paid with points, on account, or with exchange credit,
-                        and a refund takes them back.
+                       {t("A customer who pays {symbol} {value} earns 1 point, worth {symbol2} {value2} off a later bill: about {value3}% back. Points aren't earned on the part paid with points, on account, or with exchange credit, and a refund takes them back.", { symbol: symbol, value: spend.toLocaleString("en-US"), symbol2: symbol, value2: value.toLocaleString("en-US"), value3: returnPercent.toLocaleString("en-US", { maximumFractionDigits: 2 }) })}
                     </p>
                 )}
             </form>

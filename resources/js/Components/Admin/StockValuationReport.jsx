@@ -7,6 +7,7 @@ import { Building2 } from "lucide-react";
 import StatCard from "@/Components/Admin/StatCard";
 import { currencySymbol, money } from "@/lib/locale";
 
+import { plural, t } from "@/lib/i18n";
 const PALETTE = [
     "var(--color-front-accent)",
     "var(--color-front-green)",
@@ -41,20 +42,19 @@ export default function StockValuationReport({ stockValuation }) {
     return (
         <div ref={rootRef} className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <StatCard label="Total inventory value" value={stockValuation.total_value} format="currency" />
-                <StatCard label="Total units in stock" value={stockValuation.total_units} format="number" />
+                <StatCard label={t("Total inventory value")} value={stockValuation.total_value} format="currency" />
+                <StatCard label={t("Total units in stock")} value={stockValuation.total_units} format="number" />
             </div>
 
             {stockValuation.uncosted_units > 0 && (
                 <p className="rounded-xl border border-front-line bg-front-surface px-4 py-3 text-sm text-front-muted">
-                    {stockValuation.uncosted_units.toLocaleString("en-US")} unit{stockValuation.uncosted_units === 1 ? "" : "s"} in stock
-                    have no cost price and aren't included in the value.
+                    {plural(stockValuation.uncosted_units, "{count} unit in stock has no cost price and isn't included in the value.", "{count} units in stock have no cost price and aren't included in the value.", { count: stockValuation.uncosted_units.toLocaleString("en-US") })}
                 </p>
             )}
 
             <div data-stock-card className="rounded-2xl border border-front-line bg-front-surface p-6">
-                <p className="font-display text-lg font-medium text-front-ink">Value by category</p>
-                <p className="mb-5 text-xs text-front-muted">Current stock quantity × average cost</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Value by category")}</p>
+                <p className="mb-5 text-xs text-front-muted">{t("Current stock quantity × average cost")}</p>
                 <div className="h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={stockValuation.by_category} layout="vertical" margin={{ top: 4, right: 24, left: 8, bottom: 0 }}>
@@ -86,15 +86,15 @@ export default function StockValuationReport({ stockValuation }) {
             </div>
 
             <div data-stock-card className="rounded-2xl border border-front-line bg-front-surface p-6">
-                <p className="font-display text-lg font-medium text-front-ink">Value by branch</p>
-                <p className="mb-5 text-xs text-front-muted">Inventory value held at each location</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Value by branch")}</p>
+                <p className="mb-5 text-xs text-front-muted">{t("Inventory value held at each location")}</p>
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[480px] border-collapse">
                         <thead>
                             <tr className="border-b border-front-line text-left text-xs font-medium text-front-muted uppercase">
-                                <th scope="col" className="px-4 py-3">Branch</th>
-                                <th scope="col" className="px-4 py-3">Units</th>
-                                <th scope="col" className="px-4 py-3">Value</th>
+                                <th scope="col" className="px-4 py-3">{t("Branch")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Units")}</th>
+                                <th scope="col" className="px-4 py-3">{t("Value")}</th>
                             </tr>
                         </thead>
                         <tbody>

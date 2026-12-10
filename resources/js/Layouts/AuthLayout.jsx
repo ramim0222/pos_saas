@@ -5,6 +5,7 @@ import gsap from "gsap";
 
 import BrandPanel from "@/Components/Auth/BrandPanel";
 
+import { t } from "@/lib/i18n";
 export default function AuthLayout({
     children,
     panelEyebrow,
@@ -40,7 +41,7 @@ export default function AuthLayout({
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-front-accent text-sm font-bold text-front-accent-ink">
                         D
                     </span>
-                    Dokan
+                   {t("Dokan")}
                 </Link>
 
                 <div className="w-full max-w-sm">{children}</div>

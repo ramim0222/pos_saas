@@ -8,6 +8,7 @@ import InputLabel from "@/Components/InputLabel";
 import { FrontButton } from "@/Components/Front/Button";
 import StatusBadge from "@/Components/Admin/StatusBadge";
 
+import { t } from "@/lib/i18n";
 export default function ManualPaymentSection({ manualSubmissions, manualNumber, amountDue }) {
     const rootRef = useRef(null);
     const [transactionId, setTransactionId] = useState("");
@@ -59,21 +60,20 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
 
     return (
         <div ref={rootRef} id="manual-payment" className="scroll-mt-20 rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
-            <p className="font-display text-lg font-medium text-front-ink">Manual bKash payment</p>
+            <p className="font-display text-lg font-medium text-front-ink">{t("Manual bKash payment")}</p>
             <p className="mt-1 text-sm text-front-muted">
-                Send the renewal amount with bKash Send Money, then submit the transaction ID. We verify payments within one business
-                day, and your subscription is renewed when we do.
+               {t("Send the renewal amount with bKash Send Money, then submit the transaction ID. We verify payments within one business day, and your subscription is renewed when we do.")}
             </p>
 
             {!manualNumber ? (
                 <p className="mt-5 rounded-xl border border-front-line bg-front-bg px-5 py-4 text-sm text-front-muted">
-                    Manual payments aren't set up yet. Contact support to pay this way.
+                   {t("Manual payments aren't set up yet. Contact support to pay this way.")}
                 </p>
             ) : (
             <>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-front-line bg-front-bg px-5 py-4">
                 <div>
-                    <p className="text-xs text-front-muted uppercase">Send payment to (bKash — Send Money)</p>
+                    <p className="text-xs text-front-muted uppercase">{t("Send payment to (bKash — Send Money)")}</p>
                     <p className="mt-1 font-display text-xl font-semibold tabular-figures text-front-ink">{manualNumber}</p>
                 </div>
                 <button
@@ -82,7 +82,7 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
                     className="flex items-center gap-1.5 rounded-full border border-front-line px-3.5 py-2 text-xs font-medium text-front-ink hover:border-front-accent"
                 >
                     <Copy size={13} />
-                    {copied ? "Copied" : "Copy number"}
+                    {copied ? t("Copied") : t("Copy number")}
                 </button>
             </div>
 
@@ -92,7 +92,7 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
                     <input
                         value={transactionId}
                         onChange={(e) => setTransactionId(e.target.value)}
-                        placeholder="e.g. BK7X9K2M4P"
+                        placeholder={t("e.g. BK7X9K2M4P")}
                         className={fieldClass}
                         required
                     />
@@ -117,7 +117,7 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
                     <InputLabel value="Screenshot (optional)" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                     <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-front-line px-3 py-2.5 text-sm text-front-muted hover:border-front-accent">
                         <Paperclip size={14} />
-                        {screenshot ? screenshot.name : "Attach a screenshot of the payment confirmation"}
+                        {screenshot ? screenshot.name : t("Attach a screenshot of the payment confirmation")}
                         <input
                             type="file"
                             accept="image/*"
@@ -131,7 +131,7 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
                                     e.preventDefault();
                                     setScreenshot(null);
                                 }}
-                                aria-label="Remove attachment"
+                                aria-label={t("Remove attachment")}
                                 className="ml-auto rounded-full p-1 hover:bg-front-bg"
                             >
                                 <X size={13} />
@@ -156,10 +156,10 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Submitting
+                               {t("Submitting")}
                             </>
                         ) : (
-                            "Submit for verification"
+                            t("Submit for verification")
                         )}
                     </FrontButton>
                 </div>
@@ -169,7 +169,7 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
 
             {manualSubmissions.length > 0 && (
                 <div className="mt-6 border-t border-front-line pt-5">
-                    <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">Submitted for review</p>
+                    <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">{t("Submitted for review")}</p>
                     <div className="space-y-2">
                         {manualSubmissions.map((sub) => (
                             <div key={sub.id} className="flex items-center justify-between gap-3 rounded-lg border border-front-line px-3.5 py-2.5">
@@ -178,7 +178,7 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
                                         {sub.transaction_id} · ৳ {sub.amount.toLocaleString("en-US")}
                                     </p>
                                     <p className="text-xs text-front-muted">
-                                        Submitted {sub.submitted_at}
+                                       {t("Submitted")} {sub.submitted_at}
                                         {sub.has_screenshot && (
                                             <>
                                                 {" · "}
@@ -188,13 +188,13 @@ export default function ManualPaymentSection({ manualSubmissions, manualNumber, 
                                                     rel="noreferrer"
                                                     className="underline hover:text-front-ink"
                                                 >
-                                                    View screenshot
+                                                   {t("View screenshot")}
                                                 </a>
                                             </>
                                         )}
                                     </p>
                                     {sub.status === "rejected" && sub.review_note && (
-                                        <p className="mt-0.5 text-xs text-red-400">Not accepted: {sub.review_note}</p>
+                                        <p className="mt-0.5 text-xs text-red-400">{t("Not accepted: {review_note}", { review_note: sub.review_note })}</p>
                                     )}
                                 </div>
                                 <StatusBadge status={sub.status} />

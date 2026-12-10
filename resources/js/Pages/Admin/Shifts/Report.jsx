@@ -6,6 +6,7 @@ import Toaster from "@/Components/Admin/Toaster";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
 import useCan from "@/lib/useCan";
 
+import { t } from "@/lib/i18n";
 /**
  * The shift (Z) report: what the till took by method, what went back, the
  * cash movements, and how the counted drawer compares with what should be in it.
@@ -18,17 +19,17 @@ export default function ShiftReport({ shift, store, canClose }) {
 
     return (
         <div className="min-h-screen bg-front-bg px-4 py-8 font-sans text-front-ink print:bg-white print:p-0 print:text-black">
-            <Head title={`Shift #${shift.id}`} />
+            <Head title={t("Shift #{id}", { id: shift.id })} />
 
             <div className="mx-auto mb-4 flex max-w-2xl flex-wrap items-center gap-2 print:hidden">
                 {can("pos.use") && (
                     <Link href={route("admin.pos.index")} className="flex items-center gap-1.5 rounded-full border border-front-line px-4 py-2 text-sm hover:border-front-accent">
-                        <ArrowLeft size={14} /> Till
+                        <ArrowLeft size={14} /> {t("Till")}
                     </Link>
                 )}
                 {can("shifts.view") && (
                     <Link href={route("admin.shifts.index")} className="rounded-full border border-front-line px-4 py-2 text-sm hover:border-front-accent">
-                        All shifts
+                       {t("All shifts")}
                     </Link>
                 )}
                 <button
@@ -36,7 +37,7 @@ export default function ShiftReport({ shift, store, canClose }) {
                     onClick={() => window.print()}
                     className="ml-auto flex items-center gap-1.5 rounded-full bg-front-accent px-4 py-2 text-sm font-semibold text-front-accent-ink"
                 >
-                    <Printer size={14} /> Print
+                    <Printer size={14} /> {t("Print")}
                 </button>
             </div>
 
@@ -44,34 +45,34 @@ export default function ShiftReport({ shift, store, canClose }) {
                 <header className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <p className="text-xs tracking-wide text-front-muted uppercase print:text-black">{store.name}</p>
-                        <h1 className="font-display text-2xl font-medium">Shift #{shift.id} report</h1>
+                        <h1 className="font-display text-2xl font-medium">{t("Shift #{id} report", { id: shift.id })}</h1>
                         <p className="text-sm text-front-muted print:text-black">
                             {shift.user} · {shift.branch}
                         </p>
                     </div>
                     <div className="text-right text-sm text-front-muted print:text-black">
-                        <p>Opened {shift.opened_at}</p>
-                        <p>{open ? "Still open" : `Closed ${shift.closed_at}${shift.closed_by && shift.closed_by !== shift.user ? ` by ${shift.closed_by}` : ""}`}</p>
+                        <p>{t("Opened {opened_at}", { opened_at: shift.opened_at })}</p>
+                        <p>{open ? t("Still open") : `Closed ${shift.closed_at}${shift.closed_by && shift.closed_by !== shift.user ? ` by ${shift.closed_by}` : ""}`}</p>
                     </div>
                 </header>
 
                 <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Stat label="Sales" value={s.sales_count} />
-                    <Stat label="Sold" value={money(s.sales_total)} />
-                    <Stat label="Refunds" value={`${s.refunds_count} · ${money(s.refunds_total)}`} />
-                    <Stat label="Voided" value={s.voided_count} />
+                    <Stat label={t("Sales")} value={s.sales_count} />
+                    <Stat label={t("Sold")} value={money(s.sales_total)} />
+                    <Stat label={t("Refunds")} value={`${s.refunds_count} · ${money(s.refunds_total)}`} />
+                    <Stat label={t("Voided")} value={s.voided_count} />
                 </section>
 
                 <section>
-                    <h2 className="mb-2 text-sm font-medium">By payment method</h2>
+                    <h2 className="mb-2 text-sm font-medium">{t("By payment method")}</h2>
                     <table className="w-full text-sm">
                         <thead className="text-xs text-front-muted uppercase print:text-black">
                             <tr className="border-b border-front-line">
-                                <th className="py-1.5 text-left font-medium">Method</th>
-                                <th className="py-1.5 text-right font-medium">Taken</th>
-                                <th className="py-1.5 text-right font-medium">Paid back</th>
-                                <th className="py-1.5 text-right font-medium">Dues collected</th>
-                                <th className="py-1.5 text-right font-medium">Net</th>
+                                <th className="py-1.5 text-left font-medium">{t("Method")}</th>
+                                <th className="py-1.5 text-right font-medium">{t("Taken")}</th>
+                                <th className="py-1.5 text-right font-medium">{t("Paid back")}</th>
+                                <th className="py-1.5 text-right font-medium">{t("Dues collected")}</th>
+                                <th className="py-1.5 text-right font-medium">{t("Net")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -87,7 +88,7 @@ export default function ShiftReport({ shift, store, canClose }) {
                             {s.methods.length === 0 && (
                                 <tr>
                                     <td colSpan={5} className="py-4 text-center text-front-muted">
-                                        No payments this shift.
+                                       {t("No payments this shift.")}
                                     </td>
                                 </tr>
                             )}
@@ -97,7 +98,7 @@ export default function ShiftReport({ shift, store, canClose }) {
 
                 {shift.movements.length > 0 && (
                     <section>
-                        <h2 className="mb-2 text-sm font-medium">Cash in and out</h2>
+                        <h2 className="mb-2 text-sm font-medium">{t("Cash in and out")}</h2>
                         <ul className="divide-y divide-front-line/60 text-sm">
                             {shift.movements.map((m, i) => (
                                 <li key={i} className="flex justify-between gap-4 py-1.5">
@@ -112,23 +113,23 @@ export default function ShiftReport({ shift, store, canClose }) {
                 )}
 
                 <section className="space-y-1 rounded-xl border border-front-line p-4 text-sm">
-                    <Line label="Opening float" value={money(s.opening_float)} />
-                    <Line label="Cash sales, less cash refunds and change" value={money(cashNet(s))} />
-                    <Line label="Cash put in" value={money(s.cash_in)} />
-                    <Line label="Cash taken out" value={money(-s.cash_out)} />
-                    <Line label="Expected in drawer" value={money(s.expected_cash)} strong />
+                    <Line label={t("Opening float")} value={money(s.opening_float)} />
+                    <Line label={t("Cash sales, less cash refunds and change")} value={money(cashNet(s))} />
+                    <Line label={t("Cash put in")} value={money(s.cash_in)} />
+                    <Line label={t("Cash taken out")} value={money(-s.cash_out)} />
+                    <Line label={t("Expected in drawer")} value={money(s.expected_cash)} strong />
                     {shift.counted_cash !== null && (
                         <>
-                            <Line label="Counted" value={money(shift.counted_cash)} strong />
+                            <Line label={t("Counted")} value={money(shift.counted_cash)} strong />
                             <div className="flex justify-between pt-1">
-                                <span>Difference</span>
+                                <span>{t("Difference")}</span>
                                 <span className={`font-medium ${shift.difference === 0 ? "text-front-green" : shift.difference > 0 ? "text-front-accent" : "text-red-400"} print:text-black`}>
-                                    {shift.difference === 0 ? "Balanced" : shift.difference > 0 ? `${money(shift.difference)} over` : `${money(-shift.difference)} short`}
+                                    {shift.difference === 0 ? t("Balanced") : shift.difference > 0 ? t("{value} over", { value: money(shift.difference) }) : t("{value} short", { value: money(-shift.difference) })}
                                 </span>
                             </div>
                         </>
                     )}
-                    {shift.notes && <p className="pt-2 text-front-muted print:text-black">Notes: {shift.notes}</p>}
+                    {shift.notes && <p className="pt-2 text-front-muted print:text-black">{t("Notes: {notes}", { notes: shift.notes })}</p>}
                 </section>
 
                 {canClose && <ManagerClose shift={shift} expected={s.expected_cash} money={money} />}
@@ -158,17 +159,17 @@ function ManagerClose({ shift, expected, money }) {
             className="space-y-3 rounded-xl border border-front-accent/40 p-4 print:hidden"
         >
             <div>
-                <h2 className="text-sm font-medium">Close this shift for {shift.user}</h2>
-                <p className="text-xs text-front-muted">Count the drawer and enter what's there. Expected: {money(expected)}.</p>
+                <h2 className="text-sm font-medium">{t("Close this shift for {user}", { user: shift.user })}</h2>
+                <p className="text-xs text-front-muted">{t("Count the drawer and enter what's there. Expected: {expected}.", { expected: money(expected) })}</p>
             </div>
             {!confirming ? (
                 <button type="button" onClick={() => setConfirming(true)} className="rounded-full border border-front-line px-4 py-2 text-sm hover:border-front-accent">
-                    Close shift…
+                   {t("Close shift…")}
                 </button>
             ) : (
                 <div className="flex flex-wrap items-end gap-3">
                     <label className="text-xs text-front-muted">
-                        Counted cash
+                       {t("Counted cash")}
                         <input
                             type="number"
                             min="0"
@@ -179,7 +180,7 @@ function ManagerClose({ shift, expected, money }) {
                         />
                     </label>
                     <label className="flex-1 text-xs text-front-muted">
-                        Notes
+                       {t("Notes")}
                         <input
                             value={data.notes}
                             onChange={(e) => setData("notes", e.target.value)}
@@ -191,7 +192,7 @@ function ManagerClose({ shift, expected, money }) {
                         disabled={processing || data.counted_cash === ""}
                         className="rounded-full bg-front-accent px-5 py-2 text-sm font-semibold text-front-accent-ink disabled:opacity-40"
                     >
-                        Close shift
+                       {t("Close shift")}
                     </button>
                 </div>
             )}

@@ -7,6 +7,7 @@ import { AlertTriangle, Loader2, X } from "lucide-react";
 import { FrontButton } from "@/Components/Front/Button";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
 
+import { t } from "@/lib/i18n";
 const REFUND_METHODS = ["cash", "card", "bkash", "nagad"];
 
 export default function RefundVoidModal({ open, onClose, sale, mode }) {
@@ -94,7 +95,7 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                         </span>
                         <div>
                             <h2 className="font-display text-lg font-medium text-front-ink">
-                                {isRefund ? "Refund transaction" : "Void transaction"}
+                                {isRefund ? t("Refund transaction") : t("Void transaction")}
                             </h2>
                             <p className="mt-0.5 text-sm text-front-muted">{sale.sale_number}</p>
                         </div>
@@ -102,7 +103,7 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t("Close")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -113,7 +114,7 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                     {isRefund ? (
                         <>
                             <div>
-                                <p className="text-xs font-medium tracking-wide text-front-muted uppercase">Items coming back</p>
+                                <p className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Items coming back")}</p>
                                 <ul className="mt-2 divide-y divide-front-line rounded-lg border border-front-line">
                                     {sale.items.map((item) => (
                                         <li key={item.id} className="flex items-center gap-3 px-3 py-2 text-sm">
@@ -121,7 +122,7 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                                                 {item.product}
                                                 {item.variant && <span className="text-front-muted"> — {item.variant}</span>}
                                                 <span className="block text-xs text-front-muted">
-                                                    {item.returnable} of {item.quantity} returnable · {formatMoney(item.amount / item.quantity)} each
+                                                   {t("{returnable} of {quantity} returnable · {money} each", { returnable: item.returnable, quantity: item.quantity, money: formatMoney(item.amount / item.quantity) })}
                                                 </span>
                                             </span>
                                             <input
@@ -131,7 +132,7 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                                                 disabled={item.returnable === 0}
                                                 value={quantities[item.id] ?? 0}
                                                 onChange={(e) => setQuantities((q) => ({ ...q, [item.id]: e.target.value }))}
-                                                aria-label={`Quantity of ${item.product} to refund`}
+                                                aria-label={t("Quantity of {product} to refund", { product: item.product })}
                                                 className="w-16 rounded-md border border-front-line bg-front-surface px-2 py-1 text-right text-sm text-front-ink tabular-nums outline-none focus:border-red-400/50 disabled:opacity-40"
                                             />
                                         </li>
@@ -140,7 +141,7 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="text-xs font-medium tracking-wide text-front-muted uppercase">
-                                    Pay back by
+                                   {t("Pay back by")}
                                     <select
                                         value={method}
                                         onChange={(e) => setMethod(e.target.value)}
@@ -155,29 +156,29 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                                 </label>
                                 <label className="mt-6 flex items-center gap-2 text-sm text-front-ink/85">
                                     <input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} />
-                                    Put items back in stock
+                                   {t("Put items back in stock")}
                                 </label>
                             </div>
                             <p className="rounded-lg border border-red-400/20 bg-red-400/[0.05] px-4 py-3 text-sm text-front-ink/80">
                                 {unitsBack === 0
-                                    ? "Pick at least one item."
+                                    ? t("Pick at least one item.")
                                     : `About ${formatMoney(estimate)} goes back${unitsBack === unitsLeft ? ", and the sale is marked refunded" : ""}. Any part paid with points or on account goes back to the customer's points or account. This can't be undone.`}
                             </p>
                         </>
                     ) : (
                         <div className="rounded-lg border border-red-400/20 bg-red-400/[0.05] px-4 py-3 text-sm text-front-ink/80">
-                            <p className="font-medium text-red-400">This cancels the whole sale:</p>
+                            <p className="font-medium text-red-400">{t("This cancels the whole sale:")}</p>
                             <ul className="mt-1.5 list-inside list-disc space-y-0.5 text-front-ink/70">
-                                <li>Every item goes back into stock at {sale.branch}</li>
-                                <li>{formatMoney(sale.total)} is paid back the way it was taken; points and dues are reversed</li>
-                                <li>This can't be undone</li>
+                                <li>{t("Every item goes back into stock at {branch}", { branch: sale.branch })}</li>
+                                <li>{t("{total} is paid back the way it was taken; points and dues are reversed", { total: formatMoney(sale.total) })}</li>
+                                <li>{t("This can't be undone")}</li>
                             </ul>
                         </div>
                     )}
 
                     <div>
                         <label htmlFor="reason" className="text-xs font-medium tracking-wide text-front-muted uppercase">
-                            Reason {isRefund ? "for refund" : "for void"}
+                           {t("Reason")} {isRefund ? t("for refund") : t("for void")}
                         </label>
                         <textarea
                             id="reason"
@@ -185,7 +186,7 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                             onChange={(e) => setReason(e.target.value)}
                             rows={3}
                             required
-                            placeholder={isRefund ? "e.g. Customer returned item, unopened" : "e.g. Cashier entry error"}
+                            placeholder={isRefund ? t("e.g. Customer returned item, unopened") : t("e.g. Cashier entry error")}
                             className="mt-2 w-full rounded-lg border border-front-line bg-front-surface px-3 py-2.5 text-sm text-front-ink outline-none placeholder:text-front-muted focus:border-red-400/50"
                         />
                         {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
@@ -197,7 +198,7 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                             onClick={onClose}
                             className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                         >
-                            Cancel
+                           {t("Cancel")}
                         </button>
                         <FrontButton
                             type="submit"
@@ -207,12 +208,12 @@ export default function RefundVoidModal({ open, onClose, sale, mode }) {
                             {processing ? (
                                 <>
                                     <Loader2 size={15} className="animate-spin" />
-                                    Processing
+                                   {t("Processing")}
                                 </>
                             ) : isRefund ? (
-                                "Confirm refund"
+                                t("Confirm refund")
                             ) : (
-                                "Confirm void"
+                                t("Confirm void")
                             )}
                         </FrontButton>
                     </div>

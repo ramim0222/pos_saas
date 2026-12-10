@@ -14,9 +14,9 @@ use App\Models\SaleItem;
 use App\Models\StockLevel;
 use App\Models\Unit;
 use App\Services\StockService;
-use App\Support\CsvSafe;
 use App\Support\Activity;
 use App\Support\BranchAccess;
+use App\Support\CsvSafe;
 use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -387,7 +387,7 @@ class ProductController extends Controller
             $stock = (int) StockLevel::where('variant_id', $variant->id)->sum('quantity');
             if ($stock > 0) {
                 throw ValidationException::withMessages([
-                    'variants' => "Variant \"{$variant->name}\" still has {$stock} units in stock. Move its stock to 0 in Inventory before removing it.",
+                    'variants' => __('Variant ":variant" still has :count units in stock. Move its stock to 0 in Inventory before removing it.', ['variant' => $variant->name, 'count' => $stock]),
                 ]);
             }
 
@@ -395,7 +395,7 @@ class ProductController extends Controller
                 || PurchaseOrderItem::where('variant_id', $variant->id)->exists();
             if ($hasHistory) {
                 throw ValidationException::withMessages([
-                    'variants' => "Variant \"{$variant->name}\" appears in past sales or purchase orders, so it can't be removed.",
+                    'variants' => __('Variant ":variant" appears in past sales or purchase orders, so it can\'t be removed.', ['variant' => $variant->name]),
                 ]);
             }
         }
@@ -404,7 +404,7 @@ class ProductController extends Controller
             $plainStock = (int) StockLevel::where('product_id', $product->id)->whereNull('variant_id')->sum('quantity');
             if ($plainStock > 0) {
                 throw ValidationException::withMessages([
-                    'variants' => "This product has {$plainStock} units of stock without a variant. Move that stock to 0 in Inventory before adding variants.",
+                    'variants' => __('This product has :count units of stock without a variant. Move that stock to 0 in Inventory before adding variants.', ['count' => $plainStock]),
                 ]);
             }
         }

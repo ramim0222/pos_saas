@@ -9,6 +9,7 @@ import FrontSelect from "@/Components/Front/FrontSelect";
 import FrontTextarea from "@/Components/Front/FrontTextarea";
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 const EMPTY = { name: "", phone: "", email: "", address: "", customer_group_id: "", notes: "" };
 
 export default function CustomerFormPanel({ open, onClose, customer, groups }) {
@@ -79,12 +80,12 @@ export default function CustomerFormPanel({ open, onClose, customer, groups }) {
             <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-md flex-col bg-front-bg shadow-2xl">
                 <div className="flex shrink-0 items-center justify-between border-b border-front-line px-6 py-5">
                     <h2 className="font-display text-xl font-medium text-front-ink">
-                        {isEdit ? "Edit customer" : "Add customer"}
+                        {isEdit ? t("Edit customer") : t("Add customer")}
                     </h2>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close panel"
+                        aria-label={t("Close panel")}
                         className="rounded-full p-2 text-front-muted hover:bg-front-surface hover:text-front-ink"
                     >
                         <X size={18} />
@@ -118,10 +119,10 @@ export default function CustomerFormPanel({ open, onClose, customer, groups }) {
                     <div>
                         <InputLabel value="Customer group" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />
                         <FrontSelect value={form.customer_group_id} onChange={(e) => update({ customer_group_id: e.target.value })} className="mt-2">
-                            <option value="">No group</option>
+                            <option value="">{t("No group")}</option>
                             {groups.map((g) => (
                                 <option key={g.id} value={g.id}>
-                                    {g.name} ({g.discount_percent}% off)
+                                   {t("{name} ({discount_percent}% off)", { name: g.name, discount_percent: g.discount_percent })}
                                 </option>
                             ))}
                         </FrontSelect>
@@ -139,16 +140,16 @@ export default function CustomerFormPanel({ open, onClose, customer, groups }) {
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Cancel
+                       {t("Cancel")}
                     </button>
                     <FrontButton type="submit" form="customer-form" disabled={processing || !form.name}>
                         {processing ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Saving
+                               {t("Saving")}
                             </>
                         ) : (
-                            "Save customer"
+                            t("Save customer")
                         )}
                     </FrontButton>
                 </div>

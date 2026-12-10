@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { History, LifeBuoy, LogIn, Pencil, RefreshCcw, ShieldAlert, UserPlus } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 const ACTION_META = {
     login: { icon: LogIn, className: "text-front-green" },
     "staff.invite": { icon: UserPlus, className: "text-front-accent" },
@@ -40,15 +41,15 @@ export default function ActivityLogPanel({ logs, staff, filterUser }) {
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                     <History size={16} className="text-front-accent" />
-                    <p className="font-display text-lg font-medium text-front-ink">Activity log</p>
+                    <p className="font-display text-lg font-medium text-front-ink">{t("Activity log")}</p>
                 </div>
                 <select
                     value={filterUser ?? ""}
                     onChange={(e) => applyFilter(e.target.value)}
-                    aria-label="Filter activity by staff member"
+                    aria-label={t("Filter activity by staff member")}
                     className="rounded-full border border-front-line bg-front-bg px-3 py-1.5 text-xs text-front-ink outline-none focus:border-front-accent"
                 >
-                    <option value="">All team members</option>
+                    <option value="">{t("All team members")}</option>
                     {staff.map((s) => (
                         <option key={s.id} value={s.id}>
                             {s.name}
@@ -58,7 +59,7 @@ export default function ActivityLogPanel({ logs, staff, filterUser }) {
             </div>
 
             {logs.length === 0 ? (
-                <p className="py-8 text-center text-sm text-front-muted">No activity recorded for this filter yet.</p>
+                <p className="py-8 text-center text-sm text-front-muted">{t("No activity recorded for this filter yet.")}</p>
             ) : (
                 <div className="max-h-96 space-y-1 overflow-y-auto">
                     {logs.map((log) => {

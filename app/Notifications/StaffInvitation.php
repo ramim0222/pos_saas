@@ -26,14 +26,14 @@ class StaffInvitation extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $store = $notifiable->store?->name ?? 'a store';
+        $store = $notifiable->store?->name ?? __('a store');
 
         return (new MailMessage)
-            ->subject("You're invited to join {$store} on Dokan")
-            ->greeting("Hi {$notifiable->name},")
-            ->line("{$this->invitedBy->name} has invited you to join {$store} on Dokan.")
-            ->action('Accept invitation', self::url($notifiable))
-            ->line('The link works for '.self::LINK_DAYS.' days. If you weren\'t expecting this, you can ignore this email.');
+            ->subject(__('You\'re invited to join :store on Dokan', ['store' => $store]))
+            ->greeting(__('Hi :name,', ['name' => $notifiable->name]))
+            ->line(__(':name has invited you to join :store on Dokan.', ['name' => $this->invitedBy->name, 'store' => $store]))
+            ->action(__('Accept invitation'), self::url($notifiable))
+            ->line(__('The link works for :days days. If you weren\'t expecting this, you can ignore this email.', ['days' => self::LINK_DAYS]));
     }
 
     public static function url(User $user): string

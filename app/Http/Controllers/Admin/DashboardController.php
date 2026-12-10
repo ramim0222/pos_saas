@@ -68,18 +68,18 @@ class DashboardController extends Controller
             'stats' => [
                 [
                     'id' => 'revenue_today',
-                    'label' => "Today's revenue",
+                    'label' => __("Today's revenue"),
                     'value' => $todayTotals['revenue'],
                     'change' => $this->percentChange($todayTotals['revenue'], $yesterdayTotals['revenue']),
-                    'changeLabel' => 'vs yesterday',
+                    'changeLabel' => __('vs yesterday'),
                     'format' => 'currency',
                 ],
                 [
                     'id' => 'profit_today',
-                    'label' => 'Gross profit today',
+                    'label' => __('Gross profit today'),
                     'value' => $todayProfit['profit'],
                     'change' => $this->percentChange($todayProfit['profit'], $yesterdayProfit['profit']),
-                    'changeLabel' => 'vs yesterday',
+                    'changeLabel' => __('vs yesterday'),
                     'format' => 'currency',
                     // Lines with no cost price count as pure profit; say so rather than hide it.
                     'note' => $todayProfit['uncosted_revenue'] > 0
@@ -88,23 +88,23 @@ class DashboardController extends Controller
                 ],
                 [
                     'id' => 'transactions_today',
-                    'label' => 'Transactions today',
+                    'label' => __('Transactions today'),
                     'value' => $todayTotals['count'],
                     'change' => $todayTotals['count'] - $yesterdayTotals['count'],
-                    'changeLabel' => 'vs yesterday',
+                    'changeLabel' => __('vs yesterday'),
                     'format' => 'number',
                 ],
                 [
                     'id' => 'revenue_month',
-                    'label' => 'Revenue this month',
+                    'label' => __('Revenue this month'),
                     'value' => $monthTotals['revenue'],
                     'change' => $this->percentChange($monthTotals['revenue'], $lastMonthTotals['revenue']),
-                    'changeLabel' => 'vs same days last month',
+                    'changeLabel' => __('vs same days last month'),
                     'format' => 'currency',
                 ],
                 [
                     'id' => 'low_stock',
-                    'label' => 'Low or out of stock',
+                    'label' => __('Low or out of stock'),
                     'value' => $lowStock->count(),
                     'changeLabel' => null,
                     'format' => 'number',

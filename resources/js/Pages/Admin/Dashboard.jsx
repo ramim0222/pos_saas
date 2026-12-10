@@ -9,6 +9,7 @@ import StatCard from "@/Components/Admin/StatCard";
 import RevenueChart from "@/Components/Admin/RevenueChart";
 import { money } from "@/lib/locale";
 
+import { plural, t } from "@/lib/i18n";
 const STATUS_STYLES = {
     completed: "bg-front-green/15 text-front-green",
     refunded: "bg-amber-400/15 text-amber-400",
@@ -23,7 +24,7 @@ function Panel({ title, href, linkLabel, children }) {
                 <p className="font-display text-lg font-medium text-front-ink">{title}</p>
                 {href && (
                     <Link href={href} className="flex items-center gap-1 text-sm text-front-accent hover:underline">
-                        {linkLabel}
+                        {t(linkLabel)}
                         <ArrowRight size={14} />
                     </Link>
                 )}
@@ -40,9 +41,9 @@ function Empty({ children }) {
 /** Tills holding offline sales that haven't reached the server. */
 function TillsPanel({ tills }) {
     return (
-        <Panel title="Sales waiting on tills">
+        <Panel title={t("Sales waiting on tills")}>
             <p className="-mt-2 mb-3 text-sm text-front-muted">
-                These sales were made offline and are only on the device until it is back online and the till is opened.
+               {t("These sales were made offline and are only on the device until it is back online and the till is opened.")}
             </p>
             <ul className="divide-y divide-front-line">
                 {tills.map((till) => (
@@ -54,17 +55,17 @@ function TillsPanel({ tills }) {
                                 {till.user && <span className="font-normal text-front-muted"> · {till.user}</span>}
                             </p>
                             <p className="truncate text-xs text-front-muted">
-                                {till.oldest && `Oldest from ${till.oldest} · `}
-                                <span className={till.quiet ? "text-red-400" : ""}>Last online {till.seen}</span>
+                                {till.oldest && t("Oldest from {oldest} · ", { oldest: till.oldest })}
+                                <span className={till.quiet ? "text-red-400" : ""}>{t("Last online {seen}", { seen: till.seen })}</span>
                             </p>
                         </div>
                         <div className="text-right">
                             <p className="font-display text-sm tabular-figures text-front-ink">
-                                {till.waiting} waiting · {money(till.total)}
+                               {t("{waiting} waiting · {total}", { waiting: till.waiting, total: money(till.total) })}
                             </p>
                             {till.problems > 0 && (
                                 <p className="text-xs text-red-400">
-                                    {till.problems} refused, needs the cashier
+                                   {t("{problems} refused, needs the cashier", { problems: till.problems })}
                                 </p>
                             )}
                         </div>
@@ -86,7 +87,7 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
     );
 
     return (
-        <AdminLayout title="Dashboard" topbarTitle="Dashboard" topbarSubtitle="How your store is doing today">
+        <AdminLayout title={t("Dashboard")} topbarTitle="Dashboard" topbarSubtitle="How your store is doing today">
             <div ref={rootRef} className="space-y-6">
                 <div data-dash-section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
                     {stats.map((stat) => (
@@ -102,7 +103,7 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                     >
                         <ClipboardList size={18} className="text-front-accent" />
                         <span className="flex-1">
-                            {pendingPurchaseOrders} purchase {pendingPurchaseOrders === 1 ? "order is" : "orders are"} waiting to be received.
+                            {plural(pendingPurchaseOrders, "{count} purchase order is waiting to be received.", "{count} purchase orders are waiting to be received.")}
                         </span>
                         <ArrowRight size={16} className="text-front-muted" />
                     </Link>
@@ -119,9 +120,9 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                 </div>
 
                 <div data-dash-section className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-                    <Panel title="Recent sales" href={route("admin.sales.index")} linkLabel="All sales">
+                    <Panel title={t("Recent sales")} href={route("admin.sales.index")} linkLabel="All sales">
                         {recentSales.length === 0 ? (
-                            <Empty>No sales yet. Sales made at the POS show up here.</Empty>
+                            <Empty>{t("No sales yet. Sales made at the POS show up here.")}</Empty>
                         ) : (
                             <ul className="divide-y divide-front-line">
                                 {recentSales.map((sale) => (
@@ -147,7 +148,7 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                                                 STATUS_STYLES[sale.status] ?? "bg-front-line text-front-muted"
                                             }`}
                                         >
-                                            {sale.status}
+                                            {t(sale.status)}
                                         </span>
                                         <span className="w-24 text-right font-display text-sm tabular-figures text-front-ink">
                                             {money(sale.total)}
@@ -158,9 +159,9 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                         )}
                     </Panel>
 
-                    <Panel title="Needs restocking" href={route("admin.inventory.index")} linkLabel="Inventory">
+                    <Panel title={t("Needs restocking")} href={route("admin.inventory.index")} linkLabel="Inventory">
                         {lowStock.length === 0 ? (
-                            <Empty>Every product is above its reorder point.</Empty>
+                            <Empty>{t("Every product is above its reorder point.")}</Empty>
                         ) : (
                             <ul className="divide-y divide-front-line">
                                 {lowStock.map((product) => (
@@ -172,7 +173,7 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-sm font-medium text-front-ink">{product.name}</p>
                                             <p className="truncate text-xs text-front-muted">
-                                                {product.sku} · reorder at {product.reorder_point}
+                                               {t("{sku} · reorder at {reorder_point}", { sku: product.sku, reorder_point: product.reorder_point })}
                                             </p>
                                         </div>
                                         <span
@@ -180,7 +181,7 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                                                 product.status === "out" ? "text-red-400" : "text-front-ink"
                                             }`}
                                         >
-                                            {product.status === "out" ? "Out" : `${product.stock} left`}
+                                            {product.status === "out" ? t("Out") : t("{stock} left", { stock: product.stock })}
                                         </span>
                                     </li>
                                 ))}
@@ -191,7 +192,7 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
 
                 {expiring.length > 0 && (
                     <div data-dash-section>
-                        <Panel title="Expiring soon" href={route("admin.inventory.index")} linkLabel="Inventory">
+                        <Panel title={t("Expiring soon")} href={route("admin.inventory.index")} linkLabel="Inventory">
                             <ul className="divide-y divide-front-line">
                                 {expiring.map((batch) => (
                                     <li key={batch.id} className="flex items-center gap-3 py-3">
@@ -211,10 +212,10 @@ export default function Dashboard({ stats, revenueTrend, recentSales, lowStock, 
                                             }`}
                                         >
                                             {batch.days_left < 0
-                                                ? `Expired ${batch.expiry_date}`
+                                                ? t("Expired {expiry_date}", { expiry_date: batch.expiry_date })
                                                 : batch.days_left === 0
-                                                  ? "Expires today"
-                                                  : `${batch.days_left} day${batch.days_left === 1 ? "" : "s"} · ${batch.expiry_date}`}
+                                                  ? t("Expires today")
+                                                  : `${plural(batch.days_left, "{count} day", "{count} days")} · ${batch.expiry_date}`}
                                         </span>
                                     </li>
                                 ))}

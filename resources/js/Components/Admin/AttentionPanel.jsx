@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link } from "@inertiajs/react";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function AttentionPanel({ stores }) {
@@ -43,7 +44,7 @@ export default function AttentionPanel({ stores }) {
                 }),
             );
 
-        return () => tweens.forEach((t) => t.kill());
+        return () => tweens.forEach((tween) => tween.kill());
     }, [stores]);
 
     return (
@@ -51,10 +52,10 @@ export default function AttentionPanel({ stores }) {
             <div className="mb-5 flex items-center justify-between">
                 <div>
                     <p className="font-display text-lg font-medium text-front-ink">
-                        Needs attention
+                       {t("Needs attention")}
                     </p>
                     <p className="text-xs text-front-muted">
-                        Stores in their grace period or read-only
+                       {t("Stores in their grace period or read-only")}
                     </p>
                 </div>
                 <span className="rounded-full bg-front-accent/10 px-2.5 py-1 text-xs font-medium text-front-accent">
@@ -65,7 +66,7 @@ export default function AttentionPanel({ stores }) {
             <div className="space-y-3">
                 {stores.length === 0 && (
                     <p className="rounded-lg border border-dashed border-front-line px-4 py-6 text-center text-sm text-front-muted">
-                        Every store is paid up.
+                       {t("Every store is paid up.")}
                     </p>
                 )}
                 {stores.map((store, i) => (
@@ -94,7 +95,7 @@ export default function AttentionPanel({ stores }) {
                             href={store.href}
                             className="flex shrink-0 items-center gap-1.5 rounded-full border border-front-line px-3 py-1.5 text-xs font-medium text-front-ink transition-colors hover:border-front-accent hover:text-front-accent"
                         >
-                            Open
+                           {t("Open")}
                             <ArrowRight size={12} />
                         </Link>
                     </div>

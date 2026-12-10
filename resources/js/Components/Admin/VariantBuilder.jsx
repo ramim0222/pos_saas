@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { Plus, X } from "lucide-react";
 import { currencySymbol } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 let tempIdCounter = 0;
 function nextTempId() {
     tempIdCounter += 1;
@@ -86,7 +87,7 @@ export default function VariantBuilder({ variants, onChange, basePrice, errors =
         <div>
             <div className="mb-3 flex items-center justify-between">
                 <p className="text-xs font-medium tracking-wide text-front-muted uppercase">
-                    Variants
+                   {t("Variants")}
                 </p>
                 <button
                     type="button"
@@ -94,7 +95,7 @@ export default function VariantBuilder({ variants, onChange, basePrice, errors =
                     className="flex items-center gap-1 text-xs font-medium text-front-accent hover:underline"
                 >
                     <Plus size={13} />
-                    Add variant
+                   {t("Add variant")}
                 </button>
             </div>
 
@@ -102,8 +103,7 @@ export default function VariantBuilder({ variants, onChange, basePrice, errors =
 
             {variants.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
-                    No variants yet. Add one for size, color, or other combinations
-                    — leave empty to sell this as a single item.
+                   {t("No variants yet. Add one for size, color, or other combinations — leave empty to sell this as a single item.")}
                 </p>
             ) : (
                 <div className="space-y-3">
@@ -120,21 +120,21 @@ export default function VariantBuilder({ variants, onChange, basePrice, errors =
                                     type="text"
                                     value={variant.size}
                                     onChange={(e) => updateVariant(variant.clientId, { size: e.target.value })}
-                                    placeholder="Size"
+                                    placeholder={t("Size")}
                                     className={fieldClass}
                                 />
                                 <input
                                     type="text"
                                     value={variant.color}
                                     onChange={(e) => updateVariant(variant.clientId, { color: e.target.value })}
-                                    placeholder="Color"
+                                    placeholder={t("Color")}
                                     className={fieldClass}
                                 />
                                 <input
                                     type="text"
                                     value={variant.sku}
                                     onChange={(e) => updateVariant(variant.clientId, { sku: e.target.value })}
-                                    placeholder="Variant SKU"
+                                    placeholder={t("Variant SKU")}
                                     className={`${fieldClass} sm:col-span-2`}
                                 />
                                 <input
@@ -152,15 +152,15 @@ export default function VariantBuilder({ variants, onChange, basePrice, errors =
                                         min="0"
                                         value={variant.stock}
                                         onChange={(e) => updateVariant(variant.clientId, { stock: e.target.value })}
-                                        placeholder="Opening stock"
+                                        placeholder={t("Opening stock")}
                                         disabled={Boolean(variant.id)}
-                                        title={variant.id ? "Change stock in Inventory" : "Opening stock"}
+                                        title={variant.id ? t("Change stock in Inventory") : t("Opening stock")}
                                         className={`${fieldClass} disabled:opacity-60`}
                                     />
                                     <button
                                         type="button"
                                         onClick={() => removeVariant(variant.clientId)}
-                                        aria-label="Remove variant"
+                                        aria-label={t("Remove variant")}
                                         className="shrink-0 rounded-lg p-2 text-front-muted hover:bg-red-400/10 hover:text-red-400"
                                     >
                                         <X size={14} />
@@ -173,7 +173,7 @@ export default function VariantBuilder({ variants, onChange, basePrice, errors =
                                 onChange={(e) =>
                                     updateVariant(variant.clientId, { name: e.target.value, nameTouched: true })
                                 }
-                                placeholder="Variant name (auto-filled from size/color)"
+                                placeholder={t("Variant name (auto-filled from size/color)")}
                                 className={`${fieldClass} mt-2`}
                             />
                             {(() => {

@@ -218,7 +218,7 @@ export function CloseShiftDialog({ shift, symbol, cartHasItems, offlineWaiting =
                     <label className={labelClass} htmlFor="close-notes">
                         {t("Notes (optional)")}
                     </label>
-                    <input id="close-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Short by 20, gave wrong change" className={fieldClass} />
+                    <input id="close-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("e.g. Short by 20, gave wrong change")} className={fieldClass} />
                 </div>
             </form>
         </PosDialog>

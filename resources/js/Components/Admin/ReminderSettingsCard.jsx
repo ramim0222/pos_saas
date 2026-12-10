@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Bell, Loader2 } from "lucide-react";
 
+import { plural, t } from "@/lib/i18n";
 function Toggle({ checked, onChange, label, disabled = false }) {
     return (
         <button
@@ -60,17 +61,17 @@ export default function ReminderSettingsCard({ subscription }) {
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6 sm:p-8">
             <div className="flex items-center gap-2">
                 <Bell size={16} className="text-front-accent" />
-                <p className="font-display text-lg font-medium text-front-ink">Renewal reminders</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Renewal reminders")}</p>
             </div>
             <p className="mt-1 text-sm text-front-muted">
-                Get an email before your subscription is due. Emails about the grace period and read-only mode are always sent.
+               {t("Get an email before your subscription is due. Emails about the grace period and read-only mode are always sent.")}
             </p>
 
             <div className="mt-5 space-y-4">
                 <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
                     <div>
-                        <p className="text-sm font-medium text-front-ink">Email reminders</p>
-                        <p className="text-xs text-front-muted">Sent to your account email</p>
+                        <p className="text-sm font-medium text-front-ink">{t("Email reminders")}</p>
+                        <p className="text-xs text-front-muted">{t("Sent to your account email")}</p>
                     </div>
                     <Toggle
                         checked={email}
@@ -78,14 +79,14 @@ export default function ReminderSettingsCard({ subscription }) {
                             setEmail(v);
                             save({ email: v });
                         }}
-                        label="Toggle email reminders"
+                        label={t("Toggle email reminders")}
                     />
                 </div>
 
                 <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
                     <div>
-                        <p className="text-sm font-medium text-front-ink">SMS reminders</p>
-                        <p className="text-xs text-front-muted">Coming soon. For now, reminders go by email.</p>
+                        <p className="text-sm font-medium text-front-ink">{t("SMS reminders")}</p>
+                        <p className="text-xs text-front-muted">{t("Coming soon. For now, reminders go by email.")}</p>
                     </div>
                     <Toggle
                         disabled
@@ -94,14 +95,14 @@ export default function ReminderSettingsCard({ subscription }) {
                             setSms(v);
                             save({ sms: v });
                         }}
-                        label="Toggle SMS reminders"
+                        label={t("Toggle SMS reminders")}
                     />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-front-line bg-front-bg px-4 py-3">
                     <div>
-                        <p className="text-sm font-medium text-front-ink">Remind me before renewal</p>
-                        <p className="text-xs text-front-muted">Days ahead of your due date</p>
+                        <p className="text-sm font-medium text-front-ink">{t("Remind me before renewal")}</p>
+                        <p className="text-xs text-front-muted">{t("Days ahead of your due date")}</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <select
@@ -115,12 +116,12 @@ export default function ReminderSettingsCard({ subscription }) {
                         >
                             {[1, 3, 5, 7, 14].map((d) => (
                                 <option key={d} value={d}>
-                                    {d} day{d === 1 ? "" : "s"}
+                                    {plural(d, "{count} day", "{count} days")}
                                 </option>
                             ))}
                         </select>
                         {processing && <Loader2 size={14} className="animate-spin text-front-muted" />}
-                        {saved && !processing && <span className="text-xs font-medium text-front-green">Saved</span>}
+                        {saved && !processing && <span className="text-xs font-medium text-front-green">{t("Saved")}</span>}
                     </div>
                 </div>
             </div>

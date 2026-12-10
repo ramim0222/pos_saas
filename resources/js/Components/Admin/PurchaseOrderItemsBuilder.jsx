@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { Plus, X } from "lucide-react";
 import { money } from "@/lib/locale";
 
+import { t } from "@/lib/i18n";
 let tempIdCounter = 0;
 function nextTempId() {
     tempIdCounter += 1;
@@ -73,20 +74,20 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
     return (
         <div>
             <div className="mb-3 flex items-center justify-between">
-                <p className="text-xs font-medium tracking-wide text-front-muted uppercase">Line items</p>
+                <p className="text-xs font-medium tracking-wide text-front-muted uppercase">{t("Line items")}</p>
                 <button
                     type="button"
                     onClick={addItem}
                     className="flex items-center gap-1 text-xs font-medium text-front-accent hover:underline"
                 >
                     <Plus size={13} />
-                    Add item
+                   {t("Add item")}
                 </button>
             </div>
 
             {items.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
-                    No items yet. Add at least one product to this order.
+                   {t("No items yet. Add at least one product to this order.")}
                 </p>
             ) : (
                 <div className="space-y-3">
@@ -110,7 +111,7 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
                                         }
                                         className={`${fieldClass} sm:col-span-2`}
                                     >
-                                        <option value="">Select product</option>
+                                        <option value="">{t("Select product")}</option>
                                         {products.map((p) => (
                                             <option key={p.id} value={p.id}>
                                                 {p.name} ({p.sku})
@@ -124,7 +125,7 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
                                             onChange={(e) => updateItem(item.clientId, { variant_id: e.target.value })}
                                             className={fieldClass}
                                         >
-                                            <option value="">Base product</option>
+                                            <option value="">{t("Base product")}</option>
                                             {product.variants.map((v) => (
                                                 <option key={v.id} value={v.id}>
                                                     {v.name}
@@ -140,7 +141,7 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
                                         min="1"
                                         value={item.quantity}
                                         onChange={(e) => updateItem(item.clientId, { quantity: e.target.value })}
-                                        placeholder="Qty"
+                                        placeholder={t("Qty")}
                                         className={fieldClass}
                                     />
                                     <input
@@ -149,7 +150,7 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
                                         step="0.01"
                                         value={item.unit_cost}
                                         onChange={(e) => updateItem(item.clientId, { unit_cost: e.target.value })}
-                                        placeholder="Unit cost"
+                                        placeholder={t("Unit cost")}
                                         className={fieldClass}
                                     />
                                     <div className="flex items-center justify-between gap-1.5 sm:col-span-2">
@@ -159,7 +160,7 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
                                         <button
                                             type="button"
                                             onClick={() => removeItem(item.clientId)}
-                                            aria-label="Remove line item"
+                                            aria-label={t("Remove line item")}
                                             className="shrink-0 rounded-lg p-2 text-front-muted hover:bg-red-400/10 hover:text-red-400"
                                         >
                                             <X size={14} />

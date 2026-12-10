@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 const ROLES = [
     {
         name: "Owner",
@@ -44,9 +45,9 @@ export default function RolePermissionsPanel() {
         <div ref={rootRef} className="rounded-2xl border border-front-line bg-front-surface p-6">
             <div className="flex items-center gap-2">
                 <ShieldCheck size={16} className="text-front-accent" />
-                <p className="font-display text-lg font-medium text-front-ink">Roles & permissions</p>
+                <p className="font-display text-lg font-medium text-front-ink">{t("Roles & permissions")}</p>
             </div>
-            <p className="mt-1 mb-5 text-xs text-front-muted">What each role can see and do across the store</p>
+            <p className="mt-1 mb-5 text-xs text-front-muted">{t("What each role can see and do across the store")}</p>
 
             <div className="space-y-2">
                 {ROLES.map((role) => {
@@ -60,15 +61,15 @@ export default function RolePermissionsPanel() {
                                 className="flex w-full items-center justify-between px-4 py-3 text-left"
                             >
                                 <div>
-                                    <p className="text-sm font-medium text-front-ink">{role.name}</p>
-                                    <p className="text-xs text-front-muted">{role.summary}</p>
+                                    <p className="text-sm font-medium text-front-ink">{t(role.name)}</p>
+                                    <p className="text-xs text-front-muted">{t(role.summary)}</p>
                                 </div>
                                 <ChevronDown size={16} className={`shrink-0 text-front-muted transition-transform ${isOpen ? "rotate-180" : ""}`} />
                             </button>
                             {isOpen && (
                                 <div className="grid grid-cols-1 gap-4 border-t border-front-line px-4 py-4 sm:grid-cols-2">
                                     <div>
-                                        <p className="mb-2 text-xs font-medium tracking-wide text-front-green uppercase">Can access</p>
+                                        <p className="mb-2 text-xs font-medium tracking-wide text-front-green uppercase">{t("Can access")}</p>
                                         <ul className="space-y-1.5">
                                             {role.access.map((item) => (
                                                 <li key={item} className="text-sm text-front-ink/80">
@@ -79,7 +80,7 @@ export default function RolePermissionsPanel() {
                                     </div>
                                     {role.restricted && (
                                         <div>
-                                            <p className="mb-2 text-xs font-medium tracking-wide text-front-muted uppercase">No access</p>
+                                            <p className="mb-2 text-xs font-medium tracking-wide text-front-muted uppercase">{t("No access")}</p>
                                             <ul className="space-y-1.5">
                                                 {role.restricted.map((item) => (
                                                     <li key={item} className="text-sm text-front-muted">

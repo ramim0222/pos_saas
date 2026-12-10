@@ -9,6 +9,7 @@ import BranchFormPanel from "@/Components/Admin/BranchFormPanel";
 import BranchDetailPanel from "@/Components/Admin/BranchDetailPanel";
 import TransferRequestsPanel from "@/Components/Admin/TransferRequestsPanel";
 
+import { t } from "@/lib/i18n";
 export default function Index({ branches, usage, managers, transferRequests }) {
     const can = useCan();
     const canManage = can("branches.manage");
@@ -39,7 +40,7 @@ export default function Index({ branches, usage, managers, transferRequests }) {
     };
 
     return (
-        <AdminLayout title="Branches" topbarTitle="Branches" topbarSubtitle="Locations, staffing, and inter-branch transfers">
+        <AdminLayout title={t("Branches")} topbarTitle="Branches" topbarSubtitle="Locations, staffing, and inter-branch transfers">
             <div className="space-y-6">
                 <BranchesPageHeader usage={usage} onAdd={canManage ? openAdd : undefined} />
 

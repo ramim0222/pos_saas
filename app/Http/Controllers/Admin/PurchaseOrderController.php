@@ -8,11 +8,11 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Services\StockService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
-use App\Support\StoreRule;
-use App\Services\StockService;
 use App\Support\Local;
+use App\Support\StoreRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -115,7 +115,7 @@ class PurchaseOrderController extends Controller
         BranchAccess::authorize($purchaseOrder->branch_id);
 
         if ($purchaseOrder->status !== 'draft') {
-            throw ValidationException::withMessages(['status' => 'Only draft purchase orders can be edited.']);
+            throw ValidationException::withMessages(['status' => __('Only draft purchase orders can be edited.')]);
         }
 
         $validated = $this->validatePurchaseOrder($request);
@@ -142,7 +142,7 @@ class PurchaseOrderController extends Controller
         BranchAccess::authorize($purchaseOrder->branch_id);
 
         if ($purchaseOrder->status !== 'draft') {
-            throw ValidationException::withMessages(['status' => 'Only draft purchase orders can be deleted.']);
+            throw ValidationException::withMessages(['status' => __('Only draft purchase orders can be deleted.')]);
         }
 
         $purchaseOrder->delete();
@@ -157,7 +157,7 @@ class PurchaseOrderController extends Controller
         BranchAccess::authorize($purchaseOrder->branch_id);
 
         if ($purchaseOrder->status !== 'draft') {
-            throw ValidationException::withMessages(['status' => 'Only draft purchase orders can be sent.']);
+            throw ValidationException::withMessages(['status' => __('Only draft purchase orders can be sent.')]);
         }
 
         $purchaseOrder->update(['status' => 'sent']);
@@ -172,7 +172,7 @@ class PurchaseOrderController extends Controller
         BranchAccess::authorize($purchaseOrder->branch_id);
 
         if (! in_array($purchaseOrder->status, ['draft', 'sent'], true)) {
-            throw ValidationException::withMessages(['status' => 'This purchase order can no longer be cancelled.']);
+            throw ValidationException::withMessages(['status' => __('This purchase order can no longer be cancelled.')]);
         }
 
         $purchaseOrder->update(['status' => 'cancelled']);
@@ -199,7 +199,7 @@ class PurchaseOrderController extends Controller
             $order = PurchaseOrder::whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($order->status, ['sent', 'partially_received'], true)) {
-                throw ValidationException::withMessages(['status' => 'This purchase order is not awaiting receiving.']);
+                throw ValidationException::withMessages(['status' => __('This purchase order is not awaiting receiving.')]);
             }
 
             foreach ($validated['items'] as $i => $entry) {
@@ -207,7 +207,7 @@ class PurchaseOrderController extends Controller
 
                 $remaining = $item->quantity - $item->received_quantity;
                 if ($entry['quantity'] > $remaining) {
-                    throw ValidationException::withMessages(["items.{$i}.quantity" => "Only {$remaining} left to receive on this line."]);
+                    throw ValidationException::withMessages(["items.{$i}.quantity" => __('Only :count left to receive on this line.', ['count' => $remaining])]);
                 }
                 if ($entry['quantity'] <= 0) {
                     continue;

@@ -2,12 +2,12 @@
 
 namespace App\Billing;
 
-use App\Support\Local;
 use App\Models\BillingPayment;
 use App\Models\ManualPaymentSubmission;
 use App\Models\Scopes\StoreScope;
 use App\Models\Subscription;
 use App\Support\CurrentStore;
+use App\Support\Local;
 use App\Support\Plans;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -107,7 +107,7 @@ class BillingService
     public function changePlan(Subscription $subscription, string $plan, string $cycle): string
     {
         if (! Plans::isSelfServe($plan)) {
-            throw ValidationException::withMessages(['billing' => "{$plan} is priced per store. Contact sales to switch."]);
+            throw ValidationException::withMessages(['billing' => __(':plan is priced per store. Contact sales to switch.', ['plan' => $plan])]);
         }
 
         $subscription->advance();
@@ -165,7 +165,7 @@ class BillingService
     {
         if (! self::onlineCheckoutEnabled()) {
             throw ValidationException::withMessages([
-                'billing' => 'Online bKash checkout is not set up yet. Send the payment manually and submit the transaction ID below.',
+                'billing' => __('Online bKash checkout is not set up yet. Send the payment manually and submit the transaction ID below.'),
             ]);
         }
 
@@ -173,12 +173,12 @@ class BillingService
 
         if ($purpose === 'upgrade') {
             $quote = $this->upgradeQuote($subscription, (string) $plan)
-                ?? throw ValidationException::withMessages(['billing' => 'That upgrade is not available. Reload the page and try again.']);
+                ?? throw ValidationException::withMessages(['billing' => __('That upgrade is not available. Reload the page and try again.')]);
             $attributes = ['plan' => $quote['plan'], 'billing_cycle' => $subscription->billing_cycle, 'amount' => $quote['amount']];
         } else {
             $quote = $this->renewalQuote($subscription);
             if (! $quote['amount']) {
-                throw ValidationException::withMessages(['billing' => 'Your plan has no online price. Contact us to renew.']);
+                throw ValidationException::withMessages(['billing' => __('Your plan has no online price. Contact us to renew.')]);
             }
             $attributes = ['plan' => $quote['plan'], 'billing_cycle' => $quote['cycle'], 'amount' => $quote['amount']];
         }
@@ -201,7 +201,7 @@ class BillingService
             $payment->update(['status' => 'failed', 'failure_reason' => 'Could not start: '.$e->getMessage()]);
             Log::warning('bKash checkout could not start', ['payment' => $payment->id, 'error' => $e->getMessage()]);
 
-            throw ValidationException::withMessages(['billing' => 'bKash is not answering right now. Try again in a few minutes.']);
+            throw ValidationException::withMessages(['billing' => __('bKash is not answering right now. Try again in a few minutes.')]);
         }
 
         $payment->update(['gateway_payment_id' => $started['payment_id']]);

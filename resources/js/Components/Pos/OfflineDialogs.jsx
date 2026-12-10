@@ -1,7 +1,7 @@
 import { AlertTriangle, CloudOff, CloudUpload, Loader2, RotateCcw, Trash2, Wifi } from "lucide-react";
 
 import PosDialog, { ghostButton, primaryButton } from "@/Components/Pos/PosDialog";
-import { plural, t } from "@/lib/i18n";
+import { plural, t, tIn } from "@/lib/i18n";
 import { formatMoney, METHOD_LABELS } from "@/lib/money";
 
 /** The pill in the till's top bar: offline, sales waiting, or sales with a problem. */
@@ -105,6 +105,8 @@ const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&":
  * knows. It carries a temporary number; the real invoice number comes on sync.
  */
 export function printOfflineReceipt(sale, settings) {
+    const lang = settings.receipt_locale || "en";
+    const r = (text, vars) => tIn(lang, text, vars);
     const symbol = settings.currency_symbol;
     const money = (v) => escape(formatMoney(v, symbol));
     const width = settings.receipt_paper === "58" ? "48mm" : "72mm";
@@ -112,16 +114,16 @@ export function printOfflineReceipt(sale, settings) {
         .map((l) => `<tr><td>${escape(l.name)}<br><small>${l.quantity} × ${money(l.unit_price)}</small></td><td class="r">${money(l.amount)}</td></tr>`)
         .join("");
     const payments = sale.payments
-        .map((p) => `<tr><td>${escape(t(METHOD_LABELS[p.method] ?? p.method))}</td><td class="r">${money(p.amount)}</td></tr>`)
+        .map((p) => `<tr><td>${escape(r(METHOD_LABELS[p.method] ?? p.method))}</td><td class="r">${money(p.amount)}</td></tr>`)
         .join("");
 
-    const html = `<!DOCTYPE html><html lang="${escape(document.documentElement.lang)}"><head><meta charset="utf-8"><title>${escape(sale.local_number)}</title>
+    const html = `<!DOCTYPE html><html lang="${escape(lang)}"><head><meta charset="utf-8"><title>${escape(sale.local_number)}</title>
 <style>body{font:12px/1.4 system-ui,"Nirmala UI",sans-serif;width:${width};margin:0 auto;padding:4mm 0;color:#000}h1{font-size:14px;text-align:center;margin:0}p{margin:2px 0;text-align:center}
 table{width:100%;border-collapse:collapse;margin-top:6px}td{vertical-align:top;padding:1px 0}.r{text-align:right;white-space:nowrap}.t td{border-top:1px dashed #000;font-weight:bold;padding-top:3px}small{color:#333}</style></head>
-<body><h1>${escape(settings.store_name)}</h1><p>${escape(sale.branch)}</p><p>${escape(t("Receipt"))} ${escape(sale.local_number)} · ${escape(new Date(sale.sold_at).toLocaleString())}</p>
-<p><small>${escape(t("Made offline. The invoice number is given when the till reconnects."))}</small></p>
-<table>${lines}<tr class="t"><td>${escape(t("Total"))}</td><td class="r">${money(sale.total)}</td></tr>${payments}${sale.change > 0 ? `<tr><td>${escape(t("Change"))}</td><td class="r">${money(sale.change)}</td></tr>` : ""}</table>
-<p style="margin-top:8px">${escape(t("Thank you!"))}</p></body></html>`;
+<body><h1>${escape(settings.store_name)}</h1><p>${escape(sale.branch)}</p><p>${escape(r("Receipt"))} ${escape(sale.local_number)} · ${escape(new Date(sale.sold_at).toLocaleString())}</p>
+<p><small>${escape(r("Made offline. The invoice number is given when the till reconnects."))}</small></p>
+<table>${lines}<tr class="t"><td>${escape(r("Total"))}</td><td class="r">${money(sale.total)}</td></tr>${payments}${sale.change > 0 ? `<tr><td>${escape(r("Change"))}</td><td class="r">${money(sale.change)}</td></tr>` : ""}</table>
+<p style="margin-top:8px">${escape(r("Thank you!"))}</p></body></html>`;
 
     const win = window.open("", "_blank", "width=420,height=640");
     if (!win) return false;

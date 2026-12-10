@@ -5,6 +5,7 @@ import { AlertCircle, Download, FileDown, Loader2, UploadCloud } from "lucide-re
 import Modal from "@/Components/Modal";
 import { FrontButton } from "@/Components/Front/Button";
 
+import { plural, t } from "@/lib/i18n";
 const TEMPLATE_HEADER = ["name", "sku", "brand", "price", "cost", "stock"];
 const TEMPLATE_EXAMPLE = ["Chinigura Rice, 5kg", "SKU-EXAMPLE01", "Pran", "620", "540", "40"];
 
@@ -138,19 +139,18 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
         >
             <div className="p-6">
                 <h2 className="font-display text-xl font-medium text-front-ink">
-                    Import / Export products
+                   {t("Import / Export products")}
                 </h2>
                 <p className="mt-1 text-sm text-front-muted">
-                    Bring in a product list from a spreadsheet, or download your
-                    current catalog.
+                   {t("Bring in a product list from a spreadsheet, or download your current catalog.")}
                 </p>
 
                 <div className="mt-6 rounded-xl border border-front-line p-4">
                     <div className="flex items-center justify-between">
                         <div>
-                            <p className="text-sm font-medium text-front-ink">Export catalog</p>
+                            <p className="text-sm font-medium text-front-ink">{t("Export catalog")}</p>
                             <p className="text-xs text-front-muted">
-                                Download every product as a CSV file
+                               {t("Download every product as a CSV file")}
                             </p>
                         </div>
                         <a
@@ -158,7 +158,7 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
                             className="flex items-center gap-1.5 rounded-full border border-front-line px-3 py-1.5 text-xs font-medium text-front-ink hover:border-front-accent hover:text-front-accent"
                         >
                             <Download size={13} />
-                            Export CSV
+                           {t("Export CSV")}
                         </a>
                     </div>
                 </div>
@@ -166,9 +166,9 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
                 <div className="mt-4 rounded-xl border border-front-line p-4">
                     <div className="flex items-center justify-between">
                         <div>
-                            <p className="text-sm font-medium text-front-ink">Import products</p>
+                            <p className="text-sm font-medium text-front-ink">{t("Import products")}</p>
                             <p className="text-xs text-front-muted">
-                                Upload a CSV using our template
+                               {t("Upload a CSV using our template")}
                             </p>
                         </div>
                         <button
@@ -177,7 +177,7 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
                             className="flex items-center gap-1.5 rounded-full border border-front-line px-3 py-1.5 text-xs font-medium text-front-ink hover:border-front-accent hover:text-front-accent"
                         >
                             <FileDown size={13} />
-                            Get template
+                           {t("Get template")}
                         </button>
                     </div>
 
@@ -189,14 +189,14 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
                         >
                             <UploadCloud size={20} />
                             <span className="text-xs">
-                                {fileName || "Click to upload a CSV file"}
+                                {fileName || t("Click to upload a CSV file")}
                             </span>
                         </button>
                     ) : (
                         <div className="mt-4">
                             <div className="mb-2 flex items-center justify-between">
                                 <p className="text-xs text-front-muted">
-                                    {parsed.length} row{parsed.length === 1 ? "" : "s"} ready from{" "}
+                                    {plural(parsed.length, "{count} row ready from", "{count} rows ready from")}{" "}
                                     {fileName}
                                 </p>
                                 <button
@@ -204,19 +204,19 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
                                     onClick={reset}
                                     className="text-xs text-front-muted hover:text-front-ink"
                                 >
-                                    Choose a different file
+                                   {t("Choose a different file")}
                                 </button>
                             </div>
                             <div className="max-h-48 overflow-y-auto rounded-lg border border-front-line">
                                 <table className="w-full text-left text-xs">
                                     <thead>
                                         <tr className="border-b border-front-line text-front-muted">
-                                            <th className="px-3 py-2">Name</th>
-                                            <th className="px-3 py-2">SKU</th>
-                                            <th className="px-3 py-2">Brand</th>
-                                            <th className="px-3 py-2">Price</th>
-                                            <th className="px-3 py-2">Cost</th>
-                                            <th className="px-3 py-2">Stock</th>
+                                            <th className="px-3 py-2">{t("Name")}</th>
+                                            <th className="px-3 py-2">{t("SKU")}</th>
+                                            <th className="px-3 py-2">{t("Brand")}</th>
+                                            <th className="px-3 py-2">{t("Price")}</th>
+                                            <th className="px-3 py-2">{t("Cost")}</th>
+                                            <th className="px-3 py-2">{t("Stock")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -249,7 +249,7 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
 
                     {parsed && branches.length > 0 && (
                         <label className="mt-4 block text-xs text-front-muted">
-                            Put imported stock into
+                           {t("Put imported stock into")}
                             <select
                                 value={targetBranch}
                                 onChange={(e) => setBranchId(e.target.value)}
@@ -278,17 +278,17 @@ export default function ImportExportModal({ open, onClose, branches = [] }) {
                         onClick={onClose}
                         className="rounded-full border border-front-line px-4 py-2 text-sm font-medium text-front-ink hover:border-front-accent"
                     >
-                        Close
+                       {t("Close")}
                     </button>
                     {parsed && (
                         <FrontButton onClick={confirmImport} disabled={importing}>
                             {importing ? (
                                 <>
                                     <Loader2 size={15} className="animate-spin" />
-                                    Importing
+                                   {t("Importing")}
                                 </>
                             ) : (
-                                `Import ${parsed.length} product${parsed.length === 1 ? "" : "s"}`
+                                plural(parsed.length, "Import {count} product", "Import {count} products")
                             )}
                         </FrontButton>
                     )}

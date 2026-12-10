@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { CheckCircle2, Play, Printer, Trash2 } from "lucide-react";
 
 import PosDialog, { ghostButton, primaryButton } from "@/Components/Pos/PosDialog";
-import { t } from "@/lib/i18n";
+import { plural, t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 
 /** Pick which variant of a product to add. */
@@ -24,7 +24,7 @@ export function VariantDialog({ product, symbol, inCart, onPick, onClose }) {
                             <span className="block text-xs text-front-muted">{v.sku}</span>
                             <span className="mt-1 flex justify-between text-sm">
                                 <span className="text-front-ink tabular-nums">{formatMoney(v.price, symbol)}</span>
-                                <span className={left <= 0 ? "text-red-400" : "text-front-muted"}>{left <= 0 ? "Out" : `${left} left`}</span>
+                                <span className={left <= 0 ? "text-red-400" : "text-front-muted"}>{left <= 0 ? t("Out") : t("{left} left", { left: left })}</span>
                             </span>
                         </button>
                     );
@@ -45,9 +45,9 @@ export function HeldDialog({ held, onResume, onDiscard, onClose }) {
                     {held.map((h) => (
                         <li key={h.id} className="flex items-center justify-between gap-3 px-4 py-3">
                             <div>
-                                <p className="text-sm text-front-ink">{h.label || h.customer || `Cart #${h.id}`}</p>
+                                <p className="text-sm text-front-ink">{h.label || h.customer || t("Cart #{id}", { id: h.id })}</p>
                                 <p className="text-xs text-front-muted">
-                                    {h.items} item{h.items === 1 ? "" : "s"} · {h.user} · {h.created_at}
+                                    {plural(h.items, "{count} item", "{count} items")} · {h.user} · {h.created_at}
                                 </p>
                             </div>
                             <div className="flex gap-2">
