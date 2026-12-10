@@ -149,7 +149,6 @@ class SettingsController extends Controller
             'notify_low_stock' => ['required', 'boolean'],
             'notify_daily_sales_email' => ['required', 'boolean'],
             'reminder_email' => ['required', 'boolean'],
-            'reminder_sms' => ['required', 'boolean'],
         ]);
 
         $this->currentSettings($request)->update([
@@ -159,7 +158,8 @@ class SettingsController extends Controller
 
         Subscription::current()->update([
             'reminder_email' => $validated['reminder_email'],
-            'reminder_sms' => $validated['reminder_sms'],
+            // Nothing sends SMS yet, so it stays off whatever is posted.
+            'reminder_sms' => false,
         ]);
 
         return back()->with('status', 'notifications-updated');

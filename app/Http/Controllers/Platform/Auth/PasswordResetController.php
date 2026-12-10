@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Platform\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\PlatformAdmin;
 use App\Models\PlatformAuditLog;
+use App\Platform\TwoFactor;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,9 @@ use Inertia\Response;
 
 /**
  * "Forgot password" and the link new team members get. Setting a password
- * does not sign in or skip 2FA: the code is still asked for at sign-in.
+ * does not sign in or skip 2FA: the code is still asked for at sign-in. An
+ * admin with two-step sign-in must also give a code to set a new password,
+ * so someone who gets into their email can't take over the account.
  */
 class PasswordResetController extends Controller
 {
@@ -46,15 +49,35 @@ class PasswordResetController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, TwoFactor $twoFactor): RedirectResponse
     {
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
             'password' => ['required', 'confirmed', PasswordRule::min(12)],
+            'code' => ['nullable', 'string', 'max:32'],
         ]);
 
-        $status = Password::broker('platform_admins')->reset(
+        $broker = Password::broker('platform_admins');
+        $admin = $broker->getUser($request->only('email'));
+
+        // Checked only once the link is known to be valid, so a wrong link never uses up a recovery code.
+        if ($admin instanceof PlatformAdmin && $admin->hasTwoFactor() && $broker->tokenExists($admin, (string) $request->token)) {
+            $code = trim((string) $request->input('code'));
+            $valid = preg_match('/^\d{3}\s?\d{3}$/', $code)
+                ? $twoFactor->verify($admin, $admin->two_factor_secret, $code)
+                : $twoFactor->useRecoveryCode($admin, $code);
+
+            if (! $valid) {
+                PlatformAuditLog::record('password.reset_refused', 'A password reset was refused: wrong or missing authenticator code', admin: $admin);
+
+                throw ValidationException::withMessages([
+                    'code' => $code === '' ? 'Enter the code from your authenticator app, or a recovery code.' : 'That code didn\'t work. Try the current code, or a recovery code.',
+                ]);
+            }
+        }
+
+        $status = $broker->reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (PlatformAdmin $admin) use ($request) {
                 $admin->forceFill([

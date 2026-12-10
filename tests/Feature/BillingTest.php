@@ -9,11 +9,13 @@
 use App\Billing\BillingService;
 use App\Billing\BkashGateway;
 use App\Models\BillingPayment;
+use App\Models\Customer;
 use App\Models\ManualPaymentSubmission;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Notifications\SubscriptionNotice;
+use App\Support\Local;
 use App\Support\Plans;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\UploadedFile;
@@ -148,11 +150,13 @@ test('a read-only store can look at everything but change nothing except billing
         ->assertStatus(402)
         ->assertJsonPath('message', fn ($m) => str_contains($m, 'read-only'));
 
-    $this->post(route('admin.billing.reminders'), ['reminder_email' => true, 'reminder_sms' => false, 'reminder_days_before' => 5])
+    // Nothing sends SMS yet, so asking for SMS reminders leaves them off.
+    $this->post(route('admin.billing.reminders'), ['reminder_email' => true, 'reminder_sms' => true, 'reminder_days_before' => 5])
         ->assertSessionHasNoErrors();
 
-    expect(\App\Models\Customer::count())->toBe(0)
-        ->and(Subscription::first()->reminder_days_before)->toBe(5);
+    expect(Customer::count())->toBe(0)
+        ->and(Subscription::first()->reminder_days_before)->toBe(5)
+        ->and(Subscription::first()->reminder_sms)->toBeFalse();
 });
 
 test('the grace period keeps full access', function () {
@@ -162,7 +166,7 @@ test('the grace period keeps full access', function () {
     $this->post(route('admin.customers.store'), ['name' => 'Rahim', 'phone' => '01711111111'])
         ->assertSessionHasNoErrors();
 
-    expect(\App\Models\Customer::count())->toBe(1);
+    expect(Customer::count())->toBe(1);
 });
 
 /* ---------- Online checkout ---------- */
@@ -269,8 +273,8 @@ test('paying in the trial keeps the trial days, in grace counts from the old ren
     bkashReturns('PAY3');
     $sub = Subscription::first();
     expect($sub->status)->toBe('active')
-        ->and($sub->current_period_start->toDateString())->toBe(\App\Support\Local::businessToday()->toDateString())
-        ->and($sub->current_period_end->toDateString())->toBe(\App\Support\Local::businessToday()->addMonthNoOverflow()->toDateString());
+        ->and($sub->current_period_start->toDateString())->toBe(Local::businessToday()->toDateString())
+        ->and($sub->current_period_end->toDateString())->toBe(Local::businessToday()->addMonthNoOverflow()->toDateString());
 });
 
 /* ---------- Plan changes (B44) ---------- */

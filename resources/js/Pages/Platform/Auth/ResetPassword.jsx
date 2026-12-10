@@ -10,11 +10,11 @@ import AuthLayout from "@/Layouts/AuthLayout";
 const labelClass = "!text-xs !font-medium !tracking-wide !text-front-muted uppercase";
 
 export default function PlatformResetPassword({ email, token }) {
-    const { data, setData, post, processing, errors, reset } = useForm({ token, email: email ?? "", password: "", password_confirmation: "" });
+    const { data, setData, post, processing, errors, reset } = useForm({ token, email: email ?? "", password: "", password_confirmation: "", code: "" });
 
     const submit = (e) => {
         e.preventDefault();
-        post(route("platform.password.store"), { onFinish: () => reset("password", "password_confirmation") });
+        post(route("platform.password.store"), { onFinish: () => reset("password", "password_confirmation", "code") });
     };
 
     return (
@@ -39,6 +39,12 @@ export default function PlatformResetPassword({ email, token }) {
                 <div data-auth-item>
                     <InputLabel htmlFor="password_confirmation" value="Repeat password" className={labelClass} />
                     <FrontTextInput id="password_confirmation" type="password" value={data.password_confirmation} className="mt-2" autoComplete="new-password" onChange={(e) => setData("password_confirmation", e.target.value)} />
+                </div>
+                <div data-auth-item>
+                    <InputLabel htmlFor="code" value="Authenticator code" className={labelClass} />
+                    <FrontTextInput id="code" value={data.code} className="mt-2" autoComplete="one-time-code" onChange={(e) => setData("code", e.target.value)} />
+                    <p className="mt-2 text-xs text-front-muted">The 6-digit code from your authenticator app, or one of your recovery codes. Leave it empty if you haven't set up two-step sign-in yet.</p>
+                    <InputError message={errors.code} className="mt-2 !text-red-400" />
                 </div>
 
                 <FrontButton type="submit" disabled={processing} data-auth-item className="w-full">

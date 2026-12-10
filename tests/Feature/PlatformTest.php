@@ -19,8 +19,8 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Notifications\PlatformPasswordLink;
 use App\Platform\Impersonation;
-use App\Support\CurrentStore;
 use App\Support\Activity;
+use App\Support\CurrentStore;
 use App\Support\Plans;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -225,11 +225,41 @@ test('platform passwords are reset with an emailed link', function () {
 
     $this->post('/platform/reset-password', ['token' => $token, 'email' => $admin->email, 'password' => 'short', 'password_confirmation' => 'short'])
         ->assertSessionHasErrors('password');
-    $this->post('/platform/reset-password', ['token' => $token, 'email' => $admin->email, 'password' => 'a-much-longer-password', 'password_confirmation' => 'a-much-longer-password'])
+    $this->post('/platform/reset-password', ['token' => $token, 'email' => $admin->email, 'password' => 'a-much-longer-password', 'password_confirmation' => 'a-much-longer-password', 'code' => totp()])
         ->assertRedirect(route('platform.login'));
 
     expect(Hash::check('a-much-longer-password', $admin->fresh()->password))->toBeTrue();
     $this->assertGuest('platform');
+});
+
+test('an admin with two-step sign-in needs a code to reset the password', function () {
+    $admin = platformMember();
+    $broker = Password::broker('platform_admins');
+    $new = ['email' => $admin->email, 'password' => 'a-much-longer-password', 'password_confirmation' => 'a-much-longer-password'];
+
+    // A link alone isn't enough: someone who gets into the mailbox can't take over the account.
+    $token = $broker->createToken($admin);
+    $this->post('/platform/reset-password', $new + ['token' => $token])->assertSessionHasErrors('code');
+    $this->post('/platform/reset-password', $new + ['token' => $token, 'code' => '000000'])->assertSessionHasErrors('code');
+    expect(Hash::check('correct-horse-battery', $admin->fresh()->password))->toBeTrue();
+
+    // A wrong link never uses up a recovery code.
+    $this->post('/platform/reset-password', $new + ['token' => 'not-the-token', 'code' => 'aaaaa-bbbbb'])->assertSessionHasErrors('email');
+    expect($admin->fresh()->two_factor_recovery_codes)->toContain('aaaaa-bbbbb');
+
+    // A recovery code works once.
+    $this->post('/platform/reset-password', $new + ['token' => $token, 'code' => 'aaaaa-bbbbb'])->assertRedirect(route('platform.login'));
+    expect(Hash::check('a-much-longer-password', $admin->fresh()->password))->toBeTrue()
+        ->and($admin->fresh()->two_factor_recovery_codes)->not->toContain('aaaaa-bbbbb');
+});
+
+test('a new team member without two-step sign-in sets a password with the link alone', function () {
+    $admin = platformMember(twoFactor: false);
+    $token = Password::broker('platform_admins')->createToken($admin);
+
+    $this->post('/platform/reset-password', ['token' => $token, 'email' => $admin->email, 'password' => 'a-much-longer-password', 'password_confirmation' => 'a-much-longer-password'])
+        ->assertRedirect(route('platform.login'));
+    expect(Hash::check('a-much-longer-password', $admin->fresh()->password))->toBeTrue();
 });
 
 // --- Roles ----------------------------------------------------------------------

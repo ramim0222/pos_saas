@@ -9,8 +9,8 @@ use App\Models\ManualPaymentSubmission;
 use App\Models\StoreSetting;
 use App\Models\Subscription;
 use App\Support\Activity;
-use App\Support\Plans;
 use App\Support\Local;
+use App\Support\Plans;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -215,11 +215,11 @@ class BillingController extends Controller
     {
         $validated = $request->validate([
             'reminder_email' => ['required', 'boolean'],
-            'reminder_sms' => ['required', 'boolean'],
             'reminder_days_before' => ['required', 'integer', 'min:1', 'max:14'],
         ]);
 
-        Subscription::current()->update([...$validated, 'reminded_for' => null]);
+        // Nothing sends SMS yet, so it stays off whatever is posted.
+        Subscription::current()->update([...$validated, 'reminder_sms' => false, 'reminded_for' => null]);
 
         return back()->with('status', 'reminders-updated');
     }

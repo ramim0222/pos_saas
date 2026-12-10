@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): Phase 12 is done, except the public site (uncommitted, on `kimi`).** Store pages, server messages, validation errors, emails, alerts and the staff invitation page follow each person's language; receipts follow a separate store setting ("Receipt language"). The Bangla words are a separate download that only Bangla pages wait for. Tests: 222 pass, including `BanglaTest.php`. A native speaker should review the wording. See the Phase 12 notes in section 4.
+> **Update 10 Dec 2026 (latest): follow-up fixes (uncommitted, on `kimi`).** A platform admin with two-step sign-in must give an authenticator or recovery code to reset their password from an emailed link; a wrong link never uses up a recovery code, and refusals go in the platform audit log. The SMS renewal-reminder switch in Settings → Notifications is now off and marked "coming soon" like the one on the billing page, and the server keeps SMS reminders off whatever is posted. Tests: 224 pass.
+
+> **Update 10 Dec 2026 (earlier): Phase 12 is done, except the public site (committed in `c328594`).** Store pages, server messages, validation errors, emails, alerts and the staff invitation page follow each person's language; receipts follow a separate store setting ("Receipt language"). The Bangla words are a separate download that only Bangla pages wait for. Tests: 222 pass, including `BanglaTest.php`. A native speaker should review the wording. See the Phase 12 notes in section 4.
 
 > **Update 10 Dec 2026 (earlier): Phase 11 is done (committed in `8fe14f1`).** Sales made offline are kept in IndexedDB instead of localStorage, and the till asks the browser to keep its storage. Each till reports how many offline sales it still holds; the dashboard lists tills holding sales, and owners and managers are told once when one goes quiet for 12 hours with sales on it. Loyalty points can be used offline against the balance last seen on the device; if it has changed by the time the sale arrives, the sale is kept and flagged, not refused. Tests: 214 pass, including `OfflineRoundTwoTest.php`. See the Phase 11 notes in section 4.
 
@@ -313,7 +315,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 **Still open:**
 - SMS reminders: the toggle says "coming soon".
 - Dates use the server's UTC day (B41, Phase 6).
-- "Up to 500 products" and "POS terminals" in plan features aren't enforced; branch and staff limits are.
+- ~~"Up to 500 products" and "POS terminals" in plan features aren't enforced; branch and staff limits are.~~ Fixed in Phase 8: the plans now promise what is enforced ("Unlimited products", no terminal count).
 - ~~Editing plans, custom Enterprise prices and the manual-payment screen wait for the Phase 5 platform admin.~~ Done in Phase 5.
 
 ### Phase 5: Super admin (5–7 days) ✅ done 8 Dec 2026
@@ -363,7 +365,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 **Still open:**
 - No platform-wide lockout for abuse: suspending a store means setting it to read-only.
-- A platform password reset doesn't ask for the authenticator code, though the next sign-in does.
+- ~~A platform password reset doesn't ask for the authenticator code, though the next sign-in does.~~ Fixed 10 Dec 2026: an admin with two-step sign-in needs a code (or a recovery code) to set a new password.
 - The "intended page" after sign-in is shared between store and platform logins; platform sign-in only follows it if it points inside `/platform`.
 - ~~Times show in UTC (B41, Phase 6).~~ Fixed in Phase 6.
 
@@ -405,7 +407,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 **Still open:**
 - Purchase orders aren't paged: the Purchases screen filters its list in the browser and the supplier panel needs every order. This is fine for hundreds of orders a year; page it server-side when shops pass a few thousand.
-- The "Renewal reminders — SMS" switch has no SMS sender behind it yet.
+- The "Renewal reminders — SMS" switch has no SMS sender behind it yet. Since 10 Dec 2026 it is shown switched off and marked "coming soon" in both places, and the server keeps it off.
 - The till still loads the whole catalogue at once (from Phase 3).
 - Reports group by day in PHP, which suits a shop's volume. Very large stores would want a summary table.
 

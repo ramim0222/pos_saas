@@ -13,7 +13,6 @@ export default function NotificationsSection({ notifications }) {
     const [lowStock, setLowStock] = useState(notifications.notify_low_stock);
     const [dailySales, setDailySales] = useState(notifications.notify_daily_sales_email);
     const [reminderEmail, setReminderEmail] = useState(notifications.reminder_email);
-    const [reminderSms, setReminderSms] = useState(notifications.reminder_sms);
     const [processing, setProcessing] = useState(false);
     const [saved, setSaved] = useState(false);
 
@@ -35,7 +34,6 @@ export default function NotificationsSection({ notifications }) {
                 notify_low_stock: lowStock,
                 notify_daily_sales_email: dailySales,
                 reminder_email: reminderEmail,
-                reminder_sms: reminderSms,
             },
             {
                 preserveScroll: true,
@@ -62,7 +60,8 @@ export default function NotificationsSection({ notifications }) {
             onChange: setDailySales,
         },
         { label: "Renewal reminders — Email", hint: "Sent before your subscription is due", checked: reminderEmail, onChange: setReminderEmail },
-        { label: "Renewal reminders — SMS", hint: "Sent to your registered phone number", checked: reminderSms, onChange: setReminderSms },
+        // No SMS sender yet (PROJECT_AUDIT.md): shown switched off, like on the billing page.
+        { label: "Renewal reminders — SMS", hint: "Coming soon. For now, reminders go by email.", checked: false, onChange: () => {}, disabled: true },
     ];
 
     return (
@@ -80,7 +79,7 @@ export default function NotificationsSection({ notifications }) {
                             <p className="text-sm font-medium text-front-ink">{t(row.label)}</p>
                             <p className="text-xs text-front-muted">{t(row.hint)}</p>
                         </div>
-                        <Toggle checked={row.checked} onChange={row.onChange} label={t("Toggle {value}", { value: t(row.label) })} />
+                        <Toggle checked={row.checked} onChange={row.onChange} disabled={row.disabled} label={t("Toggle {value}", { value: t(row.label) })} />
                     </div>
                 ))}
             </form>
