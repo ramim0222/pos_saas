@@ -46,6 +46,22 @@ return [
             'throw' => true,
         ],
 
+        // Off-site copies of backups (BACKUP_COPY_DISK=offsite). Any
+        // S3-compatible storage: AWS S3, Cloudflare R2, Backblaze B2, Wasabi,
+        // DigitalOcean Spaces. Use a private bucket and a key that can only
+        // reach it.
+        'offsite' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_OFFSITE_KEY'),
+            'secret' => env('BACKUP_OFFSITE_SECRET'),
+            'region' => env('BACKUP_OFFSITE_REGION', 'auto'),
+            'bucket' => env('BACKUP_OFFSITE_BUCKET'),
+            'endpoint' => env('BACKUP_OFFSITE_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('BACKUP_OFFSITE_PATH_STYLE', false),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

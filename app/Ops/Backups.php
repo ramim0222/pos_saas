@@ -26,6 +26,8 @@ class Backups
 {
     public const LAST_VERIFY = 'ops.backup.last_verify';
 
+    public const LAST_COPY = 'ops.backup.last_copy';
+
     /** Tables whose rows come and go by themselves; their counts aren't compared. */
     private const VOLATILE = ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens'];
 
@@ -52,16 +54,12 @@ class Backups
                 'tables' => $counts,
             ]);
 
-            $stream = fopen($zipPath, 'rb');
-            $this->disk()->writeStream($name, $stream);
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-
+            $this->upload($this->disk(), $name, $zipPath);
             $size = filesize($zipPath);
             $pruned = $this->prune();
+            $copy = $this->copy($name, $zipPath);
 
-            return ['name' => $name, 'size' => $size, 'tables' => count($counts), 'files' => $files, 'pruned' => $pruned];
+            return ['name' => $name, 'size' => $size, 'tables' => count($counts), 'files' => $files, 'pruned' => $pruned, 'copy' => $copy];
         } finally {
             File::deleteDirectory($work);
         }
@@ -71,14 +69,15 @@ class Backups
      * Load a backup into $database (default: the live one). Uploaded files are
      * put back only when asked, since a test restore must not touch them.
      */
-    public function restore(string $name, ?string $database = null, bool $withFiles = false): array
+    public function restore(string $name, ?string $database = null, bool $withFiles = false, bool $fromCopy = false): array
     {
         $connection = $this->connection();
         $database ??= $connection['database'];
         $work = $this->workDir();
 
         try {
-            $manifest = $this->unpack($name, $work);
+            $source = $fromCopy ? ($this->copyDisk() ?? throw new RuntimeException('No copy disk is set (BACKUP_COPY_DISK).')) : $this->disk();
+            $manifest = $this->unpack($name, $work, $source);
             $this->load($connection, $database, "{$work}/database.sql");
 
             if ($withFiles) {
@@ -148,19 +147,24 @@ class Backups
         return $result;
     }
 
-    /** Backup names on the disk, oldest first. */
-    public function list(): array
+    /** Backup names on the disk (or the copy disk), oldest first. */
+    public function list(bool $copies = false): array
     {
-        return collect($this->disk()->files(config('backup.path')))
+        $disk = $copies ? $this->copyDisk() : $this->disk();
+        if (! $disk) {
+            return [];
+        }
+
+        return collect($disk->files(config('backup.path')))
             ->filter(fn (string $path) => preg_match('/dokan-\d{8}-\d{6}\.zip$/', $path))
             ->sort()
             ->values()
             ->all();
     }
 
-    public function latest(): ?string
+    public function latest(bool $copies = false): ?string
     {
-        return Arr::last($this->list());
+        return Arr::last($this->list($copies));
     }
 
     /** When the newest backup was taken, from its name. */
@@ -172,14 +176,14 @@ class Backups
     }
 
     /** Delete backups past the keep window; the newest always stays. */
-    public function prune(): int
+    public function prune(bool $copies = false): int
     {
-        $all = $this->list();
-        $cutoff = now()->subDays(max(1, (int) config('backup.keep_days')));
+        $all = $this->list($copies);
+        $cutoff = now()->subDays(max(1, (int) config($copies ? 'backup.copy_keep_days' : 'backup.keep_days')));
         $old = array_filter(array_slice($all, 0, -1), fn (string $name) => $this->takenAt($name)->lt($cutoff));
 
         foreach ($old as $name) {
-            $this->disk()->delete($name);
+            ($copies ? $this->copyDisk() : $this->disk())->delete($name);
         }
 
         return count($old);
@@ -188,6 +192,56 @@ class Backups
     public function disk(): Filesystem
     {
         return Storage::disk(config('backup.disk'));
+    }
+
+    /** The off-site disk, or null when copies are off. */
+    public function copyDisk(): ?Filesystem
+    {
+        $name = config('backup.copy_disk');
+
+        return $name && $name !== config('backup.disk') ? Storage::disk($name) : null;
+    }
+
+    /**
+     * Copy a fresh backup to the copy disk. A failed copy doesn't undo the
+     * local backup: it is recorded for /health and reported by backup:run.
+     *
+     * @return array{ok: bool, at: string, backup: string, error?: string, pruned?: int}|null null when copies are off
+     */
+    private function copy(string $name, string $zipPath): ?array
+    {
+        $disk = $this->copyDisk();
+        if (! $disk) {
+            return null;
+        }
+
+        $result = ['at' => now()->utc()->toIso8601String(), 'backup' => $name];
+        try {
+            $this->upload($disk, $name, $zipPath);
+            if ($disk->size($name) !== filesize($zipPath)) {
+                throw new RuntimeException('the copy is not the same size as the backup');
+            }
+            $result += ['ok' => true, 'pruned' => $this->prune(copies: true)];
+        } catch (\Throwable $e) {
+            report($e);
+            $result += ['ok' => false, 'error' => $e->getMessage()];
+        }
+
+        Cache::forever(self::LAST_COPY, $result);
+
+        return $result;
+    }
+
+    private function upload(Filesystem $disk, string $name, string $path): void
+    {
+        $stream = fopen($path, 'rb');
+        try {
+            $disk->writeStream($name, $stream);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
     }
 
     /* ---------- Internals ---------- */
@@ -323,14 +377,15 @@ class Backups
         return $files;
     }
 
-    private function unpack(string $name, string $work): array
+    private function unpack(string $name, string $work, ?Filesystem $disk = null): array
     {
-        if (! $this->disk()->exists($name)) {
+        $disk ??= $this->disk();
+        if (! $disk->exists($name)) {
             throw new RuntimeException("No backup called {$name}.");
         }
 
         $zipPath = "{$work}/backup.zip";
-        $stream = $this->disk()->readStream($name);
+        $stream = $disk->readStream($name);
         $out = fopen($zipPath, 'wb');
         stream_copy_to_stream($stream, $out);
         fclose($out);

@@ -28,6 +28,9 @@ class Health
 
         if (config('backup.enabled')) {
             $checks['backup'] = $this->guard(fn () => $this->backup());
+            if (config('backup.copy_disk')) {
+                $checks['backup_copy'] = $this->guard(fn () => $this->backupCopy());
+            }
             if (config('backup.verify_database')) {
                 $checks['backup_restore'] = $this->guard(fn () => $this->restoreTest());
             }
@@ -82,6 +85,21 @@ class Health
         $hours = (int) floor($at->diffInMinutes(now()) / 60);
 
         return ['ok' => $hours <= config('backup.max_age_hours'), 'detail' => "latest is {$hours} h old"];
+    }
+
+    /** The off-site copy, from the last run's record (no call to the cloud on every health check). */
+    private function backupCopy(): array
+    {
+        $last = Cache::get(Backups::LAST_COPY);
+        if (! $last) {
+            return ['ok' => false, 'detail' => 'nothing copied off the server yet'];
+        }
+        if (! $last['ok']) {
+            return ['ok' => false, 'detail' => 'last copy failed: '.$last['error']];
+        }
+        $hours = (int) floor(Carbon::parse($last['at'])->diffInMinutes(now()) / 60);
+
+        return ['ok' => $hours <= config('backup.max_age_hours'), 'detail' => "latest copy is {$hours} h old"];
     }
 
     private function restoreTest(): array

@@ -31,6 +31,18 @@ class BackupRun extends Command
             $this->line("Deleted {$result['pruned']} backups older than ".config('backup.keep_days').' days.');
         }
 
+        $copy = $result['copy'];
+        if ($copy === null) {
+            $this->warn('Not copied off the server: set BACKUP_COPY_DISK (DEPLOY.md section 8).');
+        } elseif (! $copy['ok']) {
+            // The local backup is fine; the failure is reported and shows on /health.
+            $this->error('Copying it off the server failed: '.$copy['error']);
+
+            return self::FAILURE;
+        } else {
+            $this->info('Copied to '.config('backup.copy_disk').'.'.($copy['pruned'] ? " Deleted {$copy['pruned']} copies older than ".config('backup.copy_keep_days').' days.' : ''));
+        }
+
         return self::SUCCESS;
     }
 }

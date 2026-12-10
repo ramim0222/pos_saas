@@ -25,3 +25,6 @@ yarn-error.log
 # Build output and local notes
 /bootstrap/ssr
 /pos saas admin.txt
+
+# The Bangla review sheet (npm run bangla:review)
+/bangla-review.csv

@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build && vite build --ssr",
-        "dev": "vite"
+        "dev": "vite",
+        "bangla:review": "node scripts/bangla-review.mjs"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",

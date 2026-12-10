@@ -9,8 +9,11 @@
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\User;
+use App\Ops\Backups;
 use App\Ops\Health;
 use App\Services\StockService;
+use Carbon\Carbon;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -186,4 +189,64 @@ test('the products list filters stock status in the database and pages the resul
     $this->get('/admin/products?stock_status=in_stock&page=2')->assertInertia(fn ($page) => $page
         ->where('pagination.total', 14)->where('pagination.last_page', 2)->has('products', 2)
         ->where('products.0.name', 'In 13')->where('products.0.total_stock', 20));
+});
+
+/* ---------- Off-site copies ---------- */
+
+test('each backup is copied off the server, kept longer, and a failed copy is recorded for health', function () {
+    config(['backup.copy_disk' => 'offsite', 'backup.keep_days' => 14, 'backup.copy_keep_days' => 30]);
+    Storage::fake('backups');
+    Storage::fake('offsite');
+    $this->travelTo(Carbon::parse('2026-12-10 21:30', 'UTC'));
+
+    $zip = tempnam(sys_get_temp_dir(), 'bk');
+    file_put_contents($zip, str_repeat('backup bytes ', 100));
+    $backups = app(Backups::class);
+    $copy = fn (string $name) => (fn () => $this->copy($name, $zip))->call($backups);
+
+    // Older copies: one past the 30 days, one inside them.
+    Storage::disk('offsite')->put('dokan/dokan-20261101-213000.zip', 'old');
+    Storage::disk('offsite')->put('dokan/dokan-20261120-213000.zip', 'kept');
+
+    $result = $copy('dokan/dokan-20261210-213000.zip');
+    expect($result['ok'])->toBeTrue()->and($result['pruned'])->toBe(1);
+    expect(Storage::disk('offsite')->size('dokan/dokan-20261210-213000.zip'))->toBe(filesize($zip));
+    expect($backups->list(copies: true))->toBe(['dokan/dokan-20261120-213000.zip', 'dokan/dokan-20261210-213000.zip']);
+    expect(Cache::get(Backups::LAST_COPY)['ok'])->toBeTrue();
+
+    // Storage refuses: recorded, not thrown.
+    $broken = Mockery::mock(Filesystem::class);
+    $broken->shouldReceive('writeStream')->andThrow(new RuntimeException('access denied'));
+    Storage::set('offsite', $broken);
+    $failed = $copy('dokan/dokan-20261211-213000.zip');
+    expect($failed['ok'])->toBeFalse()->and($failed['error'])->toBe('access denied');
+
+    config(['backup.enabled' => true, 'backup.verify_database' => null, 'monitoring.health_token' => null]);
+    Cache::forever(Health::HEARTBEAT, now()->timestamp);
+    $this->getJson('/health')->assertJsonPath('checks.backup_copy.ok', false)
+        ->assertJsonPath('checks.backup_copy.detail', 'last copy failed: access denied');
+
+    Cache::forever(Backups::LAST_COPY, ['ok' => true, 'at' => now()->subHours(3)->toIso8601String(), 'backup' => 'x']);
+    $this->getJson('/health')->assertJsonPath('checks.backup_copy.ok', true)
+        ->assertJsonPath('checks.backup_copy.detail', 'latest copy is 3 h old');
+
+    @unlink($zip);
+});
+
+test('restoring from the off-site copies needs a copy disk, and lists them', function () {
+    config(['backup.copy_disk' => null]);
+    $this->artisan('backup:restore', ['--from-copy' => true, '--list' => true])
+        ->expectsOutputToContain('No copy disk is set')
+        ->assertFailed();
+
+    config(['backup.copy_disk' => 'offsite']);
+    Storage::fake('backups');
+    Storage::fake('offsite');
+    Storage::disk('offsite')->put('dokan/dokan-20261209-213000.zip', 'x');
+
+    $this->artisan('backup:restore', ['--from-copy' => true, '--list' => true])
+        ->expectsOutputToContain('dokan/dokan-20261209-213000.zip')
+        ->assertSuccessful();
+    // Without --from-copy it reads the server's own backups.
+    $this->artisan('backup:restore', ['--list' => true])->expectsOutputToContain('No backups yet.')->assertSuccessful();
 });

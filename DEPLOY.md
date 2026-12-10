@@ -141,9 +141,33 @@ weekly `backup:verify` restores the latest one into `dokan_restore_check`,
 compares row counts with the live database, and records the result for `/health`.
 
 **Copy backups off the server.** A backup on the same disk doesn't survive
-losing the server. Either sync `BACKUP_LOCAL_ROOT` to other storage
-nightly (`rclone`, `rsync`), or define an S3-compatible disk in
-`config/filesystems.php` and set `BACKUP_DISK` to it.
+losing the server. With `BACKUP_COPY_DISK=offsite`, each backup is also copied
+to S3-compatible cloud storage (Cloudflare R2, Backblaze B2, AWS S3, Wasabi,
+DigitalOcean Spaces). Copies are kept `BACKUP_COPY_KEEP_DAYS` (14) days, which is what
+the terms and privacy policy promise; change those before keeping them longer.
+
+1. Create a **private** bucket, for example `dokan-backups`. R2 and B2 cost a few
+   taka a month at this size (about 4 MB per backup at 30,000 sales).
+2. Create an access key limited to that bucket, with read, write and delete.
+3. Add to `.env`:
+
+   ```dotenv
+   BACKUP_COPY_DISK=offsite
+   BACKUP_OFFSITE_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com   # leave empty for AWS S3
+   BACKUP_OFFSITE_REGION=auto                                              # AWS: e.g. ap-south-1
+   BACKUP_OFFSITE_BUCKET=dokan-backups
+   BACKUP_OFFSITE_KEY=...
+   BACKUP_OFFSITE_SECRET=...
+   ```
+
+4. Run `php artisan config:cache && php artisan backup:run`. It should end
+   with "Copied to offsite." `/health` then shows `backup_copy`.
+
+A failed copy doesn't undo the local backup: `backup:run` exits with an error,
+the error is reported, and `/health` turns red until a copy succeeds.
+
+The ZIPs hold every store's data, including password hashes. Keep the bucket
+private and the key out of anything shared.
 
 Restoring after a disaster:
 
@@ -153,6 +177,11 @@ php artisan backup:restore --list                        # pick a backup
 php artisan backup:restore dokan-20261214-213000.zip --force --with-files
 php artisan up
 ```
+
+On a new server (the old one and its backups are gone), set up `.env` with
+the same `BACKUP_OFFSITE_*` keys and add `--from-copy` to both commands:
+`php artisan backup:restore --from-copy --list`, then
+`php artisan backup:restore <file> --from-copy --force --with-files`.
 
 To look at old data without touching the live store, restore into another database:
 `php artisan backup:restore <file> --database=dokan_inspect`.

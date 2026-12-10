@@ -209,7 +209,7 @@ function Privacy({ contact }) {
             <Section title="Who else sees it">
                 <List
                     items={[
-                        "Our hosting provider, which stores the servers and backups.",
+                        "Our hosting provider, which stores the servers and backups, and a cloud storage provider that keeps a copy of the backups.",
                         "Our email provider, to deliver account and reminder emails.",
                         "bKash, for payments you make to us.",
                         "Authorities, only where the law requires it.",

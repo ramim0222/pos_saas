@@ -12,6 +12,7 @@ class BackupRestore extends Command
         {backup? : Backup name as listed by --list (default: the latest)}
         {--database= : Load into this database instead of the live one}
         {--with-files : Also put the uploaded files back}
+        {--from-copy : Use the off-site copies (BACKUP_COPY_DISK), e.g. on a new server}
         {--list : Show the backups and stop}
         {--force : Allow overwriting the live database}';
 
@@ -19,14 +20,21 @@ class BackupRestore extends Command
 
     public function handle(Backups $backups): int
     {
+        $fromCopy = (bool) $this->option('from-copy');
+        if ($fromCopy && ! $backups->copyDisk()) {
+            $this->error('No copy disk is set: add BACKUP_COPY_DISK and the BACKUP_OFFSITE_* keys to .env.');
+
+            return self::FAILURE;
+        }
+
         if ($this->option('list')) {
-            $list = $backups->list();
+            $list = $backups->list($fromCopy);
             $list ? $this->table(['Backup'], array_map(fn ($n) => [$n], array_reverse($list))) : $this->line('No backups yet.');
 
             return self::SUCCESS;
         }
 
-        $name = $this->argument('backup') ?: $backups->latest();
+        $name = $this->argument('backup') ?: $backups->latest($fromCopy);
         if (! $name) {
             $this->error('There are no backups to restore.');
 
@@ -52,7 +60,7 @@ class BackupRestore extends Command
         }
 
         try {
-            $manifest = $backups->restore($name, $target, (bool) $this->option('with-files'));
+            $manifest = $backups->restore($name, $target, (bool) $this->option('with-files'), $fromCopy);
         } catch (Throwable $e) {
             $this->error('Restore failed: '.$e->getMessage());
 

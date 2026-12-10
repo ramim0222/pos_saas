@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): the website in Bangla, Bangla digits, faster reports (uncommitted, on `kimi`).** The public site and the sign-in, sign-up and password pages are in Bangla, with a switch in the top bar. A visitor's choice is kept for the visit and becomes their account's language when they sign up. The terms and privacy policy stay English until the lawyer's review. Sign-up and password-reset emails are now in the person's language too (they were English). Settings → Receipt has an optional "Bangla digits" switch for Bangla receipts: amounts, quantities, dates and phone numbers print in ০১২৩, and invoice numbers stay as they are. Reports at 30,000 sales over 90 days went from 5.5 s to 2.2 s, and this month's from 3.1 s to 0.9 s. The product table sends one page instead of every product (it was 4 MB at 30,000 products), and a faster local-day calculation saves about 0.3 s per chart. Fixed: words ran together around links in four places from Phase 12 (for example "Head toBilling"). Tests: 229 pass.
+> **Update 10 Dec 2026 (latest): ready for the outside reviews (uncommitted, on `kimi`).** Backups can now be copied off the server: with `BACKUP_COPY_DISK=offsite` and a bucket's keys in `.env`, each nightly backup is also copied to S3-compatible storage (R2, B2, S3), copies are kept 14 days like the local ones (what the terms promise), `/health` shows the copy's age or its last error, and `backup:restore --from-copy` rebuilds a new server from it. Tested end to end on MariaDB: backed up, copied, restored from the copy, and all 30,002 sales came back. The privacy policy now names the backup storage. Three hand-offs are ready: `docs/legal-review-brief.md` for the lawyer, `docs/pentest-brief.md` for the penetration tester, and `npm run bangla:review`, which writes a sheet of all 1,918 Bangla lines next to their English for a native speaker. Local `.env` now has `APP_NAME=Dokan`. Tests: 231 pass.
+
+> **Update 10 Dec 2026 (earlier): the website in Bangla, Bangla digits, faster reports (committed in `3b3b4a8`).** The public site and the sign-in, sign-up and password pages are in Bangla, with a switch in the top bar. A visitor's choice is kept for the visit and becomes their account's language when they sign up. The terms and privacy policy stay English until the lawyer's review. Sign-up and password-reset emails are now in the person's language too (they were English). Settings → Receipt has an optional "Bangla digits" switch for Bangla receipts: amounts, quantities, dates and phone numbers print in ০১২৩, and invoice numbers stay as they are. Reports at 30,000 sales over 90 days went from 5.5 s to 2.2 s, and this month's from 3.1 s to 0.9 s. The product table sends one page instead of every product (it was 4 MB at 30,000 products), and a faster local-day calculation saves about 0.3 s per chart. Fixed: words ran together around links in four places from Phase 12 (for example "Head toBilling"). Tests: 229 pass.
 
 > **Update 10 Dec 2026 (earlier): pages that grow with a store (committed in `3bf919e`).** The Purchases screen is paged and filtered on the server, its order form searches products as you type instead of listing the whole catalogue, and a supplier's orders and payments load when its panel opens: at 30,000 products the page went from 3.4 s and 2.8 MB to 14 ms and 19 KB. The inventory page went from about 0.6 s to 0.33 s (stock is summed only for the products on the page when no status filter is set, and a new `products(store_id, name, id)` index serves both product lists). `php artisan stores:delete {id}` deletes one store from the command line, and deleting a store now also removes the messages its staff sent through the contact form. Tests: 227 pass.
 
@@ -494,12 +496,12 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 
 **Still open:**
 - The pilot.
-- A lawyer should review the terms and privacy policy. They commit you to 30 days' notice of price changes, a 7-day refund, and deleting stores unpaid for 90 days. Nothing deletes those stores automatically yet.
-- Backups stay on the server unless copied elsewhere (`DEPLOY.md` section 8).
-- An independent penetration test. Ours covered headers, limits, tenancy (`TenancyTest.php`) and dependencies, not an outside attacker's view.
+- A lawyer should review the terms and privacy policy. They commit you to 30 days' notice of price changes, a 7-day refund, and deleting stores unpaid for 90 days. Nothing deletes those stores automatically yet. *The brief to send is `docs/legal-review-brief.md`.*
+- ~~Backups stay on the server unless copied elsewhere (`DEPLOY.md` section 8).~~ Built 10 Dec 2026: off-site copies (`BACKUP_COPY_DISK`). Still needed: create the bucket and put its keys in the server's `.env` (`DEPLOY.md` section 8).
+- An independent penetration test. Ours covered headers, limits, tenancy (`TenancyTest.php`) and dependencies, not an outside attacker's view. *The brief to send is `docs/pentest-brief.md`; it needs a staging server with two test shops.*
 - The About page team section: confirm the people are real, or remove it.
 - The till still loads the whole catalogue (518 KB at 3,000 products) and the inventory page every product (1.6 MB, 2.9 s). Both are fine for a pilot and need paging or search before stores with tens of thousands of products.
-- Local `.env` has `APP_NAME=pos_saas`, which shows in page titles; set it to `Dokan` (`.env.example` already does).
+- ~~Local `.env` has `APP_NAME=pos_saas`, which shows in page titles; set it to `Dokan` (`.env.example` already does).~~ Done 10 Dec 2026.
 
 ### After launch: Phases 9–12 (planned 10 Dec 2026)
 
@@ -610,7 +612,7 @@ Before this, only the till, the menus and the top bar were translated (`bn.js`, 
 - [x] Public site and the sign-in pages in Bangla, with a language switch (`resources/js/lib/i18n/bnSite.js`). Visitors' choice lives in the session (`PUT /language`) and carries into sign-up.
 - [ ] The terms and privacy translated (after the lawyer's review).
 - [x] Bangla digits (০১২৩) on Bangla receipts, as a store setting (`store_settings.receipt_bangla_digits`). Store screens keep Latin digits: shops read them, and changing every number on screen would need one shared formatter first.
-- A native speaker should review the wording before release.
+- A native speaker should review the wording before release. `npm run bangla:review` writes `bangla-review.csv` with every line and a column for their changes.
 
 **Phase 12 notes**
 - **How text is translated.** Components are written in English and wrapped in `t()`; anything without an entry shows in English, never blank. `plural()` handles counts. The server uses `__()` with `lang/bn.json`.

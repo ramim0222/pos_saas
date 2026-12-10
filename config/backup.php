@@ -5,9 +5,9 @@
  *
  * Each backup is one ZIP: the MySQL/MariaDB dump, the uploaded files
  * (product images, logos, payment screenshots) and a manifest of row counts.
- * Keep them off the app server: point BACKUP_DISK at a cloud disk (S3, R2,
- * Spaces) in config/filesystems.php. The default "backups" disk is a folder
- * on the same server, which protects against mistakes but not a lost server.
+ * The "backups" disk is a folder on the app server: quick to restore from,
+ * but lost with the server. Set BACKUP_COPY_DISK=offsite (and the
+ * BACKUP_OFFSITE_* keys) so each backup is also copied to cloud storage.
  */
 
 return [
@@ -36,4 +36,11 @@ return [
 
     // /health reports trouble when the last good backup is older than this.
     'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 36),
+
+    // A second copy of every backup on another disk, normally "offsite"
+    // (config/filesystems.php). Empty: no copy. The terms and privacy policy
+    // promise backups are gone 14 days after a store is deleted; change them
+    // before keeping copies longer.
+    'copy_disk' => env('BACKUP_COPY_DISK') ?: null,
+    'copy_keep_days' => (int) env('BACKUP_COPY_KEEP_DAYS', 14),
 ];
