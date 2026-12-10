@@ -2,6 +2,7 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { Plus, X } from "lucide-react";
 import { money } from "@/lib/locale";
+import ProductSearchSelect from "@/Components/Admin/ProductSearchSelect";
 
 import { t } from "@/lib/i18n";
 let tempIdCounter = 0;
@@ -14,13 +15,15 @@ export function emptyItem() {
     return {
         clientId: nextTempId(),
         product_id: "",
+        product: null,
         variant_id: "",
         quantity: "",
         unit_cost: "",
     };
 }
 
-export default function PurchaseOrderItemsBuilder({ items, onChange, products }) {
+/** Line items of a purchase order. Products are searched on the server, so this works with any size of catalogue. */
+export default function PurchaseOrderItemsBuilder({ items, onChange }) {
     const rowRefs = useRef({});
 
     const updateItem = (clientId, patch) => {
@@ -37,13 +40,14 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
             const height = el.scrollHeight;
             gsap.fromTo(
                 el,
-                { height: 0, opacity: 0 },
+                // Clipped only while it opens, so the product search list can overflow the row.
+                { height: 0, opacity: 0, overflow: "hidden" },
                 {
                     height,
                     opacity: 1,
                     duration: 0.32,
                     ease: "power2.out",
-                    onComplete: () => gsap.set(el, { height: "auto" }),
+                    onComplete: () => gsap.set(el, { height: "auto", clearProps: "overflow" }),
                 },
             );
         });
@@ -55,6 +59,7 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
             onChange(items.filter((item) => item.clientId !== clientId));
             return;
         }
+        gsap.set(el, { overflow: "hidden" });
         gsap.to(el, {
             height: 0,
             opacity: 0,
@@ -92,7 +97,7 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
             ) : (
                 <div className="space-y-3">
                     {items.map((item) => {
-                        const product = products.find((p) => p.id === Number(item.product_id));
+                        const product = item.product;
                         const lineTotal = (Number(item.quantity) || 0) * (Number(item.unit_cost) || 0);
 
                         return (
@@ -101,23 +106,16 @@ export default function PurchaseOrderItemsBuilder({ items, onChange, products })
                                 ref={(el) => {
                                     if (el) rowRefs.current[item.clientId] = el;
                                 }}
-                                className="overflow-hidden rounded-lg border border-front-line p-3"
+                                className="rounded-lg border border-front-line p-3"
                             >
                                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-                                    <select
-                                        value={item.product_id}
-                                        onChange={(e) =>
-                                            updateItem(item.clientId, { product_id: e.target.value, variant_id: "" })
+                                    <ProductSearchSelect
+                                        value={product}
+                                        onChange={(picked) =>
+                                            updateItem(item.clientId, { product_id: picked ? String(picked.id) : "", product: picked, variant_id: "" })
                                         }
-                                        className={`${fieldClass} sm:col-span-2`}
-                                    >
-                                        <option value="">{t("Select product")}</option>
-                                        {products.map((p) => (
-                                            <option key={p.id} value={p.id}>
-                                                {p.name} ({p.sku})
-                                            </option>
-                                        ))}
-                                    </select>
+                                        className="sm:col-span-2"
+                                    />
 
                                     {product?.variants?.length > 0 ? (
                                         <select

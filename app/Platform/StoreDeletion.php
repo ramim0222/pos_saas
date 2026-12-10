@@ -16,7 +16,9 @@ use Throwable;
 
 /**
  * Deletes a store and everything in it: records, staff accounts and their
- * notifications, and uploaded files. Cannot be undone; backups
+ * notifications, messages its staff sent through the contact form, and
+ * uploaded files. Very large stores are better deleted with
+ * `php artisan stores:delete`, which has no web time limit. Cannot be undone; backups
  * holding the store age out within backup.keep_days.
  *
  * Kept: the store's billing payments, copied to deleted_store_billing because
@@ -58,6 +60,8 @@ class StoreDeletion
         return collect(self::BY_STORE)
             ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->where('store_id', $store->id)->count()])
             ->put('users', DB::table('users')->where('store_id', $store->id)->count())
+            ->put('contact_messages', DB::table('contact_messages')
+                ->whereIn('email', DB::table('users')->where('store_id', $store->id)->select('email'))->count())
             ->filter()
             ->all();
     }
@@ -101,6 +105,8 @@ class StoreDeletion
                 ->whereIn('notifiable_type', [User::class, (new User)->getMorphClass()])
                 ->whereIn('notifiable_id', $users)->delete();
             $deleted['password_reset_tokens'] = DB::table('password_reset_tokens')->whereIn('email', $emails)->delete();
+            // The contact inbox isn't linked to stores; messages are matched by the staff's addresses.
+            $deleted['contact_messages'] = DB::table('contact_messages')->whereIn('email', $emails)->delete();
 
             DB::table('stores')->where('id', $id)->update(['owner_id' => null]);
             $deleted['users'] = DB::table('users')->where('store_id', $id)->delete();

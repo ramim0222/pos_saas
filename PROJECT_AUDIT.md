@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): follow-up fixes (uncommitted, on `kimi`).** A platform admin with two-step sign-in must give an authenticator or recovery code to reset their password from an emailed link; a wrong link never uses up a recovery code, and refusals go in the platform audit log. The SMS renewal-reminder switch in Settings → Notifications is now off and marked "coming soon" like the one on the billing page, and the server keeps SMS reminders off whatever is posted. Tests: 224 pass.
+> **Update 10 Dec 2026 (latest): pages that grow with a store (uncommitted, on `kimi`).** The Purchases screen is paged and filtered on the server, its order form searches products as you type instead of listing the whole catalogue, and a supplier's orders and payments load when its panel opens: at 30,000 products the page went from 3.4 s and 2.8 MB to 14 ms and 19 KB. The inventory page went from about 0.6 s to 0.33 s (stock is summed only for the products on the page when no status filter is set, and a new `products(store_id, name, id)` index serves both product lists). `php artisan stores:delete {id}` deletes one store from the command line, and deleting a store now also removes the messages its staff sent through the contact form. Tests: 227 pass.
+
+> **Update 10 Dec 2026 (earlier): follow-up fixes (committed in `d6cea2e`).** A platform admin with two-step sign-in must give an authenticator or recovery code to reset their password from an emailed link; a wrong link never uses up a recovery code, and refusals go in the platform audit log. The SMS renewal-reminder switch in Settings → Notifications is now off and marked "coming soon" like the one on the billing page, and the server keeps SMS reminders off whatever is posted. Tests: 224 pass.
 
 > **Update 10 Dec 2026 (earlier): Phase 12 is done, except the public site (committed in `c328594`).** Store pages, server messages, validation errors, emails, alerts and the staff invitation page follow each person's language; receipts follow a separate store setting ("Receipt language"). The Bangla words are a separate download that only Bangla pages wait for. Tests: 222 pass, including `BanglaTest.php`. A native speaker should review the wording. See the Phase 12 notes in section 4.
 
@@ -406,7 +408,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - **Email delivery.** Emails go through the database queue so a slow mail server never holds up a sale. The scheduler works the queue every minute, so running `php artisan schedule:run` from cron each minute is enough. A supervised `queue:work` is better at scale.
 
 **Still open:**
-- Purchase orders aren't paged: the Purchases screen filters its list in the browser and the supplier panel needs every order. This is fine for hundreds of orders a year; page it server-side when shops pass a few thousand.
+- ~~Purchase orders aren't paged: the Purchases screen filters its list in the browser and the supplier panel needs every order. This is fine for hundreds of orders a year; page it server-side when shops pass a few thousand.~~ Fixed 10 Dec 2026: paged and filtered on the server; the supplier panel loads its own history; the order form searches products.
 - The "Renewal reminders — SMS" switch has no SMS sender behind it yet. Since 10 Dec 2026 it is shown switched off and marked "coming soon" in both places, and the server keeps it off.
 - The till still loads the whole catalogue at once (from Phase 3).
 - Reports group by day in PHP, which suits a shop's volume. Very large stores would want a summary table.
@@ -524,8 +526,8 @@ There is no way to delete a store today, yet the privacy page says "ask us and w
 - **Checked on MariaDB.** The load-test store (30,041 sales, 75,210 sale lines, 3,018 products) was deleted through the screen in about 12 s. The service raises PHP's time limit so a bigger store isn't rolled back by the 30 s web limit. A second store was warned by a real `stores:prune` run (a second run sent nothing), then deleted. The audit log shows both.
 
 **Still open:**
-- Very large stores (several hundred thousand sales) should be deleted from the command line or a queued job rather than the web request. There's no command for a single store yet; `StoreDeletion` can be called from `php artisan tinker`.
-- Deleting doesn't remove a store's rows from the contact inbox (`contact_messages` isn't linked to stores).
+- ~~Very large stores (several hundred thousand sales) should be deleted from the command line or a queued job rather than the web request. There's no command for a single store yet; `StoreDeletion` can be called from `php artisan tinker`.~~ Fixed 10 Dec 2026: `php artisan stores:delete {id} --reason="…"` shows what the store holds, asks for the name to be typed, and has no time limit.
+- ~~Deleting doesn't remove a store's rows from the contact inbox (`contact_messages` isn't linked to stores).~~ Fixed 10 Dec 2026: messages sent from the store's staff addresses are deleted with it. Messages sent from other addresses can't be tied to the store.
 
 ### Phase 10: Big catalogues (3–4 days) ✅ done 10 Dec 2026
 Before: at 3,000 products the till loaded 518 KB and the inventory page 1.6 MB in 2.9 s.
@@ -559,7 +561,7 @@ Before: at 3,000 products the till loaded 518 KB and the inventory page 1.6 MB i
 
 **Still open:**
 - The first download is 5.6 MB uncompressed at 30,000 products; turn on gzip for JSON (`DEPLOY.md` section 1). Fields could be shortened later if that isn't enough.
-- The inventory page takes 0.6–0.7 s at 30,000 products: under the target, but it is the slowest page left. Stock per product kept in a column would make it faster.
+- The inventory page takes about 0.33 s at 30,000 products (was 0.6–0.7 s). What is left is the two summary-card queries (low/out counts and stock value), which read every stock level. A stock column per product wouldn't help, since stock is shown per branch and per person's branches; a summary kept up to date by `StockService` would. Filtering by stock status is still about 0.8 s. The inventory page also sends every product batch with an expiry date; fine for now, but it should be paged if stores record thousands of batches.
 - `PurchaseOrderFormPanel` and `LoyaltyRing` animate numbers the way the adjustment panel did. They haven't crashed in testing, but they could if closed mid-count.
 
 ### Phase 11: Offline till, second round (3–4 days) ✅ done 10 Dec 2026

@@ -352,3 +352,50 @@ test('profit uses the cost recorded at sale time, and uncosted sales are reporte
             ->where('profitLoss.total_cogs', 1000)
             ->where('profitLoss.uncosted_revenue', 350));
 });
+
+test('purchase orders are paged and filtered on the server, and a supplier\'s history loads on its own', function () {
+    $s = stockStore();
+    $rahim = Supplier::create(['name' => 'Rahim Traders', 'is_active' => true]);
+    $karim = Supplier::create(['name' => 'Karim & Sons', 'is_active' => true]);
+    foreach (range(1, 55) as $n) {
+        PurchaseOrder::create([
+            'po_number' => "PO-{$n}", 'supplier_id' => $n <= 3 ? $karim->id : $rahim->id, 'branch_id' => $s->main->id,
+            'created_by' => $s->owner->id, 'status' => $n === 1 ? 'sent' : 'draft', 'order_date' => now()->subDays($n), 'total_amount' => 100,
+        ]);
+    }
+    $rahim->payments()->create(['amount' => 50, 'method' => 'cash', 'paid_at' => now()]);
+
+    // The page carries one page of orders, and no catalogue or payments.
+    $this->get(route('admin.purchases.index'))->assertInertia(fn ($page) => $page
+        ->has('purchaseOrders', 50)
+        ->where('pagination.total', 55)
+        ->missing('products')
+        ->missing('payments'));
+
+    $this->get(route('admin.purchases.index', ['search' => 'karim']))->assertInertia(fn ($page) => $page->has('purchaseOrders', 3));
+    $this->get(route('admin.purchases.index', ['status' => 'sent']))->assertInertia(fn ($page) => $page
+        ->has('purchaseOrders', 1)->where('purchaseOrders.0.po_number', 'PO-1'));
+    $this->get(route('admin.purchases.index', ['status' => 'nonsense']))->assertInertia(fn ($page) => $page->where('pagination.total', 55));
+
+    $history = $this->getJson(route('admin.purchases.suppliers.history', $karim))->assertOk()->json();
+    expect($history['orders'])->toHaveCount(3)->and($history['payments'])->toBe([]);
+    expect($this->getJson(route('admin.purchases.suppliers.history', $rahim))->json('payments.0.amount'))->toEqual(50);
+});
+
+test('the inventory page pages through products with their stock, with or without a status filter', function () {
+    $s = stockStore();
+    StockService::receive($s->product->id, null, $s->main->id, 1, 400, 'purchase_receipt');
+    $tea = Product::create(['name' => 'Tea', 'sku' => 'TEA', 'unit_type' => 'pcs', 'tax_class' => 'standard', 'status' => 'active', 'price' => 10, 'reorder_point' => 0]);
+    StockService::receive($tea->id, null, $s->second->id, 30, 5, 'purchase_receipt');
+
+    $this->get(route('admin.inventory.index'))->assertInertia(fn ($page) => $page
+        ->where('rows.0.name', 'Rice 5kg')->where('rows.0.stock', 1)->where('rows.0.status', 'low')
+        ->where('rows.1.name', 'Tea')->where('rows.1.stock', 30)->where('rows.1.status', 'in_stock')
+        ->where('summary.total_stock_value', 550));
+
+    $this->get(route('admin.inventory.index', ['branch' => $s->main->id]))->assertInertia(fn ($page) => $page
+        ->where('rows.1.stock', 0)->where('rows.1.status', 'out'));
+
+    $this->get(route('admin.inventory.index', ['status' => 'low']))->assertInertia(fn ($page) => $page
+        ->has('rows', 1)->where('rows.0.name', 'Rice 5kg'));
+});

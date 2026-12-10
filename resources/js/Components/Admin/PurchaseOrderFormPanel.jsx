@@ -10,6 +10,7 @@ import FrontTextarea from "@/Components/Front/FrontTextarea";
 import { FrontButton } from "@/Components/Front/Button";
 import PurchaseOrderItemsBuilder, { emptyItem } from "@/Components/Admin/PurchaseOrderItemsBuilder";
 import { currencySymbol } from "@/lib/locale";
+import { searchProducts } from "@/lib/inventoryProducts";
 
 import { t } from "@/lib/i18n";
 function toFormItems(po) {
@@ -17,13 +18,15 @@ function toFormItems(po) {
     return po.items.map((item) => ({
         clientId: `existing-${item.id}`,
         product_id: String(item.product_id),
+        // Variants are fetched when the form opens (below).
+        product: { id: item.product_id, name: item.product, sku: item.sku, variants: null },
         variant_id: item.variant_id ? String(item.variant_id) : "",
         quantity: String(item.quantity),
         unit_cost: String(item.unit_cost),
     }));
 }
 
-export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers, branches, products }) {
+export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers, branches }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
     const totalRef = useRef(null);
@@ -47,6 +50,30 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
         setItems(toFormItems(order));
         setErrors({});
     }, [open, order, suppliers, branches]);
+
+    // An order being edited: fetch its products' variants (50 ids per request).
+    useEffect(() => {
+        if (!open || !order?.items?.length) return;
+        let cancelled = false;
+        const ids = [...new Set(order.items.map((item) => item.product_id))];
+        const chunks = [];
+        for (let i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50));
+        Promise.all(chunks.map((chunk) => searchProducts({ ids: chunk })))
+            .then((lists) => {
+                if (cancelled) return;
+                const byId = new Map(lists.flat().map((p) => [p.id, p]));
+                setItems((current) =>
+                    current.map((item) => {
+                        const found = byId.get(Number(item.product_id));
+                        return found ? { ...item, product: { ...item.product, variants: found.variants } } : item;
+                    }),
+                );
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [open, order]);
 
     useGSAP(
         () => {
@@ -182,7 +209,7 @@ export default function PurchaseOrderFormPanel({ open, onClose, order, suppliers
                         </div>
                     </div>
 
-                    <PurchaseOrderItemsBuilder items={items} onChange={setItems} products={products} />
+                    <PurchaseOrderItemsBuilder items={items} onChange={setItems} />
                     {errors.items && <p className="text-sm text-red-400">{errors.items}</p>}
 
                     <div>

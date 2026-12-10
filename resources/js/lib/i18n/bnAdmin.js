@@ -975,4 +975,11 @@ export default {
     "Your team is waiting.": "আপনার দল অপেক্ষা করছে।",
     "Set a password to start working with your store on Dokan.": "Dokan-এ আপনার দোকানের সাথে কাজ শুরু করতে একটি পাসওয়ার্ড দিন।",
     "Confirm password": "পাসওয়ার্ড নিশ্চিত করুন",
+
+    // Labels and statuses that reach t() through variables.
+    "Couldn't load this. Close the panel and open it again.": "এটি লোড করা যায়নি। প্যানেল বন্ধ করে আবার খুলুন।",
+    "Loading…": "লোড হচ্ছে…",
+    "Cancel {po_number}? This cannot be undone.": "{po_number} বাতিল করবেন? এটি আর ফেরানো যাবে না।",
+    "Delete draft {po_number}?": "খসড়া {po_number} মুছবেন?",
+    "orders": "অর্ডার",
 };

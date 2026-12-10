@@ -48,17 +48,49 @@ class InventoryController extends Controller
         $search = $request->string('search')->trim()->toString();
         $statusFilter = in_array($request->query('status'), ['in_stock', 'low', 'out'], true) ? $request->query('status') : null;
 
-        $page = $withStock()
-            ->select(['products.id', 'products.name', 'products.sku', 'products.category_id', 'products.reorder_point', 'products.cost_price', 'products.updated_at'])
-            ->selectRaw("{$stock} as stock, {$status} as stock_status")
-            ->with('category:id,name')
-            ->withExists('variants')
-            ->when($search, fn ($q) => $q->where(fn ($q) => $q->where('products.name', 'like', "%{$search}%")
-                ->orWhere('products.sku', 'like', "%{$search}%")
-                ->orWhere('products.barcode', 'like', "%{$search}%")))
-            ->when($statusFilter, fn ($q) => $q->whereRaw("{$status} = ?", [$statusFilter]))
-            ->orderBy('products.name')->orderBy('products.id')
-            ->paginate(Paging::PER_PAGE)->withQueryString();
+        $columns = ['products.id', 'products.name', 'products.sku', 'products.category_id', 'products.reorder_point', 'products.cost_price', 'products.updated_at'];
+        $matching = fn ($q) => $q->when($search, fn ($q) => $q->where(fn ($q) => $q->where('products.name', 'like', "%{$search}%")
+            ->orWhere('products.sku', 'like', "%{$search}%")
+            ->orWhere('products.barcode', 'like', "%{$search}%")));
+
+        if ($statusFilter) {
+            // Filtering by stock status needs every product's stock.
+            $page = $withStock()
+                ->select($columns)
+                ->selectRaw("{$stock} as stock, {$status} as stock_status")
+                ->with('category:id,name')
+                ->withExists('variants')
+                ->tap($matching)
+                ->whereRaw("{$status} = ?", [$statusFilter])
+                ->orderBy('products.name')->orderBy('products.id')
+                ->paginate(Paging::PER_PAGE)->withQueryString();
+        } else {
+            // Otherwise the page comes from products alone, and stock is summed
+            // for the products on it: at 30,000 products this saves two passes
+            // over every stock level.
+            $page = Product::query()
+                ->select($columns)
+                ->with('category:id,name')
+                ->withExists('variants')
+                ->tap($matching)
+                ->orderBy('products.name')->orderBy('products.id')
+                ->paginate(Paging::PER_PAGE)->withQueryString();
+
+            $onPage = $this->stockInView($branchId)
+                ->whereIn('sl.product_id', $page->getCollection()->pluck('id'))
+                ->groupBy('sl.product_id')
+                ->selectRaw('sl.product_id, SUM(sl.quantity) as stock')
+                ->pluck('stock', 'product_id');
+
+            $page->getCollection()->each(function (Product $product) use ($onPage) {
+                $product->stock = (int) ($onPage[$product->id] ?? 0);
+                $product->stock_status = match (true) {
+                    $product->stock <= 0 => 'out',
+                    $product->stock <= $product->reorder_point => 'low',
+                    default => 'in_stock',
+                };
+            });
+        }
 
         // When each product on this page last moved (B50).
         $lastMoved = BranchAccess::apply(StockMovement::query())
@@ -87,6 +119,7 @@ class InventoryController extends Controller
             ];
         });
 
+        // Two passes over the stock levels. (One combined query was tried: it was slower.)
         $counts = $withStock()->toBase()
             ->selectRaw('COUNT(*) as skus')
             ->selectRaw("SUM(CASE WHEN {$stock} <= 0 THEN 1 ELSE 0 END) as out_of_stock")

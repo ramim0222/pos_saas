@@ -1,27 +1,27 @@
 <?php
 
-use App\Http\Controllers\OpsController;
-use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
+use App\Http\Controllers\Admin\BranchController as AdminBranchController;
 use App\Http\Controllers\Admin\CatalogController as AdminCatalogController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\CustomerGroupController as AdminCustomerGroupController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\PosController as AdminPosController;
-use App\Http\Controllers\Admin\ShiftController as AdminShiftController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\PurchaseOrderController as AdminPurchaseOrderController;
 use App\Http\Controllers\Admin\ReportsController as AdminReportsController;
 use App\Http\Controllers\Admin\SalesController as AdminSalesController;
-use App\Http\Controllers\Admin\BranchController as AdminBranchController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Admin\ShiftController as AdminShiftController;
 use App\Http\Controllers\Admin\StaffController as AdminStaffController;
 use App\Http\Controllers\Admin\SupplierController as AdminSupplierController;
 use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Billing\BkashCallbackController;
 use App\Http\Controllers\Billing\FakeBkashController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\OpsController;
 use App\Http\Controllers\ProfileController;
 use App\Support\Plans;
 use Illuminate\Support\Facades\Route;
@@ -145,6 +145,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'store',
 
     Route::prefix('purchases')->name('purchases.')->group(function () {
         Route::get('/', [AdminPurchaseOrderController::class, 'index'])->name('index')->middleware('can:purchases.view');
+        Route::get('/suppliers/{supplier}/history', [AdminPurchaseOrderController::class, 'history'])->name('suppliers.history')->middleware('can:purchases.view');
 
         Route::prefix('orders')->name('orders.')->group(function () {
             Route::post('/{purchaseOrder}/receive', [AdminPurchaseOrderController::class, 'receive'])->name('receive')->middleware('can:purchases.receive');

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
 
 import AdminLayout from "@/Layouts/AdminLayout";
@@ -13,15 +13,17 @@ import SuppliersHeader from "@/Components/Admin/SuppliersHeader";
 import SupplierTable from "@/Components/Admin/SupplierTable";
 import SupplierFormPanel from "@/Components/Admin/SupplierFormPanel";
 import SupplierDetailPanel from "@/Components/Admin/SupplierDetailPanel";
+import Pagination from "@/Components/Admin/Pagination";
 
 import { t } from "@/lib/i18n";
-export default function Index({ branches, suppliers, products, purchaseOrders, payments }) {
+export default function Index({ branches, suppliers, purchaseOrders, pagination, filters }) {
     const can = useCan();
     const canManage = can("purchases.manage");
     const [tab, setTab] = useState("orders");
 
-    const [orderSearch, setOrderSearch] = useState("");
-    const [orderStatus, setOrderStatus] = useState("");
+    // Orders are paged and filtered on the server (PurchaseOrderController::index).
+    const [orderSearch, setOrderSearch] = useState(filters.search ?? "");
+    const debounceRef = useRef(null);
     const [orderFormOpen, setOrderFormOpen] = useState(false);
     const [editingOrder, setEditingOrder] = useState(null);
     const [detailOrder, setDetailOrder] = useState(null);
@@ -32,18 +34,17 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
     const [editingSupplier, setEditingSupplier] = useState(null);
     const [detailSupplier, setDetailSupplier] = useState(null);
 
-    const filteredOrders = useMemo(() => {
-        return purchaseOrders.filter((po) => {
-            if (orderStatus && po.status !== orderStatus) return false;
-            if (orderSearch) {
-                const q = orderSearch.toLowerCase();
-                if (!po.po_number.toLowerCase().includes(q) && !po.supplier.toLowerCase().includes(q)) {
-                    return false;
-                }
-            }
-            return true;
-        });
-    }, [purchaseOrders, orderStatus, orderSearch]);
+    const applyFilters = (patch) => {
+        router.get(route("admin.purchases.index"), { ...filters, search: orderSearch, ...patch }, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
+    useEffect(() => {
+        if (orderSearch === (filters.search ?? "")) return;
+        window.clearTimeout(debounceRef.current);
+        debounceRef.current = window.setTimeout(() => applyFilters({ search: orderSearch }), 400);
+        return () => window.clearTimeout(debounceRef.current);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [orderSearch]);
 
     const filteredSuppliers = useMemo(() => {
         if (!supplierSearch) return suppliers;
@@ -68,13 +69,13 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
     };
 
     const cancelOrder = (po) => {
-        if (!confirm(`Cancel ${po.po_number}? This cannot be undone.`)) return;
+        if (!confirm(t("Cancel {po_number}? This cannot be undone.", { po_number: po.po_number }))) return;
         router.post(route("admin.purchases.orders.cancel", po.id), {}, { preserveScroll: true });
         setDetailOrder(null);
     };
 
     const deleteOrder = (po) => {
-        if (!confirm(`Delete draft ${po.po_number}?`)) return;
+        if (!confirm(t("Delete draft {po_number}?", { po_number: po.po_number }))) return;
         router.delete(route("admin.purchases.orders.destroy", po.id), { preserveScroll: true });
     };
 
@@ -104,21 +105,22 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
                 {tab === "orders" ? (
                     <div className="space-y-6">
                         <PurchaseOrdersHeader
-                            total={filteredOrders.length}
+                            total={pagination.total}
                             search={orderSearch}
                             onSearchChange={setOrderSearch}
-                            status={orderStatus}
-                            onStatusChange={setOrderStatus}
+                            status={filters.status ?? ""}
+                            onStatusChange={(status) => applyFilters({ status })}
                             onNewOrder={canManage ? openNewOrder : undefined}
                         />
                         <PurchaseOrderTable
-                            orders={filteredOrders}
+                            orders={purchaseOrders}
                             onView={setDetailOrder}
                             onSend={canManage ? sendOrder : undefined}
                             onReceive={openReceive}
                             onCancel={canManage ? cancelOrder : undefined}
                             onDelete={canManage ? deleteOrder : undefined}
                         />
+                        <Pagination meta={pagination} noun="orders" />
                     </div>
                 ) : (
                     <div className="space-y-6">
@@ -144,7 +146,6 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
                 order={editingOrder}
                 suppliers={suppliers}
                 branches={branches}
-                products={products}
             />
 
             <PurchaseOrderDetailPanel
@@ -165,8 +166,6 @@ export default function Index({ branches, suppliers, products, purchaseOrders, p
                 open={Boolean(detailSupplier)}
                 onClose={() => setDetailSupplier(null)}
                 supplier={detailSupplier}
-                purchaseOrders={purchaseOrders}
-                payments={payments}
                 canRecordPayment={canManage}
             />
         </AdminLayout>

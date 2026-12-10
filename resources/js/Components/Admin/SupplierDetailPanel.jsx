@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
+import axios from "axios";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Loader2, Plus, X } from "lucide-react";
@@ -9,7 +10,7 @@ import { FrontButton } from "@/Components/Front/Button";
 import { money } from "@/lib/locale";
 
 import { t } from "@/lib/i18n";
-export default function SupplierDetailPanel({ open, onClose, supplier, purchaseOrders, payments, canRecordPayment = false }) {
+export default function SupplierDetailPanel({ open, onClose, supplier, canRecordPayment = false }) {
     const rootRef = useRef(null);
     const panelRef = useRef(null);
     const [showPaymentForm, setShowPaymentForm] = useState(false);
@@ -18,6 +19,22 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
     const [paidAt, setPaidAt] = useState(() => new Date().toISOString().slice(0, 10));
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState({});
+    // This supplier's orders and payments, loaded when the panel opens (PurchaseOrderController::history).
+    const [records, setRecords] = useState(null);
+    const [reload, setReload] = useState(0);
+
+    useEffect(() => {
+        if (!open || !supplier) return;
+        let cancelled = false;
+        setRecords(null);
+        axios
+            .get(route("admin.purchases.suppliers.history", supplier.id))
+            .then(({ data }) => !cancelled && setRecords(data))
+            .catch(() => !cancelled && setRecords({ orders: [], payments: [], failed: true }));
+        return () => {
+            cancelled = true;
+        };
+    }, [open, supplier, reload]);
 
     useEffect(() => {
         if (!open) return;
@@ -48,8 +65,20 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
 
     if (!supplier) return null;
 
-    const history = purchaseOrders.filter((po) => po.supplier_id === supplier.id);
-    const ledger = payments.filter((p) => p.supplier_id === supplier.id);
+    const history = records?.orders ?? [];
+    const ledger = records?.payments ?? [];
+    const placeholder = (
+        <p className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-front-line px-3 py-4 text-xs text-front-muted">
+            {records?.failed ? (
+                t("Couldn't load this. Close the panel and open it again.")
+            ) : (
+                <>
+                    <Loader2 size={13} className="animate-spin" />
+                    {t("Loading…")}
+                </>
+            )}
+        </p>
+    );
 
     const submitPayment = (e) => {
         e.preventDefault();
@@ -65,6 +94,7 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                 onSuccess: () => {
                     setShowPaymentForm(false);
                     setAmount("");
+                    setReload((n) => n + 1);
                 },
                 onError: (err) => setErrors(err),
             },
@@ -117,7 +147,9 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
 
                     <div>
                         <p className="mb-3 text-xs font-medium tracking-wide text-front-muted uppercase">{t("Purchase history")}</p>
-                        {history.length === 0 ? (
+                        {records === null || records.failed ? (
+                            placeholder
+                        ) : history.length === 0 ? (
                             <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
                                {t("No purchase orders yet for this supplier.")}
                             </p>
@@ -200,7 +232,9 @@ export default function SupplierDetailPanel({ open, onClose, supplier, purchaseO
                             </form>
                         )}
 
-                        {ledger.length === 0 ? (
+                        {records === null || records.failed ? (
+                            placeholder
+                        ) : ledger.length === 0 ? (
                             <p className="rounded-lg border border-dashed border-front-line px-3 py-4 text-center text-xs text-front-muted">
                                {t("No payments recorded yet.")}
                             </p>

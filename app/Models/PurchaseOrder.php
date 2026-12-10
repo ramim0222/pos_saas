@@ -11,6 +11,8 @@ class PurchaseOrder extends Model
 {
     use BelongsToStore;
 
+    public const STATUSES = ['draft', 'sent', 'partially_received', 'received', 'cancelled'];
+
     protected $fillable = [
         'po_number',
         'supplier_id',

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\Supplier;
@@ -12,7 +11,9 @@ use App\Services\StockService;
 use App\Support\Activity;
 use App\Support\BranchAccess;
 use App\Support\Local;
+use App\Support\Paging;
 use App\Support\StoreRule;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,21 +47,46 @@ class PurchaseOrderController extends Controller
             'outstanding_balance' => round(max(0, (float) ($spend[$s->id] ?? 0) - (float) ($paid[$s->id] ?? 0)), 2),
         ]);
 
-        $products = Product::with('variants')->orderBy('name')->get()->map(fn (Product $p) => [
-            'id' => $p->id,
-            'name' => $p->name,
-            'sku' => $p->sku,
-            'price' => (float) $p->price,
-            'variants' => $p->variants->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'sku' => $v->sku]),
+        // One page of orders, filtered in the database. Products for the order form
+        // are searched as the user types (InventoryController::products), and a
+        // supplier's orders and payments load when its panel opens (history()).
+        $filters = array_filter([
+            'search' => $request->string('search')->trim()->toString(),
+            'status' => in_array($request->query('status'), PurchaseOrder::STATUSES, true) ? $request->query('status') : '',
         ]);
 
-        $purchaseOrders = BranchAccess::apply(PurchaseOrder::query())->with(['supplier:id,name', 'branch:id,name', 'items.product:id,name,sku', 'items.variant:id,name'])
+        $page = BranchAccess::apply(PurchaseOrder::query())
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q
+                ->where('po_number', 'like', "%{$search}%")
+                ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', "%{$search}%"))))
+            ->with(['supplier:id,name', 'branch:id,name', 'items.product:id,name,sku', 'items.variant:id,name'])
+            ->latest('order_date')
+            ->latest('id')
+            ->paginate(Paging::PER_PAGE)
+            ->withQueryString();
+
+        return Inertia::render('Admin/Purchases/Index', [
+            'branches' => $branches,
+            'suppliers' => $suppliers,
+            'purchaseOrders' => $page->getCollection()->map(fn (PurchaseOrder $po) => $this->transform($po)),
+            'pagination' => Paging::meta($page),
+            'filters' => (object) $filters,
+        ]);
+    }
+
+    /** A supplier's orders (at the branches this user can see) and payments, for its panel. */
+    public function history(Supplier $supplier): JsonResponse
+    {
+        $orders = BranchAccess::apply($supplier->purchaseOrders()->getQuery())
+            ->with(['supplier:id,name', 'branch:id,name', 'items.product:id,name,sku', 'items.variant:id,name'])
             ->latest('order_date')
             ->latest('id')
             ->get()
             ->map(fn (PurchaseOrder $po) => $this->transform($po));
 
-        $payments = SupplierPayment::with('purchaseOrder:id,po_number')
+        $payments = $supplier->payments()
+            ->with('purchaseOrder:id,po_number')
             ->orderByDesc('paid_at')
             ->get()
             ->map(fn (SupplierPayment $payment) => [
@@ -74,13 +100,7 @@ class PurchaseOrderController extends Controller
                 'paid_at' => Local::date($payment->paid_at, true),
             ]);
 
-        return Inertia::render('Admin/Purchases/Index', [
-            'branches' => $branches,
-            'suppliers' => $suppliers,
-            'products' => $products,
-            'purchaseOrders' => $purchaseOrders,
-            'payments' => $payments,
-        ]);
+        return response()->json(['orders' => $orders, 'payments' => $payments]);
     }
 
     public function store(Request $request): RedirectResponse

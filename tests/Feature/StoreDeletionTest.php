@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
 
 beforeEach(function () {
     Storage::fake('public');
@@ -57,7 +58,7 @@ function busyStore(string $name, array $subscription = []): object
         Storage::disk('public')->put("products/rice-{$store->id}.jpg", 'img');
         ProductImage::create(['product_id' => $product->id, 'path' => "products/rice-{$store->id}.jpg", 'sort_order' => 0]);
         Storage::disk('public')->put("logos/{$store->id}.png", 'logo');
-        StoreSetting::current()->fill(["logo_path" => "logos/{$store->id}.png"])->save();
+        StoreSetting::current()->fill(['logo_path' => "logos/{$store->id}.png"])->save();
 
         StockService::receive($product->id, null, $branch->id, 10, 60, 'purchase_receipt');
         $customer = Customer::create(['name' => 'Karim', 'phone' => '0171'.$store->id]);
@@ -132,7 +133,7 @@ test('an admin deletes a store: every record, account, file and session goes; pa
     // The other store is exactly as it was, files included.
     expect(rowsFor($kept->store->id))->toBe($keptBefore);
     Storage::disk('public')->assertExists("products/rice-{$kept->store->id}.jpg");
-    Storage::disk("public")->assertExists("logos/{$kept->store->id}.png");
+    Storage::disk('public')->assertExists("logos/{$kept->store->id}.png");
     Storage::disk('local')->assertExists("manual-payments/{$kept->store->id}.png");
 
     $archive = DB::table('deleted_store_billing')->where('store_id', $gone->store->id)->first();
@@ -202,7 +203,7 @@ test('the store page shows what deletion would remove and when automatic deletio
             ->missing('contents'));
 
     $this->get(route('platform.stores.show', $s->store), [
-        'X-Inertia' => 'true', 'X-Inertia-Version' => (string) \Inertia\Inertia::getVersion(),
+        'X-Inertia' => 'true', 'X-Inertia-Version' => (string) Inertia::getVersion(),
         'X-Inertia-Partial-Component' => 'Platform/Stores/Show', 'X-Inertia-Partial-Data' => 'contents',
     ])->assertJsonPath('props.contents.sales', 1)->assertJsonPath('props.contents.users', 2);
 });
@@ -306,4 +307,36 @@ test('paying resets the clock: old warnings don\'t count towards a later suspens
     $this->artisan('stores:prune')->assertSuccessful();
     expect(Store::find($s->store->id))->not->toBeNull();
     Notification::assertSentToTimes($s->owner, StoreDeletionNotice::class, 1);
+});
+
+test('stores:delete deletes one store from the command line, with a reason and the name typed', function () {
+    $doomed = busyStore('Doomed Shop');
+    $other = busyStore('Other Shop');
+    Auth::guard('web')->logout();
+
+    // Messages its staff sent through the contact form go too; others stay.
+    DB::table('contact_messages')->insert([
+        ['name' => 'Owner', 'email' => $doomed->owner->email, 'subject' => 'Help', 'message' => 'Hi', 'created_at' => now(), 'updated_at' => now()],
+        ['name' => 'Other', 'email' => $other->owner->email, 'subject' => 'Help', 'message' => 'Hi', 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // A wrong name deletes nothing.
+    $this->artisan('stores:delete', ['store' => $doomed->store->id, '--reason' => 'Asked to close the account'])
+        ->expectsQuestion('This cannot be undone. Type the store name to confirm', 'Doomed')
+        ->assertFailed();
+    expect(Store::find($doomed->store->id))->not->toBeNull();
+
+    // Without a terminal it needs --force and a reason.
+    $this->artisan('stores:delete', ['store' => $doomed->store->id, '--force' => true, '--no-interaction' => true])->assertFailed();
+    $this->artisan('stores:delete', ['store' => 999999])->assertFailed();
+
+    $this->artisan('stores:delete', ['store' => $doomed->store->id, '--reason' => 'Asked to close the account'])
+        ->expectsQuestion('This cannot be undone. Type the store name to confirm', 'Doomed Shop')
+        ->assertSuccessful();
+
+    expect(Store::find($doomed->store->id))->toBeNull()
+        ->and(rowsFor($doomed->store->id))->toBe([])
+        ->and(DB::table('contact_messages')->pluck('email')->all())->toBe([$other->owner->email])
+        ->and(rowsFor($other->store->id))->not->toBe([])
+        ->and(PlatformAuditLog::where('action', 'store.deleted')->first()->description)->toContain('command line (stores:delete)');
 });
