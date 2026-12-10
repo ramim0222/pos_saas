@@ -85,6 +85,7 @@ class SettingsController extends Controller
             'receipt_footer' => ['nullable', 'string', 'max:1000'],
             'receipt_paper' => ['nullable', 'in:58,80'],
             'receipt_locale' => ['sometimes', 'in:en,bn'],
+            'receipt_bangla_digits' => ['sometimes', 'boolean'],
         ]);
 
         $this->currentSettings($request)->update($validated);
@@ -221,6 +222,7 @@ class SettingsController extends Controller
             'receipt_footer' => $s->receipt_footer,
             'receipt_paper' => $s->receipt_paper ?: '80',
             'receipt_locale' => $s->receipt_locale ?: 'en',
+            'receipt_bangla_digits' => (bool) $s->receipt_bangla_digits,
             'loyalty_enabled' => (bool) ($s->loyalty_enabled ?? true),
             'loyalty_spend_per_point' => (float) ($s->loyalty_spend_per_point ?? 100),
             'loyalty_point_value' => (float) ($s->loyalty_point_value ?? 1),

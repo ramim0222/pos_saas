@@ -58,6 +58,8 @@ class PosController extends Controller
                 'currency_symbol' => $settings->currency_symbol ?: '৳',
                 'receipt_paper' => $settings->receipt_paper ?: '80',
                 'receipt_locale' => $settings->receipt_locale ?: 'en',
+                // Only used when the receipt is in Bangla.
+                'receipt_bangla_digits' => ($settings->receipt_locale === 'bn') && $settings->receipt_bangla_digits,
                 'loyalty_enabled' => (bool) $settings->loyalty_enabled,
                 'loyalty_spend_per_point' => (float) $settings->loyalty_spend_per_point,
                 'loyalty_point_value' => (float) $settings->loyalty_point_value,

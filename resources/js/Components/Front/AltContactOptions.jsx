@@ -7,6 +7,7 @@ import { MessageCircle } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function AltContactOptions() {
@@ -43,11 +44,10 @@ export default function AltContactOptions() {
                         </span>
                         <div>
                             <p className="font-display text-xl font-medium text-front-ink">
-                                Prefer WhatsApp?
+                                {t("Prefer WhatsApp?")}
                             </p>
                             <p className="mt-1 text-sm text-front-muted">
-                                Message us directly — we're usually quick to reply during
-                                business hours.
+                                {t("Message us directly — we're usually quick to reply during business hours.")}
                             </p>
                         </div>
                     </div>
@@ -60,7 +60,7 @@ export default function AltContactOptions() {
                             />
                         }
                     >
-                        Chat on WhatsApp
+                        {t("Chat on WhatsApp")}
                     </FrontButton>
                 </div>
             </div>

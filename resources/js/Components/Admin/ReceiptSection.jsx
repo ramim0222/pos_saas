@@ -23,6 +23,7 @@ export default function ReceiptSection({ settings }) {
     const [footer, setFooter] = useState(settings.receipt_footer ?? "");
     const [paper, setPaper] = useState(settings.receipt_paper ?? "80");
     const [receiptLocale, setReceiptLocale] = useState(settings.receipt_locale ?? "en");
+    const [banglaDigitsOn, setBanglaDigitsOn] = useState(Boolean(settings.receipt_bangla_digits));
     const [debounced, setDebounced] = useState({ header, footer, logoEnabled });
     const [processing, setProcessing] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -56,7 +57,7 @@ export default function ReceiptSection({ settings }) {
 
         router.post(
             route("admin.settings.receipt"),
-            { receipt_logo_enabled: logoEnabled, receipt_header: header, receipt_footer: footer, receipt_paper: paper, receipt_locale: receiptLocale },
+            { receipt_logo_enabled: logoEnabled, receipt_header: header, receipt_footer: footer, receipt_paper: paper, receipt_locale: receiptLocale, receipt_bangla_digits: banglaDigitsOn },
             {
                 preserveScroll: true,
                 onFinish: () => setProcessing(false),
@@ -135,6 +136,16 @@ export default function ReceiptSection({ settings }) {
                             ))}
                         </div>
                     </div>
+
+                    {receiptLocale === "bn" && (
+                        <div className="flex items-center justify-between rounded-xl border border-front-line bg-front-bg px-4 py-3">
+                            <div>
+                                <p className="text-sm font-medium text-front-ink">{t("Bangla digits")}</p>
+                                <p className="text-xs text-front-muted">{t("Amounts, quantities and dates in ০১২৩. Invoice numbers stay as they are.")}</p>
+                            </div>
+                            <Toggle checked={banglaDigitsOn} onChange={setBanglaDigitsOn} label={t("Bangla digits")} />
+                        </div>
+                    )}
 
                     <div>
                         <InputLabel value="Header text" className="!text-xs !font-medium !tracking-wide !text-front-muted uppercase" />

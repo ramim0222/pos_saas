@@ -159,6 +159,8 @@ class SalesController extends Controller
                 'tax_inclusive' => (bool) $settings->tax_inclusive,
                 'paper' => $settings->receipt_paper ?: '80',
                 'locale' => $settings->receipt_locale ?: 'en',
+                // Bangla digits only on a Bangla receipt.
+                'bangla_digits' => ($settings->receipt_locale === 'bn') && $settings->receipt_bangla_digits,
             ],
             'autoPrint' => $request->boolean('print'),
         ]);

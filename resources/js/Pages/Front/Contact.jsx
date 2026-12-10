@@ -10,6 +10,7 @@ import AltContactOptions from "@/Components/Front/AltContactOptions";
 import ContactFAQMini from "@/Components/Front/ContactFAQMini";
 import Footer from "@/Components/Front/Footer";
 
+import { t } from "@/lib/i18n";
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
 }
@@ -17,14 +18,14 @@ if (typeof window !== "undefined") {
 export default function Contact({ canLogin, canRegister }) {
     return (
         <>
-            <Head title="Contact — Dokan" />
+            <Head title={t("Contact — Dokan")} />
 
             <div className="bg-front-bg font-sans">
                 <Navbar canLogin={canLogin} canRegister={canRegister} />
                 <main>
                     <PageHeader
                         eyebrow="Get in touch"
-                        title="Let's talk."
+                        title={t("Let's talk.")}
                         intro="Questions about a plan, a demo for your team, or something's not working — tell us and we'll get back to you."
                     />
 

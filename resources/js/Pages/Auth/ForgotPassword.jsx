@@ -8,6 +8,7 @@ import FrontTextInput from "@/Components/Front/FrontTextInput";
 import { FrontButton } from "@/Components/Front/Button";
 import AuthLayout from "@/Layouts/AuthLayout";
 
+import { t } from "@/lib/i18n";
 export default function ForgotPassword({ status }) {
     const { data, setData, post, processing, errors } = useForm({
         email: "",
@@ -25,15 +26,14 @@ export default function ForgotPassword({ status }) {
             panelTitle="Locked out happens to everyone."
             panelIntro="A reset link only takes a minute — you'll be back at the till before the next customer walks in."
         >
-            <Head title="Forgot password" />
+            <Head title={t("Forgot password")} />
 
             <div data-auth-item>
                 <h1 className="font-display text-3xl font-semibold tracking-tight text-front-ink">
-                    Reset your password.
+                    {t("Reset your password.")}
                 </h1>
                 <p className="mt-2 text-sm leading-relaxed text-front-muted">
-                    Enter your email and we'll send you a link to choose a new
-                    password.
+                    {t("Enter your email and we'll send you a link to choose a new password.")}
                 </p>
             </div>
 
@@ -73,21 +73,21 @@ export default function ForgotPassword({ status }) {
                     {processing ? (
                         <>
                             <Loader2 size={15} className="animate-spin" />
-                            Sending link
+                            {t("Sending link")}
                         </>
                     ) : (
-                        "Email password reset link"
+                        t("Email password reset link")
                     )}
                 </FrontButton>
             </form>
 
             <p data-auth-item className="mt-8 text-sm text-front-muted">
-                Remembered it after all?{" "}
+                {t("Remembered it after all?")}{" "}
                 <Link
                     href={route("login")}
                     className="font-medium text-front-accent hover:underline"
                 >
-                    Back to sign in
+                    {t("Back to sign in")}
                 </Link>
             </p>
         </AuthLayout>

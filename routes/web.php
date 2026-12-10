@@ -75,6 +75,9 @@ Route::get('/billing/bkash/fake/{paymentId}', [FakeBkashController::class, 'show
 Route::post('/billing/bkash/fake/{paymentId}', [FakeBkashController::class, 'decide'])->name('billing.bkash.fake.decide');
 
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
+
+// The website's language switch for visitors (signed-in people use profile.language).
+Route::put('/language', [ProfileController::class, 'guestLanguage'])->name('language')->middleware(['guest', 'throttle:30,1']);
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:contact');
 
 // Operations: an uptime monitor's check, and errors reported by browsers.

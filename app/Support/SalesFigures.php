@@ -311,9 +311,13 @@ class SalesFigures
      */
     private function byDay(Collection $slots, array $fields): array
     {
+        // One plain DateTime in the store's zone: a Carbon per slot cost about
+        // 0.3 s on a 90-day range (8,640 slots). Same local date, DST included.
+        $clock = new \DateTime('@0');
+        $clock->setTimezone(new \DateTimeZone(Local::timezone()));
         $days = [];
         foreach ($slots as $row) {
-            $day = Local::dateOf(Carbon::createFromTimestampUTC((int) $row->slot * 900));
+            $day = $clock->setTimestamp((int) $row->slot * 900)->format('Y-m-d');
             foreach ($fields as $field) {
                 $days[$day][$field] = ($days[$day][$field] ?? 0) + (float) $row->{$field};
             }

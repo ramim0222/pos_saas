@@ -6,6 +6,7 @@
  */
 
 use App\Models\Branch;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\Sale;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Notifications\StoreAlert;
 use App\Services\StockService;
 use App\Support\Local;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -36,14 +38,14 @@ function reportStore(): object
 }
 
 /** A completed sale of $qty × 100 at the given UTC time, VAT at $rate on top. */
-function soldAt(object $s, string $utc, int $qty = 1, float $rate = 0, string $number = null): Sale
+function soldAt(object $s, string $utc, int $qty = 1, float $rate = 0, ?string $number = null): Sale
 {
     $net = 100 * $qty;
     $tax = round($net * $rate / 100, 2);
     $sale = Sale::create([
         'sale_number' => $number ?? 'S-'.Str::random(6), 'branch_id' => $s->branch->id, 'cashier_id' => $s->owner->id,
         'subtotal' => $net, 'discount_total' => 0, 'tax_total' => $tax, 'total' => $net + $tax, 'status' => 'completed',
-        'sold_at' => \Carbon\Carbon::parse($utc, 'UTC'),
+        'sold_at' => Carbon::parse($utc, 'UTC'),
     ]);
     SaleItem::create([
         'sale_id' => $sale->id, 'product_id' => $s->product->id, 'quantity' => $qty, 'unit_price' => 100, 'unit_cost' => 60,
@@ -57,7 +59,7 @@ function soldAt(object $s, string $utc, int $qty = 1, float $rate = 0, string $n
 
 test('a day means the store\'s own day: a sale at 1 am Dhaka belongs to that Dhaka date', function () {
     $s = reportStore();
-    $this->travelTo(\Carbon\Carbon::parse('2026-12-09 06:00', 'UTC'));
+    $this->travelTo(Carbon::parse('2026-12-09 06:00', 'UTC'));
 
     // 19:00 UTC on the 8th is 01:00 on the 9th in Dhaka.
     soldAt($s, '2026-12-08 19:00');
@@ -107,7 +109,7 @@ test('localization settings refuse unknown timezones, date formats and currency 
 
 test('the VAT report splits collected VAT by rate, less refunds', function () {
     $s = reportStore();
-    $this->travelTo(\Carbon\Carbon::parse('2026-12-09 06:00', 'UTC'));
+    $this->travelTo(Carbon::parse('2026-12-09 06:00', 'UTC'));
 
     soldAt($s, '2026-12-09 04:00', 2, 15);   // 200 + 30 VAT
     soldAt($s, '2026-12-09 05:00', 1, 5);    // 100 + 5 VAT
@@ -134,7 +136,7 @@ test('the VAT report splits collected VAT by rate, less refunds', function () {
 
 test('the dashboard shows today\'s profit and batches about to expire', function () {
     $s = reportStore();
-    $this->travelTo(\Carbon\Carbon::parse('2026-12-09 06:00', 'UTC'));
+    $this->travelTo(Carbon::parse('2026-12-09 06:00', 'UTC'));
     soldAt($s, '2026-12-09 03:00', 3);       // revenue 300, cost 180
 
     ProductBatch::create(['product_id' => $s->product->id, 'branch_id' => $s->branch->id, 'batch_number' => 'B-OLD', 'quantity' => 4, 'expiry_date' => '2026-12-12']);
@@ -216,12 +218,12 @@ test('the daily summary goes out once, after 7 am store time, for yesterday', fu
     soldAt($s, '2026-12-09 00:30', 5);       // the 9th: not yesterday
 
     // 06:00 Dhaka on the 9th: too early.
-    $this->travelTo(\Carbon\Carbon::parse('2026-12-09 00:00', 'UTC'));
+    $this->travelTo(Carbon::parse('2026-12-09 00:00', 'UTC'));
     $this->artisan('reports:daily')->assertSuccessful();
     expect($s->owner->notifications()->count())->toBe(0);
 
     // 08:00 Dhaka: sent, for the 8th.
-    $this->travelTo(\Carbon\Carbon::parse('2026-12-09 02:00', 'UTC'));
+    $this->travelTo(Carbon::parse('2026-12-09 02:00', 'UTC'));
     $this->artisan('reports:daily')->assertSuccessful();
     $this->artisan('reports:daily')->assertSuccessful();
 
@@ -234,7 +236,7 @@ test('the daily summary goes out once, after 7 am store time, for yesterday', fu
 
 test('stores that did not ask get no daily summary', function () {
     $s = reportStore();
-    $this->travelTo(\Carbon\Carbon::parse('2026-12-09 05:00', 'UTC'));
+    $this->travelTo(Carbon::parse('2026-12-09 05:00', 'UTC'));
 
     $this->artisan('reports:daily')->assertSuccessful();
 
@@ -293,7 +295,7 @@ test('the data export is a ZIP of the store\'s tables without passwords', functi
 
 test('sales are paged, but the totals cover the whole range', function () {
     $s = reportStore();
-    $this->travelTo(\Carbon\Carbon::parse('2026-12-09 06:00', 'UTC'));
+    $this->travelTo(Carbon::parse('2026-12-09 06:00', 'UTC'));
     for ($i = 0; $i < 55; $i++) {
         soldAt($s, '2026-12-09 05:00');
     }
@@ -312,9 +314,9 @@ test('sales are paged, but the totals cover the whole range', function () {
 test('customers are paged and their totals are counted in the database', function () {
     $s = reportStore();
     for ($i = 0; $i < 51; $i++) {
-        \App\Models\Customer::create(['name' => sprintf('Customer %02d', $i), 'phone' => '0170000'.sprintf('%04d', $i)]);
+        Customer::create(['name' => sprintf('Customer %02d', $i), 'phone' => '0170000'.sprintf('%04d', $i)]);
     }
-    $first = \App\Models\Customer::orderBy('name')->first();
+    $first = Customer::orderBy('name')->first();
     $sale = soldAt($s, '2026-12-08 06:00', 3);
     $sale->update(['customer_id' => $first->id, 'refunded_total' => 100]);
 
@@ -342,4 +344,47 @@ test('the branches page runs a fixed number of queries however many branches the
     }
 
     expect($count())->toBe($few);
+});
+
+test('the product report sends one page of products, those that sold first, and pages on its own', function () {
+    $s = reportStore();
+    $this->travelTo(Carbon::parse('2026-12-09 06:00', 'UTC'));
+
+    foreach (range(1, 54) as $i) {
+        Product::create(['name' => "Item {$i}", 'sku' => "ITEM-{$i}", 'unit_type' => 'pcs', 'tax_class' => 'zero', 'status' => 'active', 'price' => 10, 'reorder_point' => 0]);
+    }
+    $oil = Product::where('sku', 'ITEM-20')->first();
+    $gone = Product::where('sku', 'ITEM-30')->first();
+
+    soldAt($s, '2026-12-09 04:00', 3);    // rice: 3 units, 300
+    foreach ([[$oil, 5], [$gone, 9]] as [$product, $qty]) {
+        $sale = soldAt($s, '2026-12-09 04:30', 1);
+        $sale->items()->first()->update(['product_id' => $product->id, 'quantity' => $qty, 'line_total' => 100 * $qty]);
+    }
+    // Deleted since it sold: not listed, as before.
+    $gone->delete();
+
+    $range = ['from' => '2026-12-09', 'to' => '2026-12-09'];
+    $this->get(route('admin.reports.index', $range))->assertInertia(fn ($page) => $page
+        ->has('productPerformance.all', 50)
+        ->where('productPerformance.all.0.name', 'Item 20')
+        ->where('productPerformance.all.0.quantity_sold', 5)
+        ->where('productPerformance.all.1.name', 'Rice 5kg')
+        ->where('productPerformance.all.2.quantity_sold', 0)
+        ->where('productPerformance.pagination.total', 54)
+        ->where('productPerformance.pagination.last_page', 2)
+        ->where('productPerformance.pagination.from', 1)
+        ->where('productPerformance.pagination.to', 50)
+        ->where('productPerformance.best_sellers.0.name', 'Item 20')
+        ->where('productPerformance.best_sellers.1.name', 'Rice 5kg')
+        ->where('productPerformance.worst_sellers.0.quantity_sold', 0)
+        ->where('productPerformance.pagination.next_url', fn ($url) => str_contains($url, 'products_page=2') && str_contains($url, 'from=2026-12-09'))
+        // A sale at 04:00 UTC is the 9th in Dhaka.
+        ->where('profitLoss.trend.0.revenue', 1700)
+        // Paging reloads only the products.
+        ->reloadOnly('productPerformance', fn ($reload) => $reload->missing('overview')->has('productPerformance')));
+
+    $this->get(route('admin.reports.index', [...$range, 'products_page' => 2]))->assertInertia(fn ($page) => $page
+        ->has('productPerformance.all', 4)
+        ->where('productPerformance.all', fn ($rows) => collect($rows)->every(fn ($r) => $r['quantity_sold'] === 0 && $r['name'] !== 'Item 30')));
 });

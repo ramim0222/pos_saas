@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const STEPS = [
@@ -66,10 +67,10 @@ export default function HowItWorks() {
             <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
                 <div className="mb-16 max-w-2xl">
                     <p className="mb-4 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                        Getting started
+                        {t("Getting started")}
                     </p>
                     <h2 className="font-display text-4xl font-semibold tracking-tight text-front-ink lg:text-5xl">
-                        Open for business in an afternoon.
+                        {t("Open for business in an afternoon.")}
                     </h2>
                 </div>
 
@@ -89,14 +90,14 @@ export default function HowItWorks() {
                                 className="grid gap-3 lg:grid-cols-[7rem_1fr] lg:items-baseline lg:gap-10"
                             >
                                 <span className="font-mono text-sm text-front-accent tabular-figures">
-                                    No. {step.no}
+                                    {t("No. {no}", { no: step.no })}
                                 </span>
                                 <div>
                                     <h3 className="font-display text-2xl font-medium text-front-ink">
-                                        {step.title}
+                                        {t(step.title)}
                                     </h3>
                                     <p className="mt-2 max-w-md text-base leading-relaxed text-front-muted">
-                                        {step.copy}
+                                        {t(step.copy)}
                                     </p>
                                 </div>
                             </div>

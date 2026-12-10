@@ -46,6 +46,16 @@ class ProfileController extends Controller
     {
         $validated = $request->validate(['locale' => ['required', 'in:en,bn']]);
         $request->user()->forceFill(['locale' => $validated['locale']])->save();
+        $request->session()->put('locale', $validated['locale']);
+
+        return back();
+    }
+
+    /** The website's language switch for visitors who aren't signed in. */
+    public function guestLanguage(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['locale' => ['required', 'in:en,bn']]);
+        $request->session()->put('locale', $validated['locale']);
 
         return back();
     }

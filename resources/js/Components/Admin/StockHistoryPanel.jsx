@@ -64,7 +64,7 @@ export default function StockHistoryPanel({ history, filterProduct, onClearFilte
                         </p>
                         {filterProduct && (
                             <p className="text-xs text-front-muted">
-                               {t("Filtered to {filterProduct} —", { filterProduct: filterProduct })}
+                               {t("Filtered to {filterProduct} —", { filterProduct: filterProduct })}{" "}
                                 <button type="button" onClick={onClearFilter} className="text-front-accent hover:underline">
                                    {t("clear")}
                                 </button>

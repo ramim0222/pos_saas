@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { BillingVisual } from "@/Components/Front/FeatureVisuals";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const STEPS = [
@@ -63,14 +64,13 @@ export default function BkashBillingExplainer() {
                 <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
                     <div>
                         <p className="mb-4 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                            Billing, in plain terms
+                            {t("Billing, in plain terms")}
                         </p>
                         <h2 className="font-display text-4xl font-semibold tracking-tight text-front-ink lg:text-5xl">
-                            Billed through bKash. Nothing hidden, nothing automatic.
+                            {t("Billed through bKash. Nothing hidden, nothing automatic.")}
                         </h2>
                         <p className="mt-5 max-w-md text-base leading-relaxed text-front-muted">
-                            There's no card on file quietly charging you. Every renewal is a
-                            payment you make yourself, through bKash, when you're ready.
+                            {t("There's no card on file quietly charging you. Every renewal is a payment you make yourself, through bKash, when you're ready.")}
                         </p>
 
                         <div className="mt-10 space-y-7">
@@ -81,10 +81,10 @@ export default function BkashBillingExplainer() {
                                     </span>
                                     <div>
                                         <h3 className="font-display text-lg font-medium text-front-ink">
-                                            {step.title}
+                                            {t(step.title)}
                                         </h3>
                                         <p className="mt-1.5 text-sm leading-relaxed text-front-muted">
-                                            {step.copy}
+                                            {t(step.copy)}
                                         </p>
                                     </div>
                                 </div>

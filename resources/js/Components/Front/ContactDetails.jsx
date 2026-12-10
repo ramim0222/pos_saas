@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Mail, Phone, MessageCircle, MapPin, Clock } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 /** Only the details set in config/contact.php are shown. */
 export default function ContactDetails() {
     const rootRef = useRef(null);
@@ -33,7 +34,7 @@ export default function ContactDetails() {
             <div className="space-y-6">
                 {DETAILS.length === 0 && (
                     <p data-detail-item className="text-sm text-front-muted">
-                        Use the form and we&apos;ll reply by email.
+                       {t("Use the form and we'll reply by email.")}
                     </p>
                 )}
                 {DETAILS.map(({ icon: Icon, label, value, href }) => (
@@ -50,7 +51,7 @@ export default function ContactDetails() {
                         </span>
                         <span>
                             <span className="block text-xs tracking-wide text-front-muted uppercase">
-                                {label}
+                                {t(label)}
                             </span>
                             <span className="block text-sm font-medium text-front-ink/90">
                                 {value}
@@ -66,12 +67,12 @@ export default function ContactDetails() {
                         </span>
                         <span>
                             <span className="block text-xs tracking-wide text-front-muted uppercase">
-                                Office
+                               {t("Office")}
                             </span>
                             <span className="block text-sm font-medium text-front-ink/90">
                                 {contact.address.map((line) => (
                                     <span key={line} className="block">
-                                        {line}
+                                        {t(line)}
                                     </span>
                                 ))}
                             </span>
@@ -86,7 +87,7 @@ export default function ContactDetails() {
                         </span>
                         <span>
                             <span className="block text-xs tracking-wide text-front-muted uppercase">
-                                Business hours
+                               {t("Business hours")}
                             </span>
                             <span className="block text-sm font-medium text-front-ink/90">
                                 {contact.hours}

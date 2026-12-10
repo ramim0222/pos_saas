@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function FinalCTA({
@@ -38,10 +39,10 @@ export default function FinalCTA({
                     data-cta-reveal
                     className="font-display text-4xl font-semibold tracking-tight text-front-bg sm:text-5xl lg:text-6xl"
                 >
-                    {title}
+                    {t(title)}
                 </h2>
                 <p data-cta-reveal className="mx-auto mt-5 max-w-md text-base text-front-bg/70">
-                    {subtitle}
+                    {t(subtitle)}
                 </p>
                 <div data-cta-reveal className="mt-9">
                     {canRegister ? (
@@ -49,11 +50,11 @@ export default function FinalCTA({
                             variant="primary"
                             render={<Link href={route("register")} />}
                         >
-                            {ctaLabel}
+                            {t(ctaLabel)}
                         </FrontButton>
                     ) : (
                         <FrontButton variant="primary" render={<a href={fallbackHref} />}>
-                            {ctaLabel}
+                            {t(ctaLabel)}
                         </FrontButton>
                     )}
                 </div>

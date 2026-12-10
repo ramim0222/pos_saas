@@ -31,6 +31,7 @@ class StoreProvisioner
                     'password' => $data['password'],
                     'role' => 'owner',
                     'staff_status' => 'active',
+                    'locale' => $data['locale'] ?? 'en',
                 ]);
 
                 $store->update(['owner_id' => $owner->id]);

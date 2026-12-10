@@ -1,5 +1,6 @@
 import { Barcode, PackageSearch, Search, Split, Pause } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 function Frame({ children, className = "" }) {
     return (
         <div
@@ -20,7 +21,7 @@ export function InventoryVisual() {
         <Frame>
             <div className="mb-4 flex items-center justify-between">
                 <p className="text-xs tracking-wide text-front-muted uppercase">
-                    Stock by warehouse
+                    {t("Stock by warehouse")}
                 </p>
                 <Barcode size={16} className="text-front-muted" />
             </div>
@@ -28,10 +29,10 @@ export function InventoryVisual() {
                 {warehouses.map((w) => (
                     <div key={w.name}>
                         <div className="mb-1.5 flex items-center justify-between text-sm">
-                            <span className="text-front-ink/85">{w.name}</span>
+                            <span className="text-front-ink/85">{t(w.name)}</span>
                             {w.alert ? (
                                 <span className="rounded-full bg-front-accent/15 px-2 py-0.5 text-[0.65rem] font-medium text-front-accent">
-                                    Low stock
+                                    {t("Low stock")}
                                 </span>
                             ) : (
                                 <span className="tabular-figures text-front-muted">
@@ -50,7 +51,7 @@ export function InventoryVisual() {
             </div>
             <div className="mt-5 flex items-center gap-2 rounded-lg border border-dashed border-front-line px-3 py-2.5 text-xs text-front-muted">
                 <PackageSearch size={14} className="shrink-0" />
-                Batch 4471 — expires 12 Sep 2026
+                {t("Batch 4471 — expires 12 Sep 2026")}
             </div>
         </Frame>
     );
@@ -61,29 +62,29 @@ export function PosVisual() {
         <Frame>
             <div className="mb-4 flex items-center gap-2 rounded-lg border border-front-line bg-front-bg px-3 py-2">
                 <Search size={14} className="text-front-muted" />
-                <span className="text-sm text-front-muted">Search item or scan barcode…</span>
+                <span className="text-sm text-front-muted">{t("Search item or scan barcode…")}</span>
             </div>
             <div className="mb-4 flex gap-2">
                 <span className="rounded-full bg-front-accent/15 px-3 py-1 text-xs font-medium text-front-accent">
-                    Sale #048 — active
+                    {t("Sale #048 — active")}
                 </span>
                 <span className="flex items-center gap-1 rounded-full border border-front-line px-3 py-1 text-xs text-front-muted">
-                    <Pause size={11} /> 2 held
+                    <Pause size={11} /> {t("2 held")}
                 </span>
             </div>
             <div className="space-y-2 border-t border-dashed border-front-line pt-4 text-sm">
                 <div className="flex justify-between text-front-ink/85">
-                    <span>Cash</span>
+                    <span>{t("Cash")}</span>
                     <span className="tabular-figures">৳ 1,000</span>
                 </div>
                 <div className="flex justify-between text-front-ink/85">
-                    <span>bKash</span>
+                    <span>{t("bKash")}</span>
                     <span className="tabular-figures">৳ 560</span>
                 </div>
             </div>
             <div className="mt-4 flex items-center justify-between rounded-lg bg-front-bg px-3 py-2.5">
                 <span className="flex items-center gap-1.5 text-xs text-front-muted">
-                    <Split size={13} /> Split payment
+                    <Split size={13} /> {t("Split payment")}
                 </span>
                 <span className="font-display text-base font-semibold tabular-figures text-front-ink">
                     ৳ 1,560
@@ -105,7 +106,7 @@ export function ReportingVisual() {
             <div>
                 <div className="mb-4 flex items-baseline justify-between">
                     <p className="text-xs tracking-wide text-front-muted uppercase">
-                        Profit &amp; loss, this month
+                        {t("Profit & loss, this month")}
                     </p>
                     <span className="font-display text-lg font-semibold tabular-figures text-front-accent">
                         ৳ 2,18,400
@@ -123,12 +124,12 @@ export function ReportingVisual() {
             </div>
             <div>
                 <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">
-                    Best sellers
+                    {t("Best sellers")}
                 </p>
                 <div className="space-y-3">
                     {bestSellers.map((item) => (
                         <div key={item.name} className="flex justify-between text-sm">
-                            <span className="text-front-ink/85">{item.name}</span>
+                            <span className="text-front-ink/85">{t(item.name)}</span>
                             <span className="tabular-figures text-front-muted">{item.units}</span>
                         </div>
                     ))}
@@ -142,7 +143,7 @@ export function CustomerVisual() {
     return (
         <Frame>
             <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">
-                Rafiq Uddin — Gold tier
+                {t("Rafiq Uddin — Gold tier")}
             </p>
             <div className="grid grid-cols-5 gap-2.5">
                 {Array.from({ length: 10 }).map((_, i) => (
@@ -159,13 +160,13 @@ export function CustomerVisual() {
                 ))}
             </div>
             <div className="mt-5 flex items-center justify-between border-t border-dashed border-front-line pt-4 text-sm">
-                <span className="text-front-muted">Lifetime purchases</span>
+                <span className="text-front-muted">{t("Lifetime purchases")}</span>
                 <span className="tabular-figures text-front-ink/85">৳ 84,200</span>
             </div>
             <div className="mt-2 flex items-center justify-between text-sm">
-                <span className="text-front-muted">Pricing tier</span>
+                <span className="text-front-muted">{t("Pricing tier")}</span>
                 <span className="rounded-full bg-front-surface-2 px-2.5 py-1 text-[0.65rem] tracking-wide text-front-ink/80 uppercase">
-                    Wholesale
+                    {t("Wholesale")}
                 </span>
             </div>
         </Frame>
@@ -177,11 +178,11 @@ export function BranchVisual() {
     return (
         <Frame className="max-w-lg">
             <p className="mb-6 text-xs tracking-wide text-front-muted uppercase">
-                Branch network
+                {t("Branch network")}
             </p>
             <div className="relative flex items-center justify-center py-6">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-front-accent bg-front-accent/10 text-xs font-medium text-front-accent">
-                    HQ
+                    {t("HQ")}
                 </div>
                 <svg
                     className="pointer-events-none absolute inset-0 h-full w-full"
@@ -200,12 +201,12 @@ export function BranchVisual() {
                         key={b}
                         className="rounded-lg border border-front-line px-3 py-2 text-center text-xs text-front-ink/80"
                     >
-                        {b}
+                        {t(b)}
                     </div>
                 ))}
             </div>
             <p className="mt-5 text-xs text-front-muted">
-                Transfer request: 40 units Mirpur → Uttara, in transit
+                {t("Transfer request: 40 units Mirpur → Uttara, in transit")}
             </p>
         </Frame>
     );
@@ -221,7 +222,7 @@ export function TeamVisual() {
     return (
         <Frame>
             <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">
-                Gulshan branch — today
+                {t("Gulshan branch — today")}
             </p>
             <div className="space-y-2.5">
                 {roster.map((p) => (
@@ -230,11 +231,11 @@ export function TeamVisual() {
                         className="flex items-center justify-between rounded-lg border border-front-line px-4 py-3"
                     >
                         <div>
-                            <p className="text-sm text-front-ink/85">{p.name}</p>
+                            <p className="text-sm text-front-ink/85">{t(p.name)}</p>
                             <p className="text-xs text-front-muted">{p.shift}</p>
                         </div>
                         <span className="rounded-full bg-front-surface-2 px-2.5 py-1 text-[0.65rem] tracking-wide text-front-muted uppercase">
-                            {p.role}
+                            {t(p.role)}
                         </span>
                     </div>
                 ))}
@@ -247,23 +248,23 @@ export function BillingVisual() {
     return (
         <Frame>
             <div className="flex items-center justify-between text-sm text-front-ink/85">
-                <span>Plan</span>
-                <span className="font-medium">Pro — monthly</span>
+                <span>{t("Plan")}</span>
+                <span className="font-medium">{t("Pro — monthly")}</span>
             </div>
             <div className="mt-2 flex items-center justify-between text-sm text-front-ink/85">
-                <span>Next reminder</span>
-                <span className="tabular-figures">14 Aug 2026</span>
+                <span>{t("Next reminder")}</span>
+                <span className="tabular-figures">{t("14 Aug 2026")}</span>
             </div>
             <div className="mt-2 flex items-center justify-between text-sm text-front-ink/85">
-                <span>Renews</span>
-                <span className="tabular-figures">18 Aug 2026</span>
+                <span>{t("Renews")}</span>
+                <span className="tabular-figures">{t("18 Aug 2026")}</span>
             </div>
             <div className="mt-2 flex items-center justify-between text-sm text-front-ink/85">
-                <span>Grace period</span>
-                <span className="tabular-figures">5 days</span>
+                <span>{t("Grace period")}</span>
+                <span className="tabular-figures">{t("5 days")}</span>
             </div>
             <div className="mt-4 flex items-center justify-between rounded-lg bg-front-green/10 px-3 py-2.5 text-sm text-front-green">
-                <span>Last payment · bKash</span>
+                <span>{t("Last payment · bKash")}</span>
                 <span className="tabular-figures">৳ 2,499</span>
             </div>
         </Frame>

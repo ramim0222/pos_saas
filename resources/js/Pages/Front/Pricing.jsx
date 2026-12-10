@@ -11,6 +11,7 @@ import FAQ from "@/Components/Front/FAQ";
 import FinalCTA from "@/Components/Front/FinalCTA";
 import Footer from "@/Components/Front/Footer";
 
+import { t } from "@/lib/i18n";
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
 }
@@ -45,14 +46,14 @@ const BILLING_FAQS = [
 export default function Pricing({ canLogin, canRegister, plans }) {
     return (
         <>
-            <Head title="Pricing — Dokan" />
+            <Head title={t("Pricing — Dokan")} />
 
             <div className="bg-front-bg font-sans">
                 <Navbar canLogin={canLogin} canRegister={canRegister} />
                 <main>
                     <PageHeader
                         eyebrow="Plans"
-                        title="Simple pricing, built for growing stores."
+                        title={t("Simple pricing, built for growing stores.")}
                         intro="Start on one branch, grow to twenty — pay only for what your shop actually needs, billed through bKash."
                     />
                     <PricingCards canRegister={canRegister} plans={plans} />
@@ -61,13 +62,13 @@ export default function Pricing({ canLogin, canRegister, plans }) {
                     <FAQ
                         id="billing-faq"
                         eyebrow="Billing questions"
-                        title="Before you subscribe"
+                        title={t("Before you subscribe")}
                         items={BILLING_FAQS}
                     />
                     <FinalCTA
                         canRegister={canRegister}
-                        title="Pick a plan and open for business."
-                        subtitle="Start free today. Upgrade or downgrade as your shop changes — no contract."
+                        title={t("Pick a plan and open for business.")}
+                        subtitle={t("Start free today. Upgrade or downgrade as your shop changes — no contract.")}
                     />
                 </main>
                 <Footer />

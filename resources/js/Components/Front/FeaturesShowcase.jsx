@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const FEATURES = [
@@ -76,10 +77,10 @@ export default function FeaturesShowcase() {
             <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
                 <div className="mb-16 max-w-2xl">
                     <p className="mb-4 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                        What's on the counter
+                        {t("What's on the counter")}
                     </p>
                     <h2 className="font-display text-4xl font-semibold tracking-tight text-front-ink lg:text-5xl">
-                        Six things every shop needs. One place to run them.
+                        {t("Six things every shop needs. One place to run them.")}
                     </h2>
                 </div>
 
@@ -103,11 +104,11 @@ export default function FeaturesShowcase() {
                                     />
                                     <span>
                                         <span className="block font-display text-lg font-medium">
-                                            {feature.title}
+                                            {t(feature.title)}
                                         </span>
                                         {active === i && (
                                             <span className="mt-1.5 block max-w-sm text-sm leading-relaxed text-front-muted">
-                                                {feature.copy}
+                                                {t(feature.copy)}
                                             </span>
                                         )}
                                     </span>
@@ -141,12 +142,12 @@ function InventoryPanel() {
     ];
     return (
         <PanelFrame>
-            <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">Stock by branch</p>
+            <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">{t("Stock by branch")}</p>
             <div className="space-y-4">
                 {branches.map((b) => (
                     <div key={b.name}>
                         <div className="mb-1.5 flex justify-between text-sm text-front-ink/85">
-                            <span>{b.name}</span>
+                            <span>{t(b.name)}</span>
                             <span className="tabular-figures text-front-muted">{b.pct}%</span>
                         </div>
                         <div className="h-2 rounded-full bg-front-bg">
@@ -167,9 +168,9 @@ function OfflinePosPanel() {
         <PanelFrame>
             <div className="rounded-xl border border-front-line bg-front-bg p-5">
                 <div className="mb-4 flex items-center justify-between">
-                    <span className="text-xs tracking-wide text-front-muted uppercase">Till 02</span>
+                    <span className="text-xs tracking-wide text-front-muted uppercase">{t("Till 02")}</span>
                     <span className="rounded-full bg-front-green/15 px-2.5 py-1 text-[0.65rem] font-medium text-front-green">
-                        Saved locally · syncing on reconnect
+                        {t("Saved locally · syncing on reconnect")}
                     </span>
                 </div>
                 <div className="space-y-2.5">
@@ -181,7 +182,7 @@ function OfflinePosPanel() {
                     ))}
                 </div>
                 <div className="mt-4 flex justify-between border-t border-dashed border-front-line pt-3 font-medium text-front-ink">
-                    <span>Total</span>
+                    <span>{t("Total")}</span>
                     <span className="tabular-figures">৳ 985</span>
                 </div>
             </div>
@@ -193,7 +194,7 @@ function ReportingPanel() {
     const bars = [40, 65, 30, 80, 55, 90, 48];
     return (
         <PanelFrame>
-            <p className="mb-5 text-xs tracking-wide text-front-muted uppercase">This week's sales</p>
+            <p className="mb-5 text-xs tracking-wide text-front-muted uppercase">{t("This week's sales")}</p>
             <div className="flex h-40 items-end gap-2.5">
                 {bars.map((h, i) => (
                     <div
@@ -215,7 +216,7 @@ function ReportingPanel() {
 function LoyaltyPanel() {
     return (
         <PanelFrame>
-            <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">Customer card — Rafiq Uddin</p>
+            <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">{t("Customer card — Rafiq Uddin")}</p>
             <div className="grid grid-cols-5 gap-2.5">
                 {Array.from({ length: 10 }).map((_, i) => (
                     <div
@@ -230,7 +231,7 @@ function LoyaltyPanel() {
                     </div>
                 ))}
             </div>
-            <p className="mt-4 text-sm text-front-muted">3 more visits until a free item.</p>
+            <p className="mt-4 text-sm text-front-muted">{t("3 more visits until a free item.")}</p>
         </PanelFrame>
     );
 }
@@ -240,15 +241,15 @@ function BillingPanel() {
         <PanelFrame>
             <div className="rounded-xl border border-front-line bg-front-bg p-5">
                 <div className="flex items-center justify-between text-sm text-front-ink/85">
-                    <span>Plan</span>
-                    <span className="font-medium">Pro — monthly</span>
+                    <span>{t("Plan")}</span>
+                    <span className="font-medium">{t("Pro — monthly")}</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between text-sm text-front-ink/85">
-                    <span>Renews</span>
-                    <span className="tabular-figures">18 Aug 2026</span>
+                    <span>{t("Renews")}</span>
+                    <span className="tabular-figures">{t("18 Aug 2026")}</span>
                 </div>
                 <div className="mt-4 flex items-center justify-between rounded-lg bg-front-green/10 px-3 py-2.5 text-sm text-front-green">
-                    <span>Paid via bKash</span>
+                    <span>{t("Paid via bKash")}</span>
                     <span className="tabular-figures">৳ 1,499</span>
                 </div>
             </div>
@@ -264,16 +265,16 @@ function RolesPanel() {
     ];
     return (
         <PanelFrame>
-            <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">Gulshan branch team</p>
+            <p className="mb-4 text-xs tracking-wide text-front-muted uppercase">{t("Gulshan branch team")}</p>
             <div className="space-y-3">
                 {roles.map((p) => (
                     <div
                         key={p.name}
                         className="flex items-center justify-between rounded-lg border border-front-line px-4 py-3"
                     >
-                        <span className="text-sm text-front-ink/85">{p.name}</span>
+                        <span className="text-sm text-front-ink/85">{t(p.name)}</span>
                         <span className="rounded-full bg-front-surface-2 px-2.5 py-1 text-[0.65rem] tracking-wide text-front-muted uppercase">
-                            {p.role}
+                            {t(p.role)}
                         </span>
                     </div>
                 ))}

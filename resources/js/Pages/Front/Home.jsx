@@ -13,6 +13,7 @@ import FAQ from "@/Components/Front/FAQ";
 import FinalCTA from "@/Components/Front/FinalCTA";
 import Footer from "@/Components/Front/Footer";
 
+import { t } from "@/lib/i18n";
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
 }
@@ -20,7 +21,7 @@ if (typeof window !== "undefined") {
 export default function Home({ canLogin, canRegister, plans }) {
     return (
         <>
-            <Head title="Dokan — Store management &amp; POS for your shop" />
+            <Head title={t("Dokan — Store management & POS for your shop")} />
 
             <div className="bg-front-bg font-sans">
                 <Navbar canLogin={canLogin} canRegister={canRegister} />

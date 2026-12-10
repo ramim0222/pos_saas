@@ -7,9 +7,10 @@ import { ArrowUpRight, Check } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
-const limit = (n) => (n === null || n === undefined ? "Unlimited" : n === 1 ? "1" : `Up to ${n}`);
+const limit = (n) => (n === null || n === undefined ? t("Unlimited") : n === 1 ? "1" : t("Up to {count}", { count: n }));
 
 export default function PricingTeaser({ plans = [] }) {
     const rootRef = useRef(null);
@@ -17,14 +18,14 @@ export default function PricingTeaser({ plans = [] }) {
     // Prices and limits come from the plans table (the server).
     const TIERS = plans.map((plan) => ({
         name: plan.name,
-        price: plan.custom ? "Custom" : `৳ ${plan.monthly.toLocaleString("en-US")}`,
+        price: plan.custom ? t("Custom") : `৳ ${plan.monthly.toLocaleString("en-US")}`,
         note: plan.custom ? "talk to us" : "per month",
         featured: plan.featured,
     }));
 
     const ROWS = [
         { label: "Branches", values: plans.map((p) => limit(p.branches)) },
-        { label: "Staff accounts", values: plans.map((p) => (p.staff === null ? "Unlimited" : String(p.staff))) },
+        { label: "Staff accounts", values: plans.map((p) => (p.staff === null ? t("Unlimited") : String(p.staff))) },
         { label: "Offline cash sales", values: plans.map(() => true) },
         { label: "Renewal reminders by email", values: plans.map(() => true) },
         { label: "Priority support", values: plans.map((p, i) => p.custom || i > 0) },
@@ -49,17 +50,17 @@ export default function PricingTeaser({ plans = [] }) {
                 <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
                     <div className="max-w-2xl">
                         <p className="mb-4 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                            Pricing
+                            {t("Pricing")}
                         </p>
                         <h2 className="font-display text-4xl font-semibold tracking-tight text-front-ink lg:text-5xl">
-                            Priced for one branch. Ready for twenty.
+                            {t("Priced for one branch. Ready for twenty.")}
                         </h2>
                     </div>
                     <Link
                         href="/pricing"
                         className="group inline-flex items-center gap-1.5 text-sm font-medium text-front-ink/85 hover:text-front-accent"
                     >
-                        Full pricing details
+                        {t("Full pricing details")}
                         <ArrowUpRight
                             size={15}
                             className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -82,7 +83,7 @@ export default function PricingTeaser({ plans = [] }) {
                             >
                                 {tier.featured && (
                                     <span className="mb-3 inline-block rounded-full bg-front-accent px-2.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-front-accent-ink uppercase">
-                                        Most chosen
+                                        {t("Most chosen")}
                                     </span>
                                 )}
                                 <p className="font-display text-lg font-medium text-front-ink">
@@ -91,14 +92,14 @@ export default function PricingTeaser({ plans = [] }) {
                                 <p className="mt-3 font-display text-3xl font-semibold tabular-figures text-front-ink">
                                     {tier.price}
                                 </p>
-                                <p className="text-xs text-front-muted">{tier.note}</p>
+                                <p className="text-xs text-front-muted">{t(tier.note)}</p>
                             </div>
                         ))}
 
                         {ROWS.map((row) => (
                             <Fragment key={row.label}>
                                 <div className="border-t border-front-line px-6 py-4 text-sm text-front-muted">
-                                    {row.label}
+                                    {t(row.label)}
                                 </div>
                                 {row.values.map((val, i) => (
                                     <div
@@ -134,7 +135,7 @@ export default function PricingTeaser({ plans = [] }) {
                                     variant={tier.featured ? "primary" : "ghost"}
                                     render={<Link href={route("register")} />}
                                 >
-                                    Choose {tier.name}
+                                    {t("Choose {name}", { name: tier.name })}
                                 </FrontButton>
                             </div>
                         ))}

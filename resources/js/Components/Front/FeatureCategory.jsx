@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Check } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function FeatureCategory({
@@ -46,16 +47,16 @@ export default function FeatureCategory({
                 data-cat-eyebrow
                 className="mb-4 text-xs font-medium tracking-[0.2em] text-front-accent uppercase"
             >
-                {eyebrow}
+                {t(eyebrow)}
             </p>
             <h2
                 data-cat-title
                 className="font-display text-3xl font-semibold tracking-tight text-front-ink lg:text-4xl"
             >
-                {title}
+                {t(title)}
             </h2>
             <p data-cat-desc className="mt-4 text-base leading-relaxed text-front-muted">
-                {description}
+                {t(description)}
             </p>
             <ul className="mt-7 space-y-3">
                 {bullets.map((bullet) => (
@@ -65,7 +66,7 @@ export default function FeatureCategory({
                         className="flex items-start gap-3 text-sm text-front-ink/85"
                     >
                         <Check size={16} className="mt-0.5 shrink-0 text-front-accent" />
-                        <span>{bullet}</span>
+                        <span>{t(bullet)}</span>
                     </li>
                 ))}
             </ul>

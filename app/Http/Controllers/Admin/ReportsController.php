@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use App\Support\SalesFigures;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Sale;
@@ -14,8 +11,13 @@ use App\Support\BranchAccess;
 use App\Support\CsvSafe;
 use App\Support\DateRange;
 use App\Support\Local;
+use App\Support\Paging;
+use App\Support\SalesFigures;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -32,15 +34,16 @@ class ReportsController extends Controller
         [$range, $branchId, $branches] = $this->filters($request);
         $figures = new SalesFigures($range, $branchId);
 
+        // Closures, so paging the products table (a partial reload) runs only its own queries.
         return Inertia::render('Admin/Reports/Index', [
             'filters' => ['from' => $range->fromString(), 'to' => $range->toString(), 'branch' => $branchId],
             'branches' => $branches,
-            'overview' => $figures->overview(),
-            'profitLoss' => $figures->profitLoss(),
-            'productPerformance' => $this->buildProductPerformance($figures),
-            'cashierPerformance' => $figures->cashiers(),
-            'vat' => $this->buildVat($figures),
-            'stockValuation' => SalesFigures::stockValuation($branchId),
+            'overview' => fn () => $figures->overview(),
+            'profitLoss' => fn () => $figures->profitLoss(),
+            'productPerformance' => fn () => $this->buildProductPerformance($figures, $request),
+            'cashierPerformance' => fn () => $figures->cashiers(),
+            'vat' => fn () => $this->buildVat($figures),
+            'stockValuation' => fn () => SalesFigures::stockValuation($branchId),
         ]);
     }
 
@@ -93,6 +96,7 @@ class ReportsController extends Controller
             fclose($handle);
         }, "profit-{$range->fromString()}-to-{$range->toString()}.csv");
     }
+
     /** @return array{0: DateRange, 1: string, 2: Collection} */
     private function filters(Request $request): array
     {
@@ -107,36 +111,75 @@ class ReportsController extends Controller
         return [$range, $branchId, $branches];
     }
 
-    private function buildProductPerformance(SalesFigures $figures): array
+    /**
+     * Best and worst five, and every product by revenue a page at a time.
+     * Products that sold come first (from the sales figures); the rest follow
+     * in the order they were added. Only the rows shown are loaded, so a big
+     * catalogue costs one page, not the whole list.
+     */
+    private function buildProductPerformance(SalesFigures $figures, Request $request): array
     {
+        // Products deleted since they sold aren't listed, as before.
         $stats = $figures->byProduct();
+        $stats = $stats->only(Product::whereIn('id', $stats->keys())->pluck('id')->all());
+        $sold = $stats->sortByDesc('revenue')->keys()->all();
+        $byUnits = $stats->sortByDesc('quantity')->keys()->all();
+        $soldCount = count($sold);
+        $total = Product::count();
 
+        // Products that sold nothing, in the order they were added.
+        $unsold = fn (int $offset, int $limit) => $limit <= 0 ? [] : Product::query()
+            ->when($sold, fn ($q) => $q->whereNotIn('id', $sold))
+            ->orderBy('id')->offset($offset)->limit($limit)->pluck('id')->all();
+
+        $perPage = Paging::PER_PAGE;
+        $page = max(1, min((int) $request->integer('products_page', 1), max(1, (int) ceil($total / $perPage))));
+        $offset = ($page - 1) * $perPage;
+        $pageIds = array_slice($sold, $offset, $perPage);
+        $pageIds = [...$pageIds, ...$unsold(max(0, $offset - $soldCount), $perPage - count($pageIds))];
+
+        // Fewer than five products sold: the rest of each list are products that sold nothing.
+        $firstUnsold = $unsold(0, 5);
+        $bestIds = array_slice([...array_slice($byUnits, 0, 5), ...$firstUnsold], 0, 5);
+        $worstIds = array_slice([...$firstUnsold, ...array_reverse($byUnits)], 0, 5);
+
+        $ids = array_values(array_unique([...$pageIds, ...$bestIds, ...$worstIds]));
+        $products = Product::with('category:id,name')->whereIn('id', $ids)->get(['id', 'name', 'sku', 'category_id'])->keyBy('id');
         $stock = BranchAccess::apply(StockLevel::query())
+            ->whereIn('product_id', $ids)
             ->selectRaw('product_id, sum(quantity) as stock')
             ->groupBy('product_id')
             ->pluck('stock', 'product_id');
 
-        $rows = Product::with('category:id,name')->get(['id', 'name', 'sku', 'category_id'])
-            ->map(function (Product $product) use ($stats, $stock) {
-                $s = $stats[$product->id] ?? ['quantity' => 0, 'revenue' => 0.0];
-                $currentStock = (int) ($stock[$product->id] ?? 0);
+        $row = function (int $id) use ($products, $stats, $stock) {
+            $product = $products[$id];
+            $s = $stats[$id] ?? ['quantity' => 0, 'revenue' => 0.0];
+            $currentStock = (int) ($stock[$id] ?? 0);
 
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'sku' => $product->sku,
-                    'category' => $product->category?->name,
-                    'quantity_sold' => $s['quantity'],
-                    'revenue' => round($s['revenue'], 2),
-                    'current_stock' => $currentStock,
-                    'turnover_rate' => $currentStock > 0 ? round($s['quantity'] / $currentStock, 2) : ($s['quantity'] > 0 ? 99 : 0),
-                ];
-            })->values();
+            return [
+                'id' => $id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'category' => $product->category?->name,
+                'quantity_sold' => $s['quantity'],
+                'revenue' => round($s['revenue'], 2),
+                'current_stock' => $currentStock,
+                'turnover_rate' => $currentStock > 0 ? round($s['quantity'] / $currentStock, 2) : ($s['quantity'] > 0 ? 99 : 0),
+            ];
+        };
+        $rows = fn (array $list) => collect($list)->map($row)->values();
+
+        $paginator = new LengthAwarePaginator($pageIds, $total, $perPage, $page, [
+            'path' => $request->url(),
+            'pageName' => 'products_page',
+        ]);
+        $paginator->appends($request->except('products_page'));
 
         return [
-            'best_sellers' => $rows->sortByDesc('quantity_sold')->take(5)->values(),
-            'worst_sellers' => $rows->sortBy('quantity_sold')->take(5)->values(),
-            'all' => $rows->sortByDesc('revenue')->values(),
+            'best_sellers' => $rows($bestIds),
+            'worst_sellers' => $rows($worstIds),
+            'all' => $rows($pageIds),
+            'pagination' => Paging::meta($paginator),
         ];
     }
 

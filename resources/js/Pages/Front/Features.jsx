@@ -20,6 +20,7 @@ import {
     BillingVisual,
 } from "@/Components/Front/FeatureVisuals";
 
+import { t } from "@/lib/i18n";
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
 }
@@ -144,14 +145,14 @@ const NAV_SECTIONS = CATEGORIES.map((c) => ({ id: c.id, label: c.eyebrow }));
 export default function Features({ canLogin, canRegister }) {
     return (
         <>
-            <Head title="Features — Dokan" />
+            <Head title={t("Features — Dokan")} />
 
             <div className="bg-front-bg font-sans">
                 <Navbar canLogin={canLogin} canRegister={canRegister} />
                 <main>
                     <PageHeader
                         eyebrow="Everything on the counter"
-                        title="Every part of the shop, in one platform."
+                        title={t("Every part of the shop, in one platform.")}
                         intro="From the first scan at the till to the report you send your accountant — here's what Dokan actually does, category by category."
                     />
 
@@ -174,8 +175,8 @@ export default function Features({ canLogin, canRegister }) {
                     <CompatibilityNote />
                     <FinalCTA
                         canRegister={canRegister}
-                        title="See it running in your own shop."
-                        subtitle="Start free and try every feature on this page with your own stock and your own till."
+                        title={t("See it running in your own shop.")}
+                        subtitle={t("Start free and try every feature on this page with your own stock and your own till.")}
                     />
                 </main>
                 <Footer />

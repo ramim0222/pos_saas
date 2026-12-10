@@ -5,14 +5,16 @@ import { Languages } from "lucide-react";
 import { LANGUAGES, language, loadLanguage } from "@/lib/i18n";
 
 /**
- * Switches the signed-in person's language between English and Bangla. It is
- * saved on their account, so it follows them to any device. Hidden in a
+ * Switches between English and Bangla. For a signed-in person it is saved on
+ * their account, so it follows them to any device; on the website it is kept
+ * for the visit and carried into the account if they sign up. Hidden in a
  * support session: the store's staff choose their own language.
  */
 export default function LanguageSwitch({ className = "" }) {
-    const { impersonation } = usePage().props;
+    const { impersonation, auth } = usePage().props;
     const [busy, setBusy] = useState(false);
-    if (impersonation) return null;
+    // The platform area is English only.
+    if (impersonation || route().current("platform.*")) return null;
 
     const other = LANGUAGES.find((l) => l.code !== language()) ?? LANGUAGES[0];
 
@@ -27,7 +29,7 @@ export default function LanguageSwitch({ className = "" }) {
                     .catch(() => {})
                     .then(() =>
                         router.put(
-                            route("profile.language"),
+                            route(auth?.user ? "profile.language" : "language"),
                             { locale: other.code },
                             { preserveScroll: true, preserveState: true, onFinish: () => setBusy(false) },
                         ),

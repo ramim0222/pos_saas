@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
+import { t } from "@/lib/i18n";
 export default function PricingToggle({ billing, onChange }) {
     const rootRef = useRef(null);
     const pillRef = useRef(null);
@@ -42,7 +43,7 @@ export default function PricingToggle({ billing, onChange }) {
                     }`}
                     aria-pressed={billing === "monthly"}
                 >
-                    Monthly
+                    {t("Monthly")}
                 </button>
                 <button
                     type="button"
@@ -53,7 +54,7 @@ export default function PricingToggle({ billing, onChange }) {
                     }`}
                     aria-pressed={billing === "yearly"}
                 >
-                    Yearly
+                    {t("Yearly")}
                 </button>
             </div>
             <span
@@ -61,7 +62,7 @@ export default function PricingToggle({ billing, onChange }) {
                     billing === "yearly" ? "text-front-accent opacity-100" : "opacity-0"
                 }`}
             >
-                Save about 17% billed yearly
+                {t("Save about 17% billed yearly")}
             </span>
         </div>
     );

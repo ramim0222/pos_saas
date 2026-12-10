@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const QUESTIONS = [
@@ -51,23 +52,23 @@ export default function ContactFAQMini() {
         <section ref={rootRef} className="border-t border-front-line bg-front-bg py-20 lg:py-28">
             <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
                 <p className="mb-10 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                    Quick answers
+                    {t("Quick answers")}
                 </p>
 
                 <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
                     {QUESTIONS.map((item) => (
                         <div key={item.q} data-mini-faq>
                             <h3 className="font-display text-lg font-medium text-front-ink">
-                                {item.q}
+                                {t(item.q)}
                             </h3>
                             <p className="mt-2 text-sm leading-relaxed text-front-muted">
-                                {item.a}
+                                {t(item.a)}
                             </p>
                             <Link
                                 href={item.href}
                                 className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-front-accent hover:underline"
                             >
-                                Full answer
+                                {t("Full answer")}
                                 <ArrowUpRight size={12} />
                             </Link>
                         </div>

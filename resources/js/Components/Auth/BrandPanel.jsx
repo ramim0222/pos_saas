@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
+import { t } from "@/lib/i18n";
 const QUOTES = [
     {
         quote: "I check yesterday's numbers before I even unlock the shutter.",
@@ -85,7 +86,7 @@ export default function BrandPanel({
                     D
                 </span>
                 <span className="font-display text-xl font-semibold text-front-ink">
-                    {eyebrow}
+                    {t(eyebrow)}
                 </span>
             </div>
 
@@ -94,22 +95,22 @@ export default function BrandPanel({
                     data-panel-item
                     className="font-display text-4xl leading-[1.15] font-semibold tracking-tight text-front-ink xl:text-5xl"
                 >
-                    {title}
+                    {t(title)}
                 </h2>
                 <p data-panel-item className="mt-5 text-base leading-relaxed text-front-muted">
-                    {intro}
+                    {t(intro)}
                 </p>
             </div>
 
             <div data-panel-item className="relative max-w-sm border-t border-front-line pt-8">
                 <blockquote ref={quoteRef}>
                     <p className="font-display text-lg leading-snug text-front-ink/90">
-                        &ldquo;{current.quote}&rdquo;
+                        &ldquo;{t(current.quote)}&rdquo;
                     </p>
                     <footer className="mt-3 text-xs text-front-muted">
-                        <span className="font-medium text-front-ink/80">{current.name}</span>
+                        <span className="font-medium text-front-ink/80">{t(current.name)}</span>
                         {" — "}
-                        {current.role}
+                        {t(current.role)}
                     </footer>
                 </blockquote>
                 <div className="mt-5 flex gap-1.5">

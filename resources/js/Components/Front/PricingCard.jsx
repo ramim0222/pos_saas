@@ -6,6 +6,7 @@ import { Check, Sparkles } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 function formatPrice(n) {
     return Math.round(n).toLocaleString("en-US");
 }
@@ -78,17 +79,17 @@ export default function PricingCard({
             {featured && (
                 <span className="absolute -top-3.5 left-8 inline-flex items-center gap-1.5 rounded-full bg-front-accent px-3 py-1 text-[0.65rem] font-semibold tracking-wide text-front-accent-ink uppercase">
                     <Sparkles size={12} />
-                    Most popular
+                    {t("Most popular")}
                 </span>
             )}
 
             <p className="font-display text-xl font-medium text-front-ink">{name}</p>
-            <p className="mt-2 text-sm leading-relaxed text-front-muted">{description}</p>
+            <p className="mt-2 text-sm leading-relaxed text-front-muted">{t(description)}</p>
 
             <div className="mt-6 flex items-baseline gap-1.5">
                 {custom ? (
                     <span className="font-display text-4xl font-semibold text-front-ink">
-                        Custom
+                        {t("Custom")}
                     </span>
                 ) : (
                     <>
@@ -101,23 +102,23 @@ export default function PricingCard({
                         >
                             {formatPrice(billing === "monthly" ? monthlyPrice : yearlyMonthlyPrice)}
                         </span>
-                        <span className="text-sm text-front-muted">/mo</span>
+                        <span className="text-sm text-front-muted">{t("/mo")}</span>
                     </>
                 )}
             </div>
             <p className="mt-1 text-xs text-front-muted">
                 {custom
-                    ? "Priced around your setup"
+                    ? t("Priced around your setup")
                     : billing === "yearly"
-                      ? `Billed ৳${formatPrice(yearlyBilledTotal)} yearly`
-                      : "Billed monthly, no contract"}
+                      ? t("Billed ৳{value} yearly", { value: formatPrice(yearlyBilledTotal) })
+                      : t("Billed monthly, no contract")}
             </p>
 
             <ul className="mt-7 flex-1 space-y-3">
                 {features.map((feature) => (
                     <li key={feature} className="flex items-start gap-3 text-sm text-front-ink/85">
                         <Check size={16} className="mt-0.5 shrink-0 text-front-accent" />
-                        <span>{feature}</span>
+                        <span>{t(feature)}</span>
                     </li>
                 ))}
             </ul>
@@ -129,7 +130,7 @@ export default function PricingCard({
                         className="w-full"
                         render={<a href={ctaHref} />}
                     >
-                        {ctaLabel}
+                        {t(ctaLabel)}
                     </FrontButton>
                 ) : canRegister ? (
                     <FrontButton
@@ -137,7 +138,7 @@ export default function PricingCard({
                         className="w-full"
                         render={<Link href={route("register")} />}
                     >
-                        {ctaLabel}
+                        {t(ctaLabel)}
                     </FrontButton>
                 ) : (
                     <FrontButton
@@ -145,7 +146,7 @@ export default function PricingCard({
                         className="w-full"
                         render={<a href={ctaHref} />}
                     >
-                        {ctaLabel}
+                        {t(ctaLabel)}
                     </FrontButton>
                 )}
             </div>

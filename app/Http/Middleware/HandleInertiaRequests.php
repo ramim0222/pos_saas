@@ -68,7 +68,7 @@ class HandleInertiaRequests extends Middleware
             // The store's currency, date format and timezone (B41).
             'locale' => fn () => $request->user()?->store_id ? Local::forFrontend() : null,
             // Each person's own language: 'en' or 'bn' (Phase 7).
-            'language' => fn () => $request->user()?->locale ?: 'en',
+            'language' => fn () => SetLocale::for($request),
             // Dokan's own contact details for the public site; empty ones are hidden.
             'contact' => fn () => self::contact(),
             // The bell in the top bar.
@@ -104,6 +104,8 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // The platform area is English only, whatever was chosen on the website.
+            'language' => 'en',
             'auth' => [
                 'user' => fn () => Auth::guard('platform')->user()?->only(['id', 'name', 'email', 'role']),
             ],

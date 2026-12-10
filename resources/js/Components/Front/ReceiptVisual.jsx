@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
+import { t } from "@/lib/i18n";
 const LINE_ITEMS = [
     { name: "Rice, 5kg — Chinigura", qty: "x1", price: "৳ 620" },
     { name: "Cooking oil, 5L", qty: "x2", price: "৳ 1,780" },
@@ -69,14 +70,14 @@ export default function ReceiptVisual({ className = "" }) {
                         data-stamp
                         className="pointer-events-none absolute top-24 right-5 rounded-sm border-[3px] border-front-green/80 px-2 py-1 text-[0.65rem] font-bold tracking-[0.2em] text-front-green/90"
                     >
-                        APPROVED
+                        {t("APPROVED")}
                     </div>
 
                     <p data-line className="font-display text-sm font-semibold tracking-wide">
-                        DOKAN — GULSHAN BRANCH
+                        {t("DOKAN — GULSHAN BRANCH")}
                     </p>
                     <p data-line className="mt-0.5 text-[0.7rem] tabular-figures text-front-bg/60">
-                        19 Jul 2026, 4:12 PM · Till 02
+                        {t("19 Jul 2026, 4:12 PM · Till 02")}
                     </p>
 
                     <div className="mt-4 border-t border-dashed border-front-bg/25 pt-4">
@@ -87,7 +88,7 @@ export default function ReceiptVisual({ className = "" }) {
                                 className="mb-2 flex items-baseline justify-between gap-3 text-[0.72rem] leading-tight"
                             >
                                 <span className="min-w-0 flex-1">
-                                    {item.name}{" "}
+                                    {t(item.name)}{" "}
                                     <span className="text-front-bg/50">{item.qty}</span>
                                 </span>
                                 <span className="tabular-figures shrink-0 font-medium">
@@ -101,12 +102,12 @@ export default function ReceiptVisual({ className = "" }) {
                         data-line
                         className="mt-4 flex items-baseline justify-between border-t border-front-bg/25 pt-3 font-display text-base font-semibold"
                     >
-                        <span>Total</span>
+                        <span>{t("Total")}</span>
                         <span className="tabular-figures">৳ 2,955</span>
                     </div>
 
                     <p data-line className="mt-2 text-[0.68rem] tabular-figures text-front-bg/55">
-                        Paid via bKash · ***4471
+                        {t("Paid via bKash · ***4471")}
                     </p>
 
                     <div

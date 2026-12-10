@@ -68,10 +68,11 @@ export default function BranchesPageHeader({ usage, onAdd }) {
                     <div className="mt-3 flex items-start gap-2 rounded-lg border border-front-accent/30 bg-front-accent/[0.06] px-3.5 py-2.5 text-xs text-front-ink/80">
                         <Sparkles size={14} className="mt-0.5 shrink-0 text-front-accent" />
                         <span>
-                           {t("You've reached your {plan} plan's branch limit. Head to", { plan: usage.plan })}
+                           {t("You've reached your {plan} plan's branch limit. Head to", { plan: usage.plan })}{" "}
                             <a href={route("admin.billing.index")} className="font-medium text-front-accent hover:underline">
                                {t("Billing")}
-                            </a>{t("to upgrade and add more locations.")}
+                            </a>{" "}
+                            {t("to upgrade and add more locations.")}
                         </span>
                     </div>
                 )}

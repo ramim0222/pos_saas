@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const PROBLEM_LINES = [
@@ -26,7 +27,7 @@ function Lines({ lines }) {
             {lines.map((line) => (
                 <span key={line} className="block overflow-hidden">
                     <span data-line className="inline-block">
-                        {line}
+                        {t(line)}
                     </span>
                 </span>
             ))}
@@ -64,16 +65,16 @@ export default function OriginStory() {
         <section ref={rootRef} className="bg-front-bg py-24 lg:py-32">
             <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
                 <p className="mb-8 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                    Why Dokan
+                    {t("Why Dokan")}
                 </p>
 
                 <blockquote className="mb-20 max-w-4xl">
                     <p className="font-display text-3xl leading-[1.2] font-medium text-front-ink sm:text-4xl lg:text-5xl">
                         <span data-quote-line className="block">
-                            &ldquo;Every POS we tried assumed a shop
+                            {t("“Every POS we tried assumed a shop")}
                         </span>
                         <span data-quote-line className="block">
-                            that didn&apos;t look like ours.&rdquo;
+                            {t("that didn't look like ours.”")}
                         </span>
                     </p>
                 </blockquote>
@@ -84,13 +85,13 @@ export default function OriginStory() {
                 >
                     <div>
                         <p className="mb-4 text-xs font-medium tracking-wide text-front-ink/70 uppercase">
-                            The problem
+                            {t("The problem")}
                         </p>
                         <Lines lines={PROBLEM_LINES} />
                     </div>
                     <div>
                         <p className="mb-4 text-xs font-medium tracking-wide text-front-ink/70 uppercase">
-                            What we built instead
+                            {t("What we built instead")}
                         </p>
                         <Lines lines={SOLUTION_LINES} />
                     </div>

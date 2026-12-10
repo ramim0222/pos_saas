@@ -11,7 +11,12 @@
  * keeps every build file, so they are there offline too.
  */
 const LOADERS = {
-    bn: () => Promise.all([import("./i18n/bnAdmin"), import("./i18n/bn")]).then(([admin, till]) => ({ ...admin.default, ...till.default })),
+    bn: () =>
+        Promise.all([import("./i18n/bnSite"), import("./i18n/bnAdmin"), import("./i18n/bn")]).then(([site, admin, till]) => ({
+            ...site.default,
+            ...admin.default,
+            ...till.default,
+        })),
 };
 const DICTIONARIES = {};
 const loading = {};

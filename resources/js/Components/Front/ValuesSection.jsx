@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const VALUES = [
@@ -49,7 +50,7 @@ export default function ValuesSection() {
         <section className="border-t border-front-line bg-front-bg py-24 lg:py-32">
             <div ref={rootRef} className="mx-auto max-w-[1400px] px-6 lg:px-10">
                 <p className="mb-14 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                    What we hold to
+                    {t("What we hold to")}
                 </p>
 
                 <div className="border-t border-front-line">
@@ -64,10 +65,10 @@ export default function ValuesSection() {
                             </span>
                             <div className="max-w-2xl">
                                 <h3 className="font-display text-2xl font-medium text-front-ink lg:text-3xl">
-                                    {value.title}
+                                    {t(value.title)}
                                 </h3>
                                 <p className="mt-3 text-base leading-relaxed text-front-muted">
-                                    {value.copy}
+                                    {t(value.copy)}
                                 </p>
                             </div>
                         </div>

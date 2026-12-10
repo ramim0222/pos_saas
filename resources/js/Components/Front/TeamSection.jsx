@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 function initials(name) {
@@ -43,10 +44,10 @@ export default function TeamSection() {
             <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
                 <div className="mb-14 max-w-2xl">
                     <p className="mb-4 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                        Who's behind it
+                        {t("Who's behind it")}
                     </p>
                     <h2 className="font-display text-4xl font-semibold tracking-tight text-front-ink lg:text-5xl">
-                        A small team that's stood behind a counter.
+                        {t("A small team that's stood behind a counter.")}
                     </h2>
                 </div>
 
@@ -60,9 +61,9 @@ export default function TeamSection() {
                                 {initials(person.name)}
                             </div>
                             <p className="mt-4 font-display text-lg font-medium text-front-ink">
-                                {person.name}
+                                {t(person.name)}
                             </p>
-                            <p className="text-sm text-front-muted">{person.role}</p>
+                            <p className="text-sm text-front-muted">{t(person.role)}</p>
                         </div>
                     ))}
                 </div>

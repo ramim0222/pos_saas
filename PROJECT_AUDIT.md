@@ -5,7 +5,9 @@ Stack: Laravel 12.23, Inertia 2, React 18, Tailwind 4, MariaDB/MySQL.
 
 **How it was checked.** I read all backend code, migrations and seeders, plus the main frontend pages and forms. I ran the build and the test suite, then scripted requests against a throwaway database and clicked through the product editor in a browser. Items marked ✔ were reproduced; the rest come from reading the code.
 
-> **Update 10 Dec 2026 (latest): pages that grow with a store (uncommitted, on `kimi`).** The Purchases screen is paged and filtered on the server, its order form searches products as you type instead of listing the whole catalogue, and a supplier's orders and payments load when its panel opens: at 30,000 products the page went from 3.4 s and 2.8 MB to 14 ms and 19 KB. The inventory page went from about 0.6 s to 0.33 s (stock is summed only for the products on the page when no status filter is set, and a new `products(store_id, name, id)` index serves both product lists). `php artisan stores:delete {id}` deletes one store from the command line, and deleting a store now also removes the messages its staff sent through the contact form. Tests: 227 pass.
+> **Update 10 Dec 2026 (latest): the website in Bangla, Bangla digits, faster reports (uncommitted, on `kimi`).** The public site and the sign-in, sign-up and password pages are in Bangla, with a switch in the top bar. A visitor's choice is kept for the visit and becomes their account's language when they sign up. The terms and privacy policy stay English until the lawyer's review. Sign-up and password-reset emails are now in the person's language too (they were English). Settings → Receipt has an optional "Bangla digits" switch for Bangla receipts: amounts, quantities, dates and phone numbers print in ০১২৩, and invoice numbers stay as they are. Reports at 30,000 sales over 90 days went from 5.5 s to 2.2 s, and this month's from 3.1 s to 0.9 s. The product table sends one page instead of every product (it was 4 MB at 30,000 products), and a faster local-day calculation saves about 0.3 s per chart. Fixed: words ran together around links in four places from Phase 12 (for example "Head toBilling"). Tests: 229 pass.
+
+> **Update 10 Dec 2026 (earlier): pages that grow with a store (committed in `3bf919e`).** The Purchases screen is paged and filtered on the server, its order form searches products as you type instead of listing the whole catalogue, and a supplier's orders and payments load when its panel opens: at 30,000 products the page went from 3.4 s and 2.8 MB to 14 ms and 19 KB. The inventory page went from about 0.6 s to 0.33 s (stock is summed only for the products on the page when no status filter is set, and a new `products(store_id, name, id)` index serves both product lists). `php artisan stores:delete {id}` deletes one store from the command line, and deleting a store now also removes the messages its staff sent through the contact form. Tests: 227 pass.
 
 > **Update 10 Dec 2026 (earlier): follow-up fixes (committed in `d6cea2e`).** A platform admin with two-step sign-in must give an authenticator or recovery code to reset their password from an emailed link; a wrong link never uses up a recovery code, and refusals go in the platform audit log. The SMS renewal-reminder switch in Settings → Notifications is now off and marked "coming soon" like the one on the billing page, and the server keeps SMS reminders off whatever is posted. Tests: 224 pass.
 
@@ -411,7 +413,7 @@ Estimates are working days for one developer, and are rough. Order matters: tena
 - ~~Purchase orders aren't paged: the Purchases screen filters its list in the browser and the supplier panel needs every order. This is fine for hundreds of orders a year; page it server-side when shops pass a few thousand.~~ Fixed 10 Dec 2026: paged and filtered on the server; the supplier panel loads its own history; the order form searches products.
 - The "Renewal reminders — SMS" switch has no SMS sender behind it yet. Since 10 Dec 2026 it is shown switched off and marked "coming soon" in both places, and the server keeps it off.
 - The till still loads the whole catalogue at once (from Phase 3).
-- Reports group by day in PHP, which suits a shop's volume. Very large stores would want a summary table.
+- Reports group by day in PHP, which suits a shop's volume. Very large stores would want a summary table. *Measured 10 Dec 2026:* at 30,000 sales over 90 days the report takes 2.2 s and this month's 0.9 s, after paging the product table and speeding up the day grouping. What's left is four sums over the sales lines (about 0.3–0.5 s each) and the stock valuation (0.5 s, the same summary as the inventory page). A daily summary table would bring the 90-day report under a second, but it must stay correct through refunds, offline sales arriving late, product and category edits and timezone changes. Not worth it until a real store is this busy.
 
 ### Phase 7: Promised extras (7–10 days) ✅ done 9 Dec 2026
 - [x] PWA with offline sales queue and conflict handling
@@ -599,14 +601,15 @@ Before: at 3,000 products the till loaded 518 KB and the inventory page 1.6 MB i
 - A till's label can't be renamed yet; two tills of the same browser and system are told apart by branch and cashier only.
 - A customer added while offline isn't possible; the cashier sells to a walk-in and attaches the customer later.
 
-### Phase 12: Bangla everywhere (6–10 days) ✅ done 10 Dec 2026, except the public site
+### Phase 12: Bangla everywhere (6–10 days) ✅ done 10 Dec 2026, except the terms and privacy
 Before this, only the till, the menus and the top bar were translated (`bn.js`, about 280 entries).
 - [x] The store pages: text wrapped in `t()`, with about 1,000 entries in `resources/js/lib/i18n/bnAdmin.js` next to the till's `bn.js`.
 - [x] Server messages: `lang/bn/*.php` for validation and `lang/bn.json` for flash and error messages. The `SetLocale` middleware sets the language from `users.locale`.
 - [x] Emails and notifications (`StoreAlert`, `SubscriptionNotice`, `StaffInvitation`) in the recipient's language, queued ones included (`User` implements `HasLocalePreference`).
 - [x] Receipts printed in the store's language: `store_settings.receipt_locale`, under Settings → Receipt, separate from each person's.
-- [ ] Public site in Bangla, with a language switch, and the terms and privacy translated (after the lawyer's review).
-- [ ] Optional: Bangla digits (০১২৩) as a store setting. Prices are formatted with `toLocaleString("en-US")` in 18 files; one shared formatter would come first.
+- [x] Public site and the sign-in pages in Bangla, with a language switch (`resources/js/lib/i18n/bnSite.js`). Visitors' choice lives in the session (`PUT /language`) and carries into sign-up.
+- [ ] The terms and privacy translated (after the lawyer's review).
+- [x] Bangla digits (০১২৩) on Bangla receipts, as a store setting (`store_settings.receipt_bangla_digits`). Store screens keep Latin digits: shops read them, and changing every number on screen would need one shared formatter first.
 - A native speaker should review the wording before release.
 
 **Phase 12 notes**
@@ -619,7 +622,8 @@ Before this, only the till, the menus and the top bar were translated (`bn.js`, 
 **Still open:**
 - Text saved earlier stays in the language it was saved in: activity log entries, stock movement notes, the reasons on flagged offline sales, and bell entries written before this phase.
 - Plan features and role names are translated when they match the defaults; plan features a platform admin types in show as typed.
-- The public site, the sign-in and sign-up pages, and the testimonial on the sign-in panel are English.
+- The terms and privacy policy are English.
+- The names on the website's mock screens, the team section and the sign-in panel's quotes are shown in Bangla script on the Bangla site. If those people and quotes aren't real, replace them before launch (the home page's invented testimonials were removed in Phase 8).
 
 ### Timeline
 
@@ -632,7 +636,7 @@ Before this, only the till, the menus and the top bar were translated (`bn.js`, 
 | Store deletion | 9 | 1–2 |
 | Big catalogues | 10 | ✅ done |
 | Offline round two | 11 | ✅ done |
-| Full Bangla | 12 | ✅ done, except the public site |
+| Full Bangla | 12 | ✅ done, except the terms and privacy |
 
 ## 5. Decisions needed from you
 
@@ -660,5 +664,5 @@ Before this, only the till, the menus and the top bar were translated (`bn.js`, 
 11. ~~Deleting a store (Phase 9).~~ Done 10 Dec 2026. Decide when to set `STORE_PRUNE_ENABLED=true`.
 12. ~~Big catalogues (Phase 10).~~ Done 10 Dec 2026. Turn on gzip for JSON on the server.
 13. ~~Offline till, second round (Phase 11).~~ Done 10 Dec 2026. Installing the till as an app makes it more likely the browser keeps its offline data.
-14. ~~Bangla everywhere (Phase 12).~~ Done 10 Dec 2026, except the public site. Have a native speaker read the Bangla before shops see it.
+14. ~~Bangla everywhere (Phase 12).~~ Done 10 Dec 2026, website included; the terms and privacy wait for the lawyer. Have a native speaker read the Bangla before shops see it.
 15. Next: the pilot.

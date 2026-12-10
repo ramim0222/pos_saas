@@ -9,6 +9,7 @@ import FrontTextInput from "@/Components/Front/FrontTextInput";
 import { FrontButton } from "@/Components/Front/Button";
 import AuthLayout from "@/Layouts/AuthLayout";
 
+import { language, t } from "@/lib/i18n";
 export default function Register() {
     const { data, setData, post, processing, errors, reset } = useForm({
         name: "",
@@ -35,14 +36,14 @@ export default function Register() {
             panelTitle="Open your store in an afternoon."
             panelIntro="Set up inventory, invite your team, and start selling — no long onboarding, no sales call required."
         >
-            <Head title="Create your store" />
+            <Head title={t("Create your store")} />
 
             <div data-auth-item>
                 <h1 className="font-display text-3xl font-semibold tracking-tight text-front-ink">
-                    Create your store.
+                    {t("Create your store.")}
                 </h1>
                 <p className="mt-2 text-sm text-front-muted">
-                    Start free — you can invite your team once you're in.
+                    {t("Start free — you can invite your team once you're in.")}
                 </p>
             </div>
 
@@ -101,10 +102,10 @@ export default function Register() {
                         name="branch_name"
                         value={data.branch_name}
                         className="mt-2"
-                        placeholder="Main branch"
+                        placeholder={t("Main branch")}
                         onChange={(e) => setData("branch_name", e.target.value)}
                     />
-                    <p className="mt-1.5 text-xs text-front-muted">You can add more branches later.</p>
+                    <p className="mt-1.5 text-xs text-front-muted">{t("You can add more branches later.")}</p>
                     <InputError message={errors.branch_name} className="mt-2 !text-red-400" />
                 </div>
                 <div data-auth-item className="grid gap-5 sm:grid-cols-2">
@@ -140,7 +141,7 @@ export default function Register() {
                             value={data.phone}
                             className="mt-2"
                             autoComplete="tel"
-                            placeholder="01XXX-XXXXXX"
+                            placeholder={t("01XXX-XXXXXX")}
                             onChange={(e) => setData("phone", e.target.value)}
                             required
                         />
@@ -199,20 +200,22 @@ export default function Register() {
                             required
                         />
                         <span className="text-sm text-front-muted">
-                            I agree to the{" "}
+                            {/* Bangla puts the verb last: "… ও …-তে সম্মত আছি". */}
+                            {t("I agree to the")}{" "}
                             <Link
                                 href="/terms"
                                 className="font-medium text-front-accent hover:underline"
                             >
-                                Terms of Service
+                                {t("Terms of Service")}
                             </Link>{" "}
-                            and{" "}
+                            {t("and")}{" "}
                             <Link
                                 href="/privacy"
                                 className="font-medium text-front-accent hover:underline"
                             >
-                                Privacy Policy
+                                {t("Privacy Policy")}
                             </Link>
+                            {language() === "bn" && t("I agree (after the links)")}
                         </span>
                     </label>
                     <InputError message={errors.terms} className="mt-2 !text-red-400" />
@@ -227,21 +230,21 @@ export default function Register() {
                     {processing ? (
                         <>
                             <Loader2 size={15} className="animate-spin" />
-                            Creating your store
+                            {t("Creating your store")}
                         </>
                     ) : (
-                        "Create my store"
+                        t("Create my store")
                     )}
                 </FrontButton>
             </form>
 
             <p data-auth-item className="mt-8 text-sm text-front-muted">
-                Already have a store?{" "}
+                {t("Already have a store?")}{" "}
                 <Link
                     href={route("login")}
                     className="font-medium text-front-accent hover:underline"
                 >
-                    Sign in
+                    {t("Sign in")}
                 </Link>
             </p>
         </AuthLayout>

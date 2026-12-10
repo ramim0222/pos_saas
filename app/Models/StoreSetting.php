@@ -36,6 +36,7 @@ class StoreSetting extends Model
         'loyalty_point_value',
         'receipt_paper',
         'receipt_locale',
+        'receipt_bangla_digits',
     ];
 
     public const DEFAULT_TAX_CLASSES = [
@@ -50,6 +51,7 @@ class StoreSetting extends Model
             'business_hours' => 'array',
             'tax_classes' => 'array',
             'receipt_logo_enabled' => 'boolean',
+            'receipt_bangla_digits' => 'boolean',
             'tax_inclusive' => 'boolean',
             'notify_low_stock' => 'boolean',
             'notify_daily_sales_email' => 'boolean',
@@ -81,6 +83,7 @@ class StoreSetting extends Model
             'loyalty_point_value' => 1,
             'receipt_paper' => '80',
             'receipt_locale' => 'en',
+            'receipt_bangla_digits' => false,
             // Same as the column defaults, so a store without a settings row
             // still gets the alerts it would get with one.
             'notify_low_stock' => true,

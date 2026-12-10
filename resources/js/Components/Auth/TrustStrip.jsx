@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Check } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 const POINTS = ["14-day free trial", "No credit card required", "No contract"];
 
 export default function TrustStrip() {
@@ -28,7 +29,7 @@ export default function TrustStrip() {
             {POINTS.map((point) => (
                 <span key={point} className="flex items-center gap-1.5">
                     <Check size={13} className="text-front-accent" />
-                    {point}
+                    {t(point)}
                 </span>
             ))}
         </div>

@@ -58,7 +58,7 @@ function ProfileInformation({ mustVerifyEmail, status }) {
 
                 {mustVerifyEmail && user.email_verified_at === null && (
                     <p className="text-sm text-front-muted">
-                       {t("Your email address is unverified.")}
+                       {t("Your email address is unverified.")}{" "}
                         <Link href={route("verification.send")} method="post" as="button" className="text-front-accent underline">
                            {t("Re-send the verification email")}
                         </Link>

@@ -9,6 +9,7 @@ import FrontTextInput from "@/Components/Front/FrontTextInput";
 import { FrontButton } from "@/Components/Front/Button";
 import AuthLayout from "@/Layouts/AuthLayout";
 
+import { t } from "@/lib/i18n";
 export default function Login({ status, canResetPassword }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         email: "",
@@ -30,14 +31,14 @@ export default function Login({ status, canResetPassword }) {
             panelTitle="Everything your shop needs, still open."
             panelIntro="Sign back in to pick up where you left off — sales, stock, and staff, all in one place."
         >
-            <Head title="Log in" />
+            <Head title={t("Log in")} />
 
             <div data-auth-item>
                 <h1 className="font-display text-3xl font-semibold tracking-tight text-front-ink">
-                    Welcome back.
+                    {t("Welcome back.")}
                 </h1>
                 <p className="mt-2 text-sm text-front-muted">
-                    Sign in to your Dokan account.
+                    {t("Sign in to your Dokan account.")}
                 </p>
             </div>
 
@@ -92,7 +93,7 @@ export default function Login({ status, canResetPassword }) {
                             checked={data.remember}
                             onChange={(e) => setData("remember", e.target.checked)}
                         />
-                        <span className="text-sm text-front-muted">Remember me</span>
+                        <span className="text-sm text-front-muted">{t("Remember me")}</span>
                     </label>
 
                     {canResetPassword && (
@@ -100,7 +101,7 @@ export default function Login({ status, canResetPassword }) {
                             href={route("password.request")}
                             className="text-sm font-medium text-front-accent hover:underline"
                         >
-                            Forgot password?
+                            {t("Forgot password?")}
                         </Link>
                     )}
                 </div>
@@ -114,21 +115,21 @@ export default function Login({ status, canResetPassword }) {
                     {processing ? (
                         <>
                             <Loader2 size={15} className="animate-spin" />
-                            Signing in
+                            {t("Signing in")}
                         </>
                     ) : (
-                        "Log in"
+                        t("Log in")
                     )}
                 </FrontButton>
             </form>
 
             <p data-auth-item className="mt-8 text-sm text-front-muted">
-                New here?{" "}
+                {t("New here?")}{" "}
                 <Link
                     href={route("register")}
                     className="font-medium text-front-accent hover:underline"
                 >
-                    Create your store
+                    {t("Create your store")}
                 </Link>
             </p>
         </AuthLayout>

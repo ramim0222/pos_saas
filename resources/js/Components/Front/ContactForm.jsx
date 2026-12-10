@@ -11,6 +11,7 @@ import FrontTextarea from "@/Components/Front/FrontTextarea";
 import FrontSelect from "@/Components/Front/FrontSelect";
 import { FrontButton } from "@/Components/Front/Button";
 
+import { t } from "@/lib/i18n";
 const SUBJECTS = [
     { value: "general", label: "General" },
     { value: "sales", label: "Sales" },
@@ -144,7 +145,7 @@ export default function ContactForm() {
                     >
                         {SUBJECTS.map((s) => (
                             <option key={s.value} value={s.value}>
-                                {s.label}
+                                {t(s.label)}
                             </option>
                         ))}
                     </FrontSelect>
@@ -173,11 +174,11 @@ export default function ContactForm() {
                     {processing ? (
                         <>
                             <Loader2 size={15} className="animate-spin" />
-                            Sending
+                            {t("Sending")}
                         </>
                     ) : (
                         <>
-                            Send message
+                            {t("Send message")}
                             <Send size={15} />
                         </>
                     )}
@@ -191,18 +192,17 @@ export default function ContactForm() {
             >
                 <CheckCircle2 size={28} className="text-front-accent" />
                 <h3 className="mt-4 font-display text-2xl font-medium text-front-ink">
-                    Message sent.
+                    {t("Message sent.")}
                 </h3>
                 <p className="mt-2 max-w-sm text-sm leading-relaxed text-front-muted">
-                    Thanks for reaching out — we read every message and usually reply
-                    within a business day.
+                    {t("Thanks for reaching out — we read every message and usually reply within a business day.")}
                 </p>
                 <button
                     type="button"
                     onClick={resetForm}
                     className="mt-6 text-sm font-medium text-front-accent hover:underline"
                 >
-                    Send another message
+                    {t("Send another message")}
                 </button>
             </div>
         </div>

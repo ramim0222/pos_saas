@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
+import { t } from "@/lib/i18n";
 export default function PageHeader({ eyebrow, title, intro }) {
     const rootRef = useRef(null);
 
@@ -37,19 +38,19 @@ export default function PageHeader({ eyebrow, title, intro }) {
                     data-eyebrow
                     className="mb-6 inline-flex items-center gap-2 rounded-full border border-front-line px-3.5 py-1.5 text-xs font-medium tracking-wide text-front-muted"
                 >
-                    {eyebrow}
+                    {t(eyebrow)}
                 </p>
                 <h1
                     data-title
                     className="max-w-3xl font-display text-4xl leading-[1.08] font-semibold tracking-tight text-front-ink sm:text-5xl lg:text-6xl"
                 >
-                    {title}
+                    {t(title)}
                 </h1>
                 <p
                     data-intro
                     className="mt-6 max-w-xl text-lg leading-relaxed text-front-muted"
                 >
-                    {intro}
+                    {t(intro)}
                 </p>
             </div>
         </header>

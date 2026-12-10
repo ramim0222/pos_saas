@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Plus } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const FAQS = [
@@ -61,10 +62,10 @@ export default function FAQ({
             <div className="mx-auto max-w-3xl px-6 lg:px-10">
                 <div className="mb-14">
                     <p className="mb-4 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                        {eyebrow}
+                        {t(eyebrow)}
                     </p>
                     <h2 className="font-display text-4xl font-semibold tracking-tight text-front-ink lg:text-5xl">
-                        {title}
+                        {t(title)}
                     </h2>
                 </div>
 
@@ -120,7 +121,7 @@ function FAQItemBody({ open, question, answer }) {
         <>
             <DisclosureButton className="flex w-full items-center justify-between gap-6 py-6 text-left">
                 <span className="font-display text-lg font-medium text-front-ink">
-                    {question}
+                    {t(question)}
                 </span>
                 <span
                     ref={iconRef}
@@ -130,7 +131,7 @@ function FAQItemBody({ open, question, answer }) {
                 </span>
             </DisclosureButton>
             <DisclosurePanel static ref={panelRef} className="overflow-hidden" style={{ display: "none" }}>
-                <p className="max-w-xl pb-6 text-sm leading-relaxed text-front-muted">{answer}</p>
+                <p className="max-w-xl pb-6 text-sm leading-relaxed text-front-muted">{t(answer)}</p>
             </DisclosurePanel>
         </>
     );

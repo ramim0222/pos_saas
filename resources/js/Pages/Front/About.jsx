@@ -10,6 +10,7 @@ import TeamSection from "@/Components/Front/TeamSection";
 import FinalCTA from "@/Components/Front/FinalCTA";
 import Footer from "@/Components/Front/Footer";
 
+import { t } from "@/lib/i18n";
 if (typeof window !== "undefined") {
     gsap.registerPlugin(ScrollTrigger);
 }
@@ -17,14 +18,14 @@ if (typeof window !== "undefined") {
 export default function About({ canLogin, canRegister }) {
     return (
         <>
-            <Head title="About — Dokan" />
+            <Head title={t("About — Dokan")} />
 
             <div className="bg-front-bg font-sans">
                 <Navbar canLogin={canLogin} canRegister={canRegister} />
                 <main>
                     <PageHeader
                         eyebrow="About Dokan"
-                        title="Built for store owners who deserve better tools."
+                        title={t("Built for store owners who deserve better tools.")}
                         intro="Not another POS built for a market that doesn't look like Bangladesh's. Here's why we built this one, and what we still believe."
                     />
                     <OriginStory />
@@ -32,8 +33,8 @@ export default function About({ canLogin, canRegister }) {
                     <TeamSection />
                     <FinalCTA
                         canRegister={canRegister}
-                        title="Come run your counter with us."
-                        subtitle="Start free and see if Dokan fits the way your shop actually works."
+                        title={t("Come run your counter with us.")}
+                        subtitle={t("Start free and see if Dokan fits the way your shop actually works.")}
                     />
                 </main>
                 <Footer />

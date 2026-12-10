@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Check, Minus, X } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const COLUMNS = ["Paper & spreadsheets", "Generic POS software", "Dokan"];
@@ -44,10 +45,10 @@ export default function ComparisonSection() {
             <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
                 <div className="mb-14 max-w-2xl">
                     <p className="mb-4 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                        Why switch
+                        {t("Why switch")}
                     </p>
                     <h2 className="font-display text-4xl font-semibold tracking-tight text-front-ink lg:text-5xl">
-                        A notebook can't sync branches. A generic POS wasn't built for bKash.
+                        {t("A notebook can't sync branches. A generic POS wasn't built for bKash.")}
                     </h2>
                 </div>
 
@@ -69,7 +70,7 @@ export default function ComparisonSection() {
                                                 : "text-front-muted"
                                         }`}
                                     >
-                                        {col}
+                                        {t(col)}
                                     </th>
                                 ))}
                             </tr>
@@ -81,7 +82,7 @@ export default function ComparisonSection() {
                                         scope="row"
                                         className="border-t border-front-line px-6 py-4 text-sm font-normal text-front-ink/85"
                                     >
-                                        {row.label}
+                                        {t(row.label)}
                                     </th>
                                     {row.values.map((val, i) => (
                                         <td

@@ -6,7 +6,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Menu, X } from "lucide-react";
 
 import { FrontButton } from "@/Components/Front/Button";
+import LanguageSwitch from "@/Components/LanguageSwitch";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const NAV_LINKS = [
@@ -69,7 +71,7 @@ export default function Navbar({ canLogin, canRegister }) {
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-front-accent text-sm font-bold text-front-accent-ink">
                         D
                     </span>
-                    Dokan
+                    {t("Dokan")}
                 </Link>
 
                 <nav className="hidden items-center gap-8 lg:flex">
@@ -81,7 +83,7 @@ export default function Navbar({ canLogin, canRegister }) {
                                 data-nav-item
                                 className="text-sm text-front-muted transition-colors hover:text-front-ink"
                             >
-                                {link.label}
+                                {t(link.label)}
                             </Link>
                         ) : (
                             <a
@@ -90,24 +92,25 @@ export default function Navbar({ canLogin, canRegister }) {
                                 data-nav-item
                                 className="text-sm text-front-muted transition-colors hover:text-front-ink"
                             >
-                                {link.label}
+                                {t(link.label)}
                             </a>
                         ),
                     )}
                 </nav>
 
                 <div className="hidden items-center gap-3 lg:flex" data-nav-item>
+                    <LanguageSwitch />
                     {canLogin && (
                         <Link
                             href={route("login")}
                             className="text-sm font-medium text-front-ink/80 transition-colors hover:text-front-ink"
                         >
-                            Log in
+                            {t("Log in")}
                         </Link>
                     )}
                     {canRegister && (
                         <FrontButton size="sm" render={<Link href={route("register")} />}>
-                            Start free trial
+                            {t("Start free trial")}
                         </FrontButton>
                     )}
                 </div>
@@ -117,7 +120,7 @@ export default function Navbar({ canLogin, canRegister }) {
                     data-nav-item
                     onClick={() => setMenuOpen((v) => !v)}
                     className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-front-line text-front-ink lg:hidden"
-                    aria-label={menuOpen ? "Close menu" : "Open menu"}
+                    aria-label={menuOpen ? t("Close menu") : t("Open menu")}
                     aria-expanded={menuOpen}
                 >
                     {menuOpen ? <X size={18} /> : <Menu size={18} />}
@@ -135,7 +138,7 @@ export default function Navbar({ canLogin, canRegister }) {
                                     onClick={() => setMenuOpen(false)}
                                     className="text-base text-front-ink/90"
                                 >
-                                    {link.label}
+                                    {t(link.label)}
                                 </Link>
                             ) : (
                                 <a
@@ -144,18 +147,19 @@ export default function Navbar({ canLogin, canRegister }) {
                                     onClick={() => setMenuOpen(false)}
                                     className="text-base text-front-ink/90"
                                 >
-                                    {link.label}
+                                    {t(link.label)}
                                 </a>
                             ),
                         )}
                     </nav>
                     <div className="mt-6 flex flex-col gap-3">
+                        <LanguageSwitch className="justify-center" />
                         {canLogin && (
                             <Link
                                 href={route("login")}
                                 className="text-center text-sm font-medium text-front-ink/80"
                             >
-                                Log in
+                                {t("Log in")}
                             </Link>
                         )}
                         {canRegister && (
@@ -163,7 +167,7 @@ export default function Navbar({ canLogin, canRegister }) {
                                 magnetic={false}
                                 render={<Link href={route("register")} />}
                             >
-                                Start free trial
+                                {t("Start free trial")}
                             </FrontButton>
                         )}
                     </div>

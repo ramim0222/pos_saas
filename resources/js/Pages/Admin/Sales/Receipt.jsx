@@ -3,6 +3,7 @@ import { Head } from "@inertiajs/react";
 import { Printer } from "lucide-react";
 
 import { METHOD_LABELS } from "@/lib/money";
+import { banglaDigits } from "@/lib/locale";
 
 import { t, tIn } from "@/lib/i18n";
 /**
@@ -12,9 +13,12 @@ import { t, tIn } from "@/lib/i18n";
  */
 export default function Receipt({ sale, store, autoPrint }) {
     // The receipt is printed in the store's receipt language; the buttons around it in yours.
-    const r = (text, vars) => tIn(store.locale, text, vars);
+    // Numbers in Bangla digits when the store asks for them (Settings → Receipt);
+    // the invoice number stays in Latin digits so it can be looked up.
+    const d = (value) => (store.bangla_digits ? banglaDigits(value) : value);
+    const r = (text, vars) => d(tIn(store.locale, text, vars));
     const narrow = store.paper === "58";
-    const money = (value) => Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = (value) => d(Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     const itemsTotal = sale.items.reduce((sum, i) => sum + i.gross, 0);
     const vatRates = [...new Set(sale.items.filter((i) => i.tax > 0).map((i) => i.tax_rate))];
 
@@ -54,17 +58,17 @@ export default function Receipt({ sale, store, autoPrint }) {
                     <p className="text-[1.25em] font-bold">{store.name}</p>
                     {sale.branch?.name && <p>{sale.branch.name}</p>}
                     {(sale.branch?.address || store.address) && <p>{sale.branch?.address || store.address}</p>}
-                    {(sale.branch?.phone || store.phone) && <p>{r("Tel")} {sale.branch?.phone || store.phone}</p>}
+                    {(sale.branch?.phone || store.phone) && <p>{r("Tel")} {d(sale.branch?.phone || store.phone)}</p>}
                     {store.header && <p className="mt-1 whitespace-pre-line">{store.header}</p>}
                 </header>
 
                 <Rule />
-                <Pair left={sale.sale_number} right={sale.sold_at} />
+                <Pair left={sale.sale_number} right={d(sale.sold_at)} />
                 {sale.cashier && <p>{r("Cashier: {cashier}", { cashier: sale.cashier })}</p>}
                 {sale.customer && (
                     <p>
                        {r("Customer:")} {sale.customer.name}
-                        {sale.customer.phone && ` (${sale.customer.phone})`}
+                        {sale.customer.phone && ` (${d(sale.customer.phone)})`}
                     </p>
                 )}
                 {sale.status !== "completed" && <p className="mt-1 text-center font-bold uppercase">*** {sale.status} ***</p>}
@@ -73,7 +77,7 @@ export default function Receipt({ sale, store, autoPrint }) {
                 {sale.items.map((item, i) => (
                     <div key={i} className="mb-1">
                         <p className="break-words">{item.name}</p>
-                        <Pair left={`  ${item.quantity} x ${money(item.unit_price)}`} right={money(item.gross)} />
+                        <Pair left={`  ${d(item.quantity)} x ${money(item.unit_price)}`} right={money(item.gross)} />
                         {item.refunded_quantity > 0 && <p className="pl-2">  {r("returned {refunded_quantity}", { refunded_quantity: item.refunded_quantity })}</p>}
                     </div>
                 ))}
@@ -81,7 +85,7 @@ export default function Receipt({ sale, store, autoPrint }) {
                 <Rule />
                 <Pair left={r("Items")} right={money(itemsTotal)} />
                 {sale.discount_total > 0 && <Pair left={r("Discount")} right={`-${money(sale.discount_total)}`} />}
-                {sale.tax_total > 0 && !store.tax_inclusive && <Pair left={`${r("VAT")}${vatRates.length === 1 ? ` ${vatRates[0]}%` : ""}`} right={money(sale.tax_total)} />}
+                {sale.tax_total > 0 && !store.tax_inclusive && <Pair left={`${r("VAT")}${vatRates.length === 1 ? ` ${d(vatRates[0])}%` : ""}`} right={money(sale.tax_total)} />}
                 <div className="mt-1 text-[1.2em] font-bold">
                     <Pair left={`${r("TOTAL")} ${store.currency}`} right={money(sale.total)} />
                 </div>
@@ -101,9 +105,9 @@ export default function Receipt({ sale, store, autoPrint }) {
                 {sale.customer && (sale.points_earned > 0 || sale.points_redeemed > 0 || sale.customer.due > 0) && (
                     <>
                         <Rule />
-                        {sale.points_redeemed > 0 && <Pair left={r("Points used")} right={sale.points_redeemed} />}
-                        {sale.points_earned > 0 && <Pair left={r("Points earned")} right={sale.points_earned} />}
-                        <Pair left={r("Points balance")} right={sale.customer.points} />
+                        {sale.points_redeemed > 0 && <Pair left={r("Points used")} right={d(sale.points_redeemed)} />}
+                        {sale.points_earned > 0 && <Pair left={r("Points earned")} right={d(sale.points_earned)} />}
+                        <Pair left={r("Points balance")} right={d(sale.customer.points)} />
                         {sale.customer.due > 0 && <Pair left={r("Amount owed")} right={money(sale.customer.due)} />}
                     </>
                 )}

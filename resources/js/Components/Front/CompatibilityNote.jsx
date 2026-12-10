@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { WifiOff, Printer, Smartphone, Globe } from "lucide-react";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 const NOTES = [
@@ -50,17 +51,17 @@ export default function CompatibilityNote() {
         <section ref={rootRef} className="border-t border-front-line bg-front-surface/40 py-20 lg:py-28">
             <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
                 <p className="mb-10 text-xs font-medium tracking-[0.2em] text-front-accent uppercase">
-                    Built for the counter, not the cloud demo
+                    {t("Built for the counter, not the cloud demo")}
                 </p>
                 <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
                     {NOTES.map(({ icon: Icon, title, copy }) => (
                         <div key={title} data-note>
                             <Icon size={20} className="mb-4 text-front-accent" />
                             <h3 className="font-display text-lg font-medium text-front-ink">
-                                {title}
+                                {t(title)}
                             </h3>
                             <p className="mt-2 text-sm leading-relaxed text-front-muted">
-                                {copy}
+                                {t(copy)}
                             </p>
                         </div>
                     ))}

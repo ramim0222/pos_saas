@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { money } from "@/lib/locale";
+import Pagination from "@/Components/Admin/Pagination";
 
 import { t } from "@/lib/i18n";
 function RankedTable({ title, subtitle, rows, icon: Icon, accent }) {
@@ -114,6 +115,11 @@ export default function ProductPerformanceReport({ productPerformance }) {
                         </tbody>
                     </table>
                 </div>
+                {productPerformance.pagination && (
+                    <div className="mt-4">
+                        <Pagination meta={productPerformance.pagination} noun="products" only={["productPerformance"]} />
+                    </div>
+                )}
             </div>
         </div>
     );

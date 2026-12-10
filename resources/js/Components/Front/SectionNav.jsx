@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { t } from "@/lib/i18n";
 gsap.registerPlugin(ScrollTrigger);
 
 export default function SectionNav({ sections }) {
@@ -53,7 +54,7 @@ export default function SectionNav({ sections }) {
     return (
         <nav
             ref={rootRef}
-            aria-label="Feature sections"
+            aria-label={t("Feature sections")}
             className="sticky top-32 hidden w-52 shrink-0 self-start xl:block"
         >
             <div className="relative pl-5">
@@ -75,7 +76,7 @@ export default function SectionNav({ sections }) {
                                 }`}
                                 aria-current={active === section.id ? "true" : undefined}
                             >
-                                {section.label}
+                                {t(section.label)}
                             </a>
                         </li>
                     ))}

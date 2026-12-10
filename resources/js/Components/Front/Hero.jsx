@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { FrontButton } from "@/Components/Front/Button";
 import ReceiptVisual from "@/Components/Front/ReceiptVisual";
 
+import { t } from "@/lib/i18n";
 export default function Hero({ canRegister }) {
     const rootRef = useRef(null);
 
@@ -52,14 +53,14 @@ export default function Hero({ canRegister }) {
                         data-eyebrow
                         className="mb-6 inline-flex items-center gap-2 rounded-full border border-front-line px-3.5 py-1.5 text-xs font-medium tracking-wide text-front-muted"
                     >
-                        Inventory · POS · bKash billing — one counter
+                        {t("Inventory · POS · bKash billing — one counter")}
                     </p>
 
                     <h1 className="font-display text-[2.75rem] leading-[1.05] font-semibold tracking-tight text-front-ink sm:text-6xl lg:text-[4.2rem]">
                         {headline.split("\n").map((line) => (
                             <span key={line} className="block overflow-hidden">
                                 <span data-headline-word className="inline-block">
-                                    {line}
+                                    {t(line)}
                                 </span>
                             </span>
                         ))}
@@ -69,26 +70,24 @@ export default function Hero({ canRegister }) {
                         data-sub
                         className="mt-7 max-w-[34rem] text-lg leading-relaxed text-front-muted"
                     >
-                        Dokan keeps stock, sales, and staff in sync across every branch —
-                        and keeps ringing up sales even when the internet doesn&apos;t.
-                        Renew your plan with bKash in two taps, no bank visit required.
+                        {t("Dokan keeps stock, sales, and staff in sync across every branch — and keeps ringing up sales even when the internet doesn't. Renew your plan with bKash in two taps, no bank visit required.")}
                     </p>
 
                     <div data-cta className="mt-10 flex flex-wrap items-center gap-6">
                         {canRegister ? (
                             <FrontButton render={<Link href={route("register")} />}>
-                                Start free trial
+                                {t("Start free trial")}
                             </FrontButton>
                         ) : (
                             <FrontButton render={<a href="#pricing" />}>
-                                Start free trial
+                                {t("Start free trial")}
                             </FrontButton>
                         )}
                         <a
                             href="#pricing"
                             className="group inline-flex items-center gap-1.5 text-sm font-medium text-front-ink/85 transition-colors hover:text-front-accent"
                         >
-                            See pricing
+                            {t("See pricing")}
                             <ArrowRight
                                 size={15}
                                 className="transition-transform group-hover:translate-x-1"

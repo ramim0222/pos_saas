@@ -125,8 +125,19 @@ test('receipts print in the store\'s receipt language, whatever the cashier uses
 
     $this->get(route('admin.sales.receipt', $sale['id']))->assertInertia(fn ($page) => $page
         ->component('Admin/Sales/Receipt')
-        ->where('store.locale', 'bn'));
+        ->where('store.locale', 'bn')
+        ->where('store.bangla_digits', false));
     $this->get(route('admin.pos.index'))->assertInertia(fn ($page) => $page->where('settings.receipt_locale', 'bn'));
+
+    // Bangla digits are a separate choice, and only apply to a Bangla receipt.
+    $this->post(route('admin.settings.receipt'), ['receipt_logo_enabled' => false, 'receipt_locale' => 'bn', 'receipt_bangla_digits' => true])
+        ->assertSessionHasNoErrors();
+    $this->get(route('admin.sales.receipt', $sale['id']))->assertInertia(fn ($page) => $page->where('store.bangla_digits', true));
+    $this->get(route('admin.pos.index'))->assertInertia(fn ($page) => $page->where('settings.receipt_bangla_digits', true));
+
+    $this->post(route('admin.settings.receipt'), ['receipt_logo_enabled' => false, 'receipt_locale' => 'en'])->assertSessionHasNoErrors();
+    $this->get(route('admin.sales.receipt', $sale['id']))->assertInertia(fn ($page) => $page->where('store.bangla_digits', false));
+    $this->get(route('admin.pos.index'))->assertInertia(fn ($page) => $page->where('settings.receipt_bangla_digits', false));
 });
 
 test('the invitation page and its messages use the invited person\'s language', function () {
@@ -147,4 +158,28 @@ test('a settings tab can be linked to directly', function () {
     banglaShop('en');
 
     $this->get(route('admin.settings.index', ['tab' => 'receipt']))->assertOk();
+});
+
+test('visitors choose the website\'s language, and a new owner keeps it', function () {
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('language', 'en'));
+
+    $this->put(route('language'), ['locale' => 'xx'])->assertSessionHasErrors('locale');
+    $this->put(route('language'), ['locale' => 'bn'])->assertSessionHasNoErrors();
+
+    $this->get(route('pricing'))->assertInertia(fn ($page) => $page->where('language', 'bn'));
+    // Server messages follow it too.
+    $this->post('/register', ['email' => 'not-an-email'])->assertSessionHasErrors(['name' => 'নাম দিতে হবে।']);
+    // The platform area stays English.
+    $this->get(route('platform.login'))->assertInertia(fn ($page) => $page->where('language', 'en'));
+    $this->post(route('platform.login.store'), [])->assertSessionHasErrors(['email' => 'The email field is required.']);
+
+    $this->post('/register', [
+        'name' => 'Salma Akter', 'store_name' => 'Salma Fashion', 'email' => 'salma@example.com', 'phone' => '01700000001',
+        'password' => 'password', 'password_confirmation' => 'password', 'terms' => '1',
+    ])->assertRedirect();
+    expect(User::where('email', 'salma@example.com')->value('locale'))->toBe('bn');
+
+    // Signed in, the switch is the account's own setting; the visitor route is for guests.
+    $this->put(route('language'), ['locale' => 'en'])->assertRedirect();
+    expect(User::where('email', 'salma@example.com')->value('locale'))->toBe('bn');
 });

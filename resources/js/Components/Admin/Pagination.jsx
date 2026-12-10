@@ -2,11 +2,15 @@ import { Link } from "@inertiajs/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { t } from "@/lib/i18n";
-/** Previous / next for a server-paged list. `meta` comes from App\Support\Paging. */
-export default function Pagination({ meta, noun = "rows" }) {
+/**
+ * Previous / next for a server-paged list. `meta` comes from App\Support\Paging.
+ * Pass `only` (prop names) to reload just that part of the page and keep the rest as it is.
+ */
+export default function Pagination({ meta, noun = "rows", only }) {
     if (!meta || meta.last_page <= 1) return null;
 
     const button = "flex items-center gap-1 rounded-full border border-front-line px-3.5 py-1.5 text-sm";
+    const partial = only ? { only, preserveState: true } : {};
 
     return (
         <nav aria-label={t("Pages")} className="flex flex-wrap items-center justify-between gap-3">
@@ -15,7 +19,7 @@ export default function Pagination({ meta, noun = "rows" }) {
             </p>
             <div className="flex gap-2">
                 {meta.prev_url ? (
-                    <Link href={meta.prev_url} preserveScroll className={`${button} text-front-ink hover:border-front-accent`}>
+                    <Link href={meta.prev_url} preserveScroll {...partial} className={`${button} text-front-ink hover:border-front-accent`}>
                         <ChevronLeft size={14} /> {t("Previous")}
                     </Link>
                 ) : (
@@ -24,7 +28,7 @@ export default function Pagination({ meta, noun = "rows" }) {
                     </span>
                 )}
                 {meta.next_url ? (
-                    <Link href={meta.next_url} preserveScroll className={`${button} text-front-ink hover:border-front-accent`}>
+                    <Link href={meta.next_url} preserveScroll {...partial} className={`${button} text-front-ink hover:border-front-accent`}>
                        {t("Next")} <ChevronRight size={14} />
                     </Link>
                 ) : (
